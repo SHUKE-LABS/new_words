@@ -231,6 +231,11 @@ class SpeakingViewState extends State<SpeakingView>
       _stt?.cancel();
       widget.audio.stop();
       _session?.abandonRecording();
+      return;
+    }
+    if (state == AppLifecycleState.resumed && _active && !_prepared) {
+      _logPreparation('app resumed while unprepared; retrying preparation');
+      _prepare();
     }
   }
 

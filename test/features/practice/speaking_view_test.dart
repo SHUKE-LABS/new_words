@@ -24,6 +24,7 @@ class _FakeTtsService extends TtsService {
     : ordering = ordering ?? [];
 
   final bool languageAvailable;
+  bool throwOnGetLanguages = false;
 
   /// Shared with the STT fake, so a test can prove the microphone was closed
   /// *before* the reference started speaking rather than merely at some point.
@@ -43,7 +44,10 @@ class _FakeTtsService extends TtsService {
   Future<void> init({String? language}) async {}
 
   @override
-  Future<List<String>> getLanguages() async => const ['en-US'];
+  Future<List<String>> getLanguages() async {
+    if (throwOnGetLanguages) throw StateError('language probe failed');
+    return const ['en-US'];
+  }
 
   @override
   Future<bool> isLanguageAvailable(String languageCode) async =>
@@ -270,12 +274,14 @@ void main() {
     bool prepareAudio = true,
     Duration probeTimeout = const Duration(seconds: 5),
     bool settle = true,
+    bool throwOnGetLanguages = false,
   }) async {
     final ordering = <String>[];
     final tts = _FakeTtsService(
       languageAvailable: languageAvailable,
       ordering: ordering,
     );
+    tts.throwOnGetLanguages = throwOnGetLanguages;
     final stt = _FakeSttService(
       logger: logger,
       localeId: localeId,
@@ -463,6 +469,22 @@ void main() {
   });
 
   group('blocked states', () {
+    testWidgets('a failed audio probe shows a retry and recovers', (
+      tester,
+    ) async {
+      final harness = await pumpScreen(tester, throwOnGetLanguages: true);
+
+      expect(find.text('Audio preparation failed. Try again.'), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
+
+      harness.tts.throwOnGetLanguages = false;
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+
+      expect(harness.permissions.requestCount, 1);
+      expect(find.text('Record'), findsOneWidget);
+    });
+
     testWidgets('unmounting a waiting probe cancels its timeout', (
       tester,
     ) async {
@@ -996,6 +1018,27 @@ void main() {
   });
 
   group('lifecycle', () {
+    testWidgets('resuming during a probe wait retries preparation', (
+      tester,
+    ) async {
+      final harness = await pumpScreen(
+        tester,
+        prepareAudio: false,
+        probeTimeout: const Duration(seconds: 1),
+        settle: false,
+      );
+      await tester.pump();
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      unawaited(harness.audio.prepare());
+      await tester.pumpAndSettle();
+
+      expect(find.text('Audio preparation failed. Try again.'), findsNothing);
+      expect(find.text('Record'), findsOneWidget);
+    });
+
     testWidgets('backgrounding cancels the recording', (tester) async {
       final harness = await pumpScreen(tester);
       await startRecording(tester);
