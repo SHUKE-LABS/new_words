@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -74,9 +76,18 @@ void main() {
     await GetIt.I.reset();
   });
 
-  testWidgets('Settings exposes a route to the subscription paywall', (
-    tester,
-  ) async {
+  Future<LocaleProvider> pumpSettings(
+    WidgetTester tester, {
+    LocaleProvider? localeProvider,
+  }) async {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    final provider = localeProvider ?? LocaleProvider();
     final subscription = SubscriptionProvider(
       subscriptionService: mockStore,
       entitlementService: mockEntitlement,
@@ -86,7 +97,7 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider(create: (_) => AuthProvider()),
-          ChangeNotifierProvider(create: (_) => LocaleProvider()),
+          ChangeNotifierProvider.value(value: provider),
           ChangeNotifierProvider.value(value: subscription),
         ],
         child: MaterialApp(
@@ -101,10 +112,92 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    return provider;
+  }
+
+  testWidgets('Settings exposes a route to the subscription paywall', (
+    tester,
+  ) async {
+    await pumpSettings(tester);
 
     expect(find.text('Premium subscription'), findsOneWidget);
     await tester.tap(find.text('Premium subscription'));
     await tester.pumpAndSettle();
     expect(find.text('subscription destination'), findsOneWidget);
+  });
+
+  testWidgets('UI language radio tracks the current locale and closes on tap', (
+    tester,
+  ) async {
+    final semanticsHandle = tester.ensureSemantics();
+    try {
+      final localeProvider = await pumpSettings(tester);
+
+      await tester.tap(find.text('App Language'));
+      await tester.pumpAndSettle();
+
+      final englishRadio = find.byWidgetPredicate(
+        (widget) => widget is Radio<String> && widget.value == 'en',
+      );
+      final chineseRadio = find.byWidgetPredicate(
+        (widget) => widget is Radio<String> && widget.value == 'zh',
+      );
+
+      expect(englishRadio, findsOneWidget);
+      expect(chineseRadio, findsOneWidget);
+      expect(
+        tester.getSemantics(englishRadio).flagsCollection.isChecked ==
+            ui.CheckedState.isTrue,
+        isTrue,
+      );
+      expect(
+        tester.getSemantics(chineseRadio).flagsCollection.isChecked ==
+            ui.CheckedState.isTrue,
+        isFalse,
+      );
+
+      await tester.tap(chineseRadio);
+      await tester.pumpAndSettle();
+
+      expect(localeProvider.currentLanguageCode, 'zh');
+      expect(localeProvider.isAutoDetectMode, isFalse);
+      expect(find.byType(AlertDialog), findsNothing);
+
+      await tester.tap(find.text('App Language'));
+      await tester.pumpAndSettle();
+      final autoRadio = find.byWidgetPredicate(
+        (widget) => widget is Radio<String> && widget.value == 'auto',
+      );
+      await tester.tap(autoRadio);
+      await tester.pumpAndSettle();
+
+      expect(localeProvider.isAutoDetectMode, isTrue);
+      expect(find.byType(AlertDialog), findsNothing);
+    } finally {
+      semanticsHandle.dispose();
+    }
+  });
+
+  testWidgets('UI language radio supports auto-detect mode', (tester) async {
+    final semanticsHandle = tester.ensureSemantics();
+    try {
+      final localeProvider = LocaleProvider();
+      await tester.runAsync(localeProvider.enableAutoDetect);
+      await pumpSettings(tester, localeProvider: localeProvider);
+
+      await tester.tap(find.text('App Language'));
+      await tester.pumpAndSettle();
+
+      final autoRadio = find.byWidgetPredicate(
+        (widget) => widget is Radio<String> && widget.value == 'auto',
+      );
+      expect(
+        tester.getSemantics(autoRadio).flagsCollection.isChecked ==
+            ui.CheckedState.isTrue,
+        isTrue,
+      );
+    } finally {
+      semanticsHandle.dispose();
+    }
   });
 }

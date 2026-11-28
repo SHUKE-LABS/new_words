@@ -73,7 +73,6 @@ class _RegisterPageState extends State<RegisterPage> {
     required String hintText,
   }) {
     return DropdownButtonFormField<String>(
-      key: ValueKey('$hintText:$currentValue'),
       decoration: InputDecoration(
         labelText: hintText,
         border: const OutlineInputBorder(), // Added border
