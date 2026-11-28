@@ -73,6 +73,19 @@ void main() {
 
     Future<void> settle() => pumpEventQueue();
 
+    Future<SubscriptionProvider> loadPremiumProvider() async {
+      when(mockEntitlement.getStatus()).thenAnswer((_) async => premiumStatus);
+      final provider = SubscriptionProvider(
+        subscriptionService: mockStore,
+        entitlementService: mockEntitlement,
+        platform: PlatformInfo.ios,
+      );
+
+      await provider.refreshEntitlements();
+      expect(provider.subscriptionStatus, premiumStatus);
+      return provider;
+    }
+
     test('keeps the purchasing flag until the store result arrives', () async {
       when(mockStore.purchaseSubscription(any)).thenAnswer((_) async {});
       final provider = SubscriptionProvider(
@@ -156,6 +169,34 @@ void main() {
     );
 
     test(
+      'restores a valid current entitlement through backend verification',
+      () async {
+        final purchase = _purchase(id: '100');
+        when(
+          mockStore.currentAppleEntitlements(),
+        ).thenAnswer((_) async => [purchase]);
+        when(
+          mockEntitlement.verifyApple('100'),
+        ).thenAnswer((_) async => premiumStatus);
+        when(
+          mockEntitlement.getStatus(),
+        ).thenAnswer((_) async => premiumStatus);
+        final provider = SubscriptionProvider(
+          subscriptionService: mockStore,
+          entitlementService: mockEntitlement,
+          platform: PlatformInfo.ios,
+        );
+
+        await provider.restorePurchases();
+
+        verify(mockEntitlement.verifyApple('100')).called(1);
+        verify(mockStore.completePurchase(purchase)).called(1);
+        expect(provider.subscriptionStatus, premiumStatus);
+        expect(provider.hasPremiumFeatures, isTrue);
+      },
+    );
+
+    test(
       'leaves a transaction unfinished after a transient verification error',
       () async {
         final purchase = _purchase();
@@ -224,6 +265,55 @@ void main() {
       verify(mockEntitlement.getStatus()).called(1);
       expect(provider.subscriptionStatus, freeStatus);
     });
+
+    test(
+      'retains premium status when the current entitlement read fails',
+      () async {
+        final provider = await loadPremiumProvider();
+        when(
+          mockStore.currentAppleEntitlements(),
+        ).thenThrow(const NetworkException('offline'));
+
+        await provider.refreshEntitlements();
+
+        expect(provider.subscriptionStatus, premiumStatus);
+        expect(provider.hasPremiumFeatures, isTrue);
+      },
+    );
+
+    test(
+      'retains premium status when Apple verification fails during refresh',
+      () async {
+        final provider = await loadPremiumProvider();
+        final purchase = _purchase(id: 'transaction-2');
+        when(
+          mockStore.currentAppleEntitlements(),
+        ).thenAnswer((_) async => [purchase]);
+        when(
+          mockEntitlement.verifyApple('transaction-2'),
+        ).thenThrow(const NetworkException('offline'));
+
+        await provider.refreshEntitlements();
+
+        expect(provider.subscriptionStatus, premiumStatus);
+        expect(provider.hasPremiumFeatures, isTrue);
+      },
+    );
+
+    test(
+      'retains premium status when the backend status refresh fails',
+      () async {
+        final provider = await loadPremiumProvider();
+        when(
+          mockEntitlement.getStatus(),
+        ).thenThrow(const NetworkException('offline'));
+
+        await provider.refreshEntitlements();
+
+        expect(provider.subscriptionStatus, premiumStatus);
+        expect(provider.hasPremiumFeatures, isTrue);
+      },
+    );
 
     test('never exposes purchase controls on a non-Apple platform', () async {
       final provider = SubscriptionProvider(

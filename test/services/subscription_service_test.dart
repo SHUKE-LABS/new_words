@@ -158,10 +158,7 @@ void main() {
     });
 
     group('purchase result delivery', () {
-      for (final status in [
-        PurchaseStatus.purchased,
-        PurchaseStatus.restored,
-      ]) {
+      for (final status in [PurchaseStatus.purchased]) {
         test('${status.name} is emitted without acknowledging it', () async {
           await service.initialize();
           final details = _purchase(
@@ -308,6 +305,27 @@ void main() {
         },
       );
 
+      test(
+        'drops a restored update that arrives after the entitlement read',
+        () async {
+          final emitted = <PurchaseResult>[];
+          service.purchaseStream.listen(emitted.add);
+          when(mockIap.restorePurchases()).thenAnswer((_) async {});
+
+          await service.currentAppleEntitlements();
+          platformStream.add([
+            _purchase(
+              status: PurchaseStatus.restored,
+              pendingCompletePurchase: true,
+            ),
+          ]);
+          await settle();
+
+          expect(emitted, isEmpty);
+          verifyNever(mockIap.completePurchase(any));
+        },
+      );
+
       test('shares one in-flight current-entitlement read', () async {
         final restoreGate = Completer<void>();
         when(mockIap.restorePurchases()).thenAnswer((_) async {
@@ -363,6 +381,46 @@ void main() {
         ]);
 
         expect(selected, same(newest));
+      });
+
+      test('parses StoreKit 2 transaction date strings', () {
+        final older = _purchase(
+          status: PurchaseStatus.restored,
+          pendingCompletePurchase: true,
+          purchaseID: '100',
+          transactionDate: '2024-01-01 00:00:00',
+        );
+        final newest = _purchase(
+          status: PurchaseStatus.purchased,
+          pendingCompletePurchase: true,
+          purchaseID: '99',
+          transactionDate: '2024-01-02 00:00:00',
+        );
+
+        expect(
+          SubscriptionService.latestAppleTransaction([older, newest]),
+          same(newest),
+        );
+      });
+
+      test('compares numeric transaction IDs when dates tie', () {
+        final lower = _purchase(
+          status: PurchaseStatus.restored,
+          pendingCompletePurchase: true,
+          purchaseID: '99',
+          transactionDate: '2024-01-01 00:00:00',
+        );
+        final higher = _purchase(
+          status: PurchaseStatus.purchased,
+          pendingCompletePurchase: true,
+          purchaseID: '100',
+          transactionDate: '2024-01-01 00:00:00',
+        );
+
+        expect(
+          SubscriptionService.latestAppleTransaction([lower, higher]),
+          same(higher),
+        );
       });
 
       test('ignores a transaction without an ID', () {

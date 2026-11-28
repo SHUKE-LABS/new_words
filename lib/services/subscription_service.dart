@@ -238,14 +238,20 @@ class SubscriptionService {
     }
 
     for (final purchaseDetails in purchaseDetailsList) {
+      if (purchaseDetails.status == PurchaseStatus.restored) {
+        _logger.d(
+          '$_tag: Ignoring StoreKit restored update outside an active '
+          'entitlement read for ${purchaseDetails.productID}',
+        );
+        continue;
+      }
       _logger.d(
         '$_tag: Purchase update - ${purchaseDetails.status} '
         'for ${purchaseDetails.productID}',
       );
       final tier = subscriptionTierForProductId(purchaseDetails.productID);
 
-      if (purchaseDetails.status == PurchaseStatus.purchased ||
-          purchaseDetails.status == PurchaseStatus.restored) {
+      if (purchaseDetails.status == PurchaseStatus.purchased) {
         if (tier == null) {
           _purchaseController.add(
             PurchaseResult.failure(
@@ -323,13 +329,35 @@ class SubscriptionService {
     if (eligible.isEmpty) return null;
 
     eligible.sort((left, right) {
-      final leftDate = int.tryParse(left.transactionDate ?? '') ?? 0;
-      final rightDate = int.tryParse(right.transactionDate ?? '') ?? 0;
+      final leftDate = _transactionDateInMilliseconds(left.transactionDate);
+      final rightDate = _transactionDateInMilliseconds(right.transactionDate);
       final dateOrder = rightDate.compareTo(leftDate);
       if (dateOrder != 0) return dateOrder;
-      return (right.purchaseID ?? '').compareTo(left.purchaseID ?? '');
+      return _compareTransactionIds(left.purchaseID, right.purchaseID);
     });
     return eligible.first;
+  }
+
+  static int _transactionDateInMilliseconds(String? transactionDate) {
+    final value = transactionDate?.trim() ?? '';
+    if (value.isEmpty) return 0;
+
+    return int.tryParse(value) ??
+        DateTime.tryParse(value)?.millisecondsSinceEpoch ??
+        0;
+  }
+
+  static int _compareTransactionIds(String? left, String? right) {
+    final leftId = left?.trim() ?? '';
+    final rightId = right?.trim() ?? '';
+    final leftNumericId = int.tryParse(leftId);
+    final rightNumericId = int.tryParse(rightId);
+
+    if (leftNumericId != null && rightNumericId != null) {
+      final numericOrder = rightNumericId.compareTo(leftNumericId);
+      if (numericOrder != 0) return numericOrder;
+    }
+    return rightId.compareTo(leftId);
   }
 
   void dispose() {
