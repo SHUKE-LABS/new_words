@@ -187,59 +187,54 @@ class _SettingsScreenState extends State<SettingsScreen> {
       builder:
           (context) => AlertDialog(
             title: Text(localizations.uiLanguage),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Auto Detection option
-                ListTile(
-                  title: Text(localizations.autoDetection),
-                  leading: Radio<String>(
-                    value: 'auto',
-                    groupValue: localeProvider.isAutoDetectMode ? 'auto' : localeProvider.currentLanguageCode,
-                    onChanged: (value) async {
-                      if (value == 'auto') {
-                        await localeProvider.resetToAutoDetect();
-                        if (context.mounted) {
-                          Navigator.of(context).pop();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                localizations.languageResetToAutoDetect,
-                              ),
-                              backgroundColor: Colors.blue,
-                            ),
-                          );
-                        }
-                      }
-                    },
-                  ),
-                ),
-                const Divider(),
-                // Manual language selection options
-                ...LocaleProvider.supportedLocales.map((locale) {
-                  return ListTile(
-                    title: Text(_getUILanguageName(locale.languageCode)),
-                    leading: Radio<String>(
-                      value: locale.languageCode,
-                      groupValue: localeProvider.isAutoDetectMode ? 'auto' : localeProvider.currentLanguageCode,
-                      onChanged: (value) {
-                        if (value != null) {
-                          localeProvider.changeLocale(Locale(value, ''));
-                          Navigator.of(context).pop();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                localizations.uiLanguageUpdatedSuccessfully,
-                              ),
-                              backgroundColor: Colors.green,
-                            ),
-                          );
-                        }
-                      },
+            content: RadioGroup<String>(
+              groupValue:
+                  localeProvider.isAutoDetectMode
+                      ? 'auto'
+                      : localeProvider.currentLanguageCode,
+              onChanged: (value) async {
+                if (value == 'auto') {
+                  await localeProvider.resetToAutoDetect();
+                  if (context.mounted) {
+                    Navigator.of(context).pop();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(localizations.languageResetToAutoDetect),
+                        backgroundColor: Colors.blue,
+                      ),
+                    );
+                  }
+                } else if (value != null) {
+                  localeProvider.changeLocale(Locale(value, ''));
+                  Navigator.of(context).pop();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        localizations.uiLanguageUpdatedSuccessfully,
+                      ),
+                      backgroundColor: Colors.green,
                     ),
                   );
-                }),
-              ],
+                }
+              },
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Auto Detection option
+                  ListTile(
+                    title: Text(localizations.autoDetection),
+                    leading: const Radio<String>(value: 'auto'),
+                  ),
+                  const Divider(),
+                  // Manual language selection options
+                  ...LocaleProvider.supportedLocales.map((locale) {
+                    return ListTile(
+                      title: Text(_getUILanguageName(locale.languageCode)),
+                      leading: Radio<String>(value: locale.languageCode),
+                    );
+                  }),
+                ],
+              ),
             ),
             actions: [
               TextButton(
@@ -263,55 +258,56 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _showDeleteAccountConfirmation(BuildContext context) async {
     final localizations = AppLocalizations.of(context)!;
-    
+
     final confirmed = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        title: Text(localizations.deleteAccount),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(localizations.deleteAccountWarning),
-            const SizedBox(height: 16),
-            Text(
-              localizations.deleteAccountDataList,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w500,
+      builder:
+          (context) => AlertDialog(
+            title: Text(localizations.deleteAccount),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(localizations.deleteAccountWarning),
+                const SizedBox(height: 16),
+                Text(
+                  localizations.deleteAccountDataList,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
+                ),
+                const SizedBox(height: 8),
+                Text('• ${localizations.deleteAccountData}'),
+                Text('• ${localizations.deleteSettingsData}'),
+                Text('• ${localizations.deleteVocabularyData}'),
+                Text('• ${localizations.deleteStoriesData}'),
+                Text('• ${localizations.deleteLearningProgressData}'),
+                const SizedBox(height: 16),
+                Text(
+                  localizations.deleteAccountFinalWarning,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.error,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: Text(localizations.cancelButton),
               ),
-            ),
-            const SizedBox(height: 8),
-            Text('• ${localizations.deleteAccountData}'),
-            Text('• ${localizations.deleteSettingsData}'),
-            Text('• ${localizations.deleteVocabularyData}'),
-            Text('• ${localizations.deleteStoriesData}'),
-            Text('• ${localizations.deleteLearningProgressData}'),
-            const SizedBox(height: 16),
-            Text(
-              localizations.deleteAccountFinalWarning,
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.error,
-                fontWeight: FontWeight.bold,
+              ElevatedButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Theme.of(context).colorScheme.error,
+                  foregroundColor: Theme.of(context).colorScheme.onError,
+                ),
+                child: Text(localizations.deleteAccountConfirm),
               ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(localizations.cancelButton),
+            ],
           ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
-              foregroundColor: Theme.of(context).colorScheme.onError,
-            ),
-            child: Text(localizations.deleteAccountConfirm),
-          ),
-        ],
-      ),
     );
 
     if (confirmed == true && context.mounted) {
@@ -328,27 +324,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        content: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const CircularProgressIndicator(),
-            const SizedBox(width: 16),
-            Text(localizations.deletingAccount),
-          ],
-        ),
-      ),
+      builder:
+          (context) => AlertDialog(
+            content: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const CircularProgressIndicator(),
+                const SizedBox(width: 16),
+                Text(localizations.deletingAccount),
+              ],
+            ),
+          ),
     );
 
     try {
       await accountService.deleteAccount();
-      
+
       if (context.mounted) {
         Navigator.of(context).pop(); // Close loading dialog
-        
+
         // Clear local data and logout
         await authProvider.logout();
-        
+
+        if (!context.mounted) return;
+
         // Show success message
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -360,7 +359,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } catch (e) {
       if (context.mounted) {
         Navigator.of(context).pop(); // Close loading dialog
-        
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('${localizations.accountDeletionFailed}: $e'),
@@ -415,8 +414,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
         // lookup keeps this screen usable in focused settings flows/tests
         // that do not build the authenticated app provider tree.
         builder: (context, auth, localeProvider, child) {
-          final subscription =
-              Provider.of<SubscriptionProvider?>(context, listen: true);
+          final subscription = Provider.of<SubscriptionProvider?>(
+            context,
+            listen: true,
+          );
           // Access UserSession for language settings
           final userSession = UserSession();
           final nativeLang =
@@ -437,9 +438,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ? localizations.readAloudVoiceUnavailable
                   : (_selectedVoice?.name ??
                       localizations.readAloudVoiceAutomatic);
-          final uiLang = localeProvider.isAutoDetectMode 
-              ? '${localizations.autoDetection} (${_getUILanguageName(localeProvider.currentLanguageCode)})'
-              : _getUILanguageName(localeProvider.currentLanguageCode);
+          final uiLang =
+              localeProvider.isAutoDetectMode
+                  ? '${localizations.autoDetection} (${_getUILanguageName(localeProvider.currentLanguageCode)})'
+                  : _getUILanguageName(localeProvider.currentLanguageCode);
 
           return ListView(
             children: <Widget>[
@@ -494,9 +496,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       : localizations.subscriptionFreePlan,
                 ),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(context).pushNamed(
-                  Routes.subscriptionPaywall,
-                ),
+                onTap:
+                    () => Navigator.of(
+                      context,
+                    ).pushNamed(Routes.subscriptionPaywall),
               ),
               const Divider(),
               ListTile(

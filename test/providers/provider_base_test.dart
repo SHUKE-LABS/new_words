@@ -127,7 +127,7 @@ void main() {
     test('should reset auth state when resetAuthState is called', () async {
       await provider.onAuthStateChanged(true);
 
-      provider.resetAuthState();
+      provider.resetAuthStateForTesting();
 
       expect(provider.isAuthStateInitialized, false);
     });

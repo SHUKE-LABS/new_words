@@ -120,7 +120,7 @@ class _LanguageSelectionDialogState extends State<LanguageSelectionDialog> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   DropdownButtonFormField<String>(
-                    value: _selectedNativeLanguage,
+                    initialValue: _selectedNativeLanguage,
                     decoration: const InputDecoration(
                       labelText: 'Native Language',
                       border: OutlineInputBorder(),
@@ -145,7 +145,7 @@ class _LanguageSelectionDialogState extends State<LanguageSelectionDialog> {
                   ),
                   const SizedBox(height: 16),
                   DropdownButtonFormField<String>(
-                    value: _selectedLearningLanguage,
+                    initialValue: _selectedLearningLanguage,
                     decoration: const InputDecoration(
                       labelText: 'Learning Language',
                       border: OutlineInputBorder(),

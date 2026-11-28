@@ -6,7 +6,7 @@ import 'package:new_words/utils/app_logger_interface.dart';
 import 'package:new_words/utils/device_timezone.dart';
 
 /// Modern memories service implementation using BaseService foundation
-/// 
+///
 /// This class replaces the old MemoriesService with standardized error handling,
 /// logging patterns, and centralized exception management.
 class MemoriesServiceV2 extends BaseService {
@@ -16,11 +16,12 @@ class MemoriesServiceV2 extends BaseService {
   MemoriesServiceV2({
     required VocabularyApiV2 vocabularyApi,
     AppLoggerInterface? logger,
-  })  : _vocabularyApi = vocabularyApi,
-        _logger = logger ?? AppLogger.instance;
+  }) : _vocabularyApi = vocabularyApi,
+       _logger = logger ?? AppLogger.instance;
 
   /// Get words for spaced repetition review
   Future<List<WordExplanation>> getSpacedRepetitionWords() async {
+    _logger.d('MemoriesServiceV2: getSpacedRepetitionWords');
     logOperation('getSpacedRepetitionWords');
 
     try {
@@ -29,6 +30,7 @@ class MemoriesServiceV2 extends BaseService {
       return processResponse(response);
     } catch (e) {
       final error = ServiceExceptionFactory.fromException(e);
+      _logger.e('MemoriesServiceV2: getSpacedRepetitionWords failed: $e');
       logError('getSpacedRepetitionWords', error);
       throw error;
     }
@@ -36,14 +38,16 @@ class MemoriesServiceV2 extends BaseService {
 
   /// Get words learned on a specific date
   Future<List<WordExplanation>> getWordsFromDate(DateTime date) async {
-    logOperation('getWordsFromDate', parameters: {
-      'date': date.toIso8601String(),
-    });
+    _logger.d('MemoriesServiceV2: getWordsFromDate');
+    logOperation(
+      'getWordsFromDate',
+      parameters: {'date': date.toIso8601String()},
+    );
 
     try {
       final timezone = DeviceTimezone.getTimezoneForApi();
       final dateString = DeviceTimezone.formatDateForApi(date);
-      
+
       final response = await _vocabularyApi.getMemoriesOnDate(
         timezone,
         dateString,
@@ -51,6 +55,7 @@ class MemoriesServiceV2 extends BaseService {
       return processResponse(response);
     } catch (e) {
       final error = ServiceExceptionFactory.fromException(e);
+      _logger.e('MemoriesServiceV2: getWordsFromDate failed: $e');
       logError('getWordsFromDate', error);
       throw error;
     }

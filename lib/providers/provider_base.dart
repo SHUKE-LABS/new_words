@@ -22,6 +22,10 @@ abstract class AuthAwareProvider with ChangeNotifier {
     clearAllData();
   }
 
+  /// Invoke the logout hook from tests without exposing the protected hook.
+  @visibleForTesting
+  Future<void> onLogoutForTesting() => onLogout();
+
   /// Called when auth state changes
   /// This is called by AppStateProvider
   Future<void> onAuthStateChanged(bool isAuthenticated) async {
@@ -56,6 +60,10 @@ abstract class AuthAwareProvider with ChangeNotifier {
   void resetAuthState() {
     _isAuthStateInitialized = false;
   }
+
+  /// Reset auth state from tests without exposing the protected hook.
+  @visibleForTesting
+  void resetAuthStateForTesting() => resetAuthState();
 
   /// Standardized error handling for service operations
   /// Returns a user-friendly error message from any exception

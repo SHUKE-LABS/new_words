@@ -100,9 +100,7 @@ class AuthProvider with ChangeNotifier {
       // After successful login, AccountService should have populated UserSession
       // and stored the token. We need to get the token for our state.
       _token = UserSession().token;
-      if (_token == null) {
-        _token = await _accountService.getToken();
-      }
+      _token ??= await _accountService.getToken();
       _error = null;
       debugPrint('AuthProvider: Login successful');
       notifyListeners();
@@ -138,9 +136,7 @@ class AuthProvider with ChangeNotifier {
       // After successful registration, AccountService should have populated UserSession
       // and stored the token.
       _token = UserSession().token;
-      if (_token == null) {
-        _token = await _accountService.getToken();
-      }
+      _token ??= await _accountService.getToken();
       _error = null;
       notifyListeners();
       return true;
