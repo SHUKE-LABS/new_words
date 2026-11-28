@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mockito/annotations.dart';
@@ -345,6 +347,91 @@ API_BASE_URL=https://test.example.com
         expect(token, equals('new-token'));
         verify(mockApi.refreshToken('old-token')).called(1);
       });
+
+      test('getToken shares one refresh with concurrent callers', () async {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(StorageKeys.accessToken, 'old-token');
+
+        when(
+          mockTokenUtils.getTokenRemainingTime('old-token'),
+        ).thenAnswer((_) async => const Duration(minutes: 3));
+
+        final refreshGate = Completer<ApiResponseV2<Map<String, dynamic>>>();
+        final refreshStarted = Completer<void>();
+        when(mockApi.refreshToken('old-token')).thenAnswer((_) {
+          if (!refreshStarted.isCompleted) {
+            refreshStarted.complete();
+          }
+          return refreshGate.future;
+        });
+
+        final callers = [
+          service.getToken(),
+          service.getToken(),
+          service.getToken(),
+        ];
+        await refreshStarted.future;
+        verify(mockApi.refreshToken('old-token')).called(1);
+
+        refreshGate.complete(
+          ApiResponseV2<Map<String, dynamic>>.success({
+            'token': 'new-token',
+          }, statusCode: 200),
+        );
+
+        expect(
+          await Future.wait(callers),
+          equals(['new-token', 'new-token', 'new-token']),
+        );
+      });
+
+      test(
+        'a failed shared refresh reaches every waiter and allows a retry',
+        () async {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString(StorageKeys.accessToken, 'old-token');
+
+          when(
+            mockTokenUtils.getTokenRemainingTime('old-token'),
+          ).thenAnswer((_) async => const Duration(minutes: 3));
+
+          final refreshGate = Completer<ApiResponseV2<Map<String, dynamic>>>();
+          final refreshStarted = Completer<void>();
+          final retryResponse = ApiResponseV2<Map<String, dynamic>>.success({
+            'token': 'retry-token',
+          }, statusCode: 200);
+          when(mockApi.refreshToken('old-token')).thenAnswer((_) {
+            if (!refreshGate.isCompleted) {
+              if (!refreshStarted.isCompleted) {
+                refreshStarted.complete();
+              }
+              return refreshGate.future;
+            }
+            return Future.value(retryResponse);
+          });
+
+          final firstCall = service.getToken();
+          final secondCall = service.getToken();
+          await refreshStarted.future;
+          verify(mockApi.refreshToken('old-token')).called(1);
+
+          refreshGate.complete(
+            ApiResponseV2<Map<String, dynamic>>.error(
+              'Refresh rejected',
+              statusCode: 401,
+            ),
+          );
+
+          await expectLater(firstCall, throwsA(isA<AuthenticationException>()));
+          await expectLater(
+            secondCall,
+            throwsA(isA<AuthenticationException>()),
+          );
+
+          expect(await service.getToken(), equals('retry-token'));
+          verify(mockApi.refreshToken('old-token')).called(1);
+        },
+      );
 
       test('getToken does not refresh a token far from expiry', () async {
         final prefs = await SharedPreferences.getInstance();

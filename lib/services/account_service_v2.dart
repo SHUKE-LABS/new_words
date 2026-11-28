@@ -11,7 +11,7 @@ import 'package:new_words/utils/token_utils.dart';
 import 'package:new_words/app_config.dart';
 
 /// Modern account service implementation using BaseService foundation
-/// 
+///
 /// This class replaces the old AccountService with standardized error handling,
 /// validation patterns, and centralized constants usage.
 class AccountServiceV2 extends BaseService {
@@ -19,6 +19,7 @@ class AccountServiceV2 extends BaseService {
   final UserSettingsServiceV2 _userSettingsService;
   final TokenUtils _tokenUtils;
   final AppLoggerInterface _logger;
+  Future<void>? _tokenRefreshInFlight;
 
   // Token Payload Keys
   final String _payloadUserIdKey =
@@ -160,13 +161,13 @@ class AccountServiceV2 extends BaseService {
   }
 
   /// Delete user account and all associated data
-  /// 
+  ///
   /// This will permanently delete:
   /// - User account information (email, password, profile)
   /// - User settings and preferences
   /// - User's vocabulary words and progress
   /// - User's stories and favorites
-  /// 
+  ///
   /// Shared data like explanations and word collections will be preserved.
   /// After successful deletion, the user will be logged out automatically.
   Future<void> deleteAccount() async {
@@ -194,16 +195,18 @@ class AccountServiceV2 extends BaseService {
   Future<String?> getToken() async {
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString(StorageKeys.accessToken);
-    
+
     if (token != null && token.isNotEmpty) {
       // Check if token is about to expire and refresh if needed
       var remainingTime = await _tokenUtils.getTokenRemainingTime(token);
-      if (remainingTime.inMinutes < AppConstants.tokenRefreshThreshold ~/ 60000 && 
+      if (remainingTime.inMinutes < AppConstants.tokenRefreshThreshold ~/ 60000 &&
           remainingTime.inSeconds > 0) {
         // Refresh if less than threshold time left but not expired
         try {
           _logger.i("Attempting to refresh token...");
-          await _refreshTokenAndResave(token);
+          final refresh =
+              _tokenRefreshInFlight ??= _runTokenRefresh(token);
+          await refresh;
           return prefs.getString(StorageKeys.accessToken); // Return potentially new token
         } catch (e) {
           _logger.e("Token refresh failed: $e");
@@ -233,7 +236,7 @@ class AccountServiceV2 extends BaseService {
     try {
       final token = getValidToken();
       if (token == null || token.isEmpty) return false;
-      
+
       final remainingTime = _tokenUtils.getTokenRemainingTimeSync(token);
       return remainingTime.inSeconds > 0;
     } catch (e) {
@@ -271,7 +274,7 @@ class AccountServiceV2 extends BaseService {
       }
 
       final prefs = await SharedPreferences.getInstance();
-      
+
       // Decode token for essential info like userId
       var payload = await _tokenUtils.decodeToken(tokenToUse);
       UserSession().id = int.tryParse(payload[_payloadUserIdKey] ?? '');
@@ -325,7 +328,7 @@ class AccountServiceV2 extends BaseService {
     UserSession().token = token;
     UserSession().nativeLanguage = nativeLanguage;
     UserSession().currentLearningLanguage = currentLearningLanguage;
-    
+
     try {
       UserSession().userSettings = await _userSettingsService.getAll();
     } catch (e) {
@@ -356,10 +359,18 @@ class AccountServiceV2 extends BaseService {
   /// [currentToken] is the token just read from storage; it is forwarded so the
   /// refresh request can carry its own bearer header without re-entering
   /// `AuthInterceptor`.
+  Future<void> _runTokenRefresh(String currentToken) async {
+    try {
+      await _refreshTokenAndResave(currentToken);
+    } finally {
+      _tokenRefreshInFlight = null;
+    }
+  }
+
   Future<void> _refreshTokenAndResave(String currentToken) async {
     final response = await _accountApi.refreshToken(currentToken);
     final sessionData = processResponse(response);
-    
+
     final newToken = sessionData['token'] as String?;
     if (newToken != null && newToken.isNotEmpty) {
       final prefs = await SharedPreferences.getInstance();
