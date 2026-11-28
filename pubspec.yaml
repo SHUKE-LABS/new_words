@@ -81,6 +81,12 @@ dev_dependencies:
   mockito: ^5.4.4  # For mocking in tests
   json_annotation: ^4.9.0  # For JSON serialization annotations
 
+# url_launcher_android 6.3.26+ pulls androidx.core 1.17.0 and browser 1.9.0,
+# which require AGP 8.9.1+. Keep the newest compatible release while this app
+# remains on AGP 8.7.0.
+dependency_overrides:
+  url_launcher_android: 6.3.25
+
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
 
