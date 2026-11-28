@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -22,6 +24,7 @@ import 'package:new_words/features/main_menu/presentation/main_menu_screen.dart'
 import 'package:new_words/features/new_words_list/presentation/new_words_list_screen.dart';
 import 'package:new_words/features/settings/presentation/delete_account_screen.dart';
 import 'package:new_words/features/legal/presentation/privacy_policy_screen.dart';
+import 'package:new_words/features/subscription/presentation/subscription_paywall_screen.dart';
 import 'package:new_words/common/constants/routes.dart'; // Updated import
 import 'package:new_words/common/navigation/app_navigator.dart';
 import 'package:new_words/generated/app_localizations.dart';
@@ -104,10 +107,11 @@ class MyApp extends StatefulWidget {
   State<MyApp> createState() => _MyAppState();
 }
 
-class _MyAppState extends State<MyApp> {
+class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     // Initialize locale after the widget is built
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final localeProvider = Provider.of<LocaleProvider>(
@@ -116,6 +120,24 @@ class _MyAppState extends State<MyApp> {
       );
       localeProvider.initializeLocale();
     });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || !mounted) return;
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    if (!auth.isAuthenticated) return;
+    final subscription = Provider.of<SubscriptionProvider>(
+      context,
+      listen: false,
+    );
+    unawaited(subscription.refreshEntitlements());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
 
   @override
@@ -147,6 +169,8 @@ class _MyAppState extends State<MyApp> {
             Routes.newWordsList: (context) => const NewWordsListScreen(),
             Routes.deleteAccount: (context) => const DeleteAccountScreen(),
             Routes.privacyPolicy: (context) => const PrivacyPolicyScreen(),
+            Routes.subscriptionPaywall: (context) =>
+                const SubscriptionPaywallScreen(),
             // AuthWrapper handles MainMenuScreen navigation based on auth state
             // WordDetailScreen requires arguments, so it's handled via Navigator.pushNamed with arguments
           },
@@ -161,6 +185,11 @@ class _MyAppState extends State<MyApp> {
               case Routes.privacyPolicy:
                 return MaterialPageRoute(
                   builder: (context) => const PrivacyPolicyScreen(),
+                  settings: settings,
+                );
+              case Routes.subscriptionPaywall:
+                return MaterialPageRoute(
+                  builder: (context) => const SubscriptionPaywallScreen(),
                   settings: settings,
                 );
               case Routes.login:

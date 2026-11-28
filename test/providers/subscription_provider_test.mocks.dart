@@ -5,11 +5,15 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'dart:async' as _i3;
 
-import 'package:in_app_purchase/in_app_purchase.dart' as _i5;
+import 'package:in_app_purchase/in_app_purchase.dart' as _i6;
 import 'package:mockito/mockito.dart' as _i1;
-import 'package:new_words/entities/purchase_result.dart' as _i4;
-import 'package:new_words/entities/subscription_tier.dart' as _i6;
-import 'package:new_words/services/subscription_service.dart' as _i2;
+import 'package:mockito/src/dummies.dart' as _i10;
+import 'package:new_words/common/foundation/foundation.dart' as _i9;
+import 'package:new_words/entities/purchase_result.dart' as _i5;
+import 'package:new_words/entities/subscription_status.dart' as _i2;
+import 'package:new_words/entities/subscription_tier.dart' as _i7;
+import 'package:new_words/services/entitlement_service.dart' as _i8;
+import 'package:new_words/services/subscription_service.dart' as _i4;
 
 // ignore_for_file: type=lint
 // ignore_for_file: avoid_redundant_argument_values
@@ -26,22 +30,41 @@ import 'package:new_words/services/subscription_service.dart' as _i2;
 // ignore_for_file: subtype_of_sealed_class
 // ignore_for_file: invalid_use_of_internal_member
 
+class _FakeEntitlementStatus_0 extends _i1.SmartFake
+    implements _i2.EntitlementStatus {
+  _FakeEntitlementStatus_0(Object parent, Invocation parentInvocation)
+    : super(parent, parentInvocation);
+}
+
+class _FakeFuture_1<T1> extends _i1.SmartFake implements _i3.Future<T1> {
+  _FakeFuture_1(Object parent, Invocation parentInvocation)
+    : super(parent, parentInvocation);
+}
+
 /// A class which mocks [SubscriptionService].
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockSubscriptionService extends _i1.Mock
-    implements _i2.SubscriptionService {
+    implements _i4.SubscriptionService {
   MockSubscriptionService() {
     _i1.throwOnMissingStub(this);
   }
 
   @override
-  _i3.Stream<_i4.PurchaseResult> get purchaseStream =>
+  bool get isApplePlatform =>
+      (super.noSuchMethod(
+            Invocation.getter(#isApplePlatform),
+            returnValue: false,
+          )
+          as bool);
+
+  @override
+  _i3.Stream<_i5.PurchaseResult> get purchaseStream =>
       (super.noSuchMethod(
             Invocation.getter(#purchaseStream),
-            returnValue: _i3.Stream<_i4.PurchaseResult>.empty(),
+            returnValue: _i3.Stream<_i5.PurchaseResult>.empty(),
           )
-          as _i3.Stream<_i4.PurchaseResult>);
+          as _i3.Stream<_i5.PurchaseResult>);
 
   @override
   _i3.Future<void> initialize() =>
@@ -53,23 +76,33 @@ class MockSubscriptionService extends _i1.Mock
           as _i3.Future<void>);
 
   @override
-  _i3.Future<List<_i5.ProductDetails>> getAvailableProducts() =>
+  _i3.Future<List<_i6.ProductDetails>> getAvailableProducts() =>
       (super.noSuchMethod(
             Invocation.method(#getAvailableProducts, []),
-            returnValue: _i3.Future<List<_i5.ProductDetails>>.value(
-              <_i5.ProductDetails>[],
+            returnValue: _i3.Future<List<_i6.ProductDetails>>.value(
+              <_i6.ProductDetails>[],
             ),
           )
-          as _i3.Future<List<_i5.ProductDetails>>);
+          as _i3.Future<List<_i6.ProductDetails>>);
 
   @override
-  _i3.Future<void> purchaseSubscription(_i6.SubscriptionTier? tier) =>
+  _i3.Future<void> purchaseSubscription(_i7.SubscriptionTier? tier) =>
       (super.noSuchMethod(
             Invocation.method(#purchaseSubscription, [tier]),
             returnValue: _i3.Future<void>.value(),
             returnValueForMissingStub: _i3.Future<void>.value(),
           )
           as _i3.Future<void>);
+
+  @override
+  _i3.Future<List<_i6.PurchaseDetails>> currentAppleEntitlements() =>
+      (super.noSuchMethod(
+            Invocation.method(#currentAppleEntitlements, []),
+            returnValue: _i3.Future<List<_i6.PurchaseDetails>>.value(
+              <_i6.PurchaseDetails>[],
+            ),
+          )
+          as _i3.Future<List<_i6.PurchaseDetails>>);
 
   @override
   _i3.Future<void> restorePurchases() =>
@@ -81,26 +114,243 @@ class MockSubscriptionService extends _i1.Mock
           as _i3.Future<void>);
 
   @override
-  _i3.Future<List<_i5.PurchaseDetails>> getPastPurchases() =>
+  _i3.Future<List<_i6.PurchaseDetails>> getPastPurchases() =>
       (super.noSuchMethod(
             Invocation.method(#getPastPurchases, []),
-            returnValue: _i3.Future<List<_i5.PurchaseDetails>>.value(
-              <_i5.PurchaseDetails>[],
+            returnValue: _i3.Future<List<_i6.PurchaseDetails>>.value(
+              <_i6.PurchaseDetails>[],
             ),
           )
-          as _i3.Future<List<_i5.PurchaseDetails>>);
+          as _i3.Future<List<_i6.PurchaseDetails>>);
 
   @override
-  _i3.Future<bool> verifyPurchase(_i5.PurchaseDetails? purchase) =>
+  _i3.Future<void> completePurchase(_i6.PurchaseDetails? purchaseDetails) =>
       (super.noSuchMethod(
-            Invocation.method(#verifyPurchase, [purchase]),
-            returnValue: _i3.Future<bool>.value(false),
+            Invocation.method(#completePurchase, [purchaseDetails]),
+            returnValue: _i3.Future<void>.value(),
+            returnValueForMissingStub: _i3.Future<void>.value(),
           )
-          as _i3.Future<bool>);
+          as _i3.Future<void>);
 
   @override
   void dispose() => super.noSuchMethod(
     Invocation.method(#dispose, []),
     returnValueForMissingStub: null,
   );
+}
+
+/// A class which mocks [EntitlementService].
+///
+/// See the documentation for Mockito's code generation for more information.
+class MockEntitlementService extends _i1.Mock
+    implements _i8.EntitlementService {
+  MockEntitlementService() {
+    _i1.throwOnMissingStub(this);
+  }
+
+  @override
+  _i3.Future<_i2.EntitlementStatus> getStatus() =>
+      (super.noSuchMethod(
+            Invocation.method(#getStatus, []),
+            returnValue: _i3.Future<_i2.EntitlementStatus>.value(
+              _FakeEntitlementStatus_0(this, Invocation.method(#getStatus, [])),
+            ),
+          )
+          as _i3.Future<_i2.EntitlementStatus>);
+
+  @override
+  _i3.Future<_i2.EntitlementStatus> verifyApple(String? transactionId) =>
+      (super.noSuchMethod(
+            Invocation.method(#verifyApple, [transactionId]),
+            returnValue: _i3.Future<_i2.EntitlementStatus>.value(
+              _FakeEntitlementStatus_0(
+                this,
+                Invocation.method(#verifyApple, [transactionId]),
+              ),
+            ),
+          )
+          as _i3.Future<_i2.EntitlementStatus>);
+
+  @override
+  T processResponse<T>(_i9.ApiResponseV2<T>? response) =>
+      (super.noSuchMethod(
+            Invocation.method(#processResponse, [response]),
+            returnValue: _i10.dummyValue<T>(
+              this,
+              Invocation.method(#processResponse, [response]),
+            ),
+          )
+          as T);
+
+  @override
+  void processVoidResponse(_i9.ApiResponseV2<void>? response) =>
+      super.noSuchMethod(
+        Invocation.method(#processVoidResponse, [response]),
+        returnValueForMissingStub: null,
+      );
+
+  @override
+  T processResponseWithCustomError<T>(
+    _i9.ApiResponseV2<T>? response,
+    _i9.ServiceException Function(String?, int?, int?)? errorFactory,
+  ) =>
+      (super.noSuchMethod(
+            Invocation.method(#processResponseWithCustomError, [
+              response,
+              errorFactory,
+            ]),
+            returnValue: _i10.dummyValue<T>(
+              this,
+              Invocation.method(#processResponseWithCustomError, [
+                response,
+                errorFactory,
+              ]),
+            ),
+          )
+          as T);
+
+  @override
+  _i3.Future<T> safeApiCall<T>(_i3.Future<_i9.ApiResponseV2<T>>? apiCall) =>
+      (super.noSuchMethod(
+            Invocation.method(#safeApiCall, [apiCall]),
+            returnValue:
+                _i10.ifNotNull(
+                  _i10.dummyValueOrNull<T>(
+                    this,
+                    Invocation.method(#safeApiCall, [apiCall]),
+                  ),
+                  (T v) => _i3.Future<T>.value(v),
+                ) ??
+                _FakeFuture_1<T>(
+                  this,
+                  Invocation.method(#safeApiCall, [apiCall]),
+                ),
+          )
+          as _i3.Future<T>);
+
+  @override
+  _i3.Future<void> safeVoidApiCall(
+    _i3.Future<_i9.ApiResponseV2<void>>? apiCall,
+  ) =>
+      (super.noSuchMethod(
+            Invocation.method(#safeVoidApiCall, [apiCall]),
+            returnValue: _i3.Future<void>.value(),
+            returnValueForMissingStub: _i3.Future<void>.value(),
+          )
+          as _i3.Future<void>);
+
+  @override
+  R transformData<T, R>(
+    T? data,
+    R Function(T)? transformer, {
+    String? operationName,
+  }) =>
+      (super.noSuchMethod(
+            Invocation.method(
+              #transformData,
+              [data, transformer],
+              {#operationName: operationName},
+            ),
+            returnValue: _i10.dummyValue<R>(
+              this,
+              Invocation.method(
+                #transformData,
+                [data, transformer],
+                {#operationName: operationName},
+              ),
+            ),
+          )
+          as R);
+
+  @override
+  String createErrorMessage(String? operation, String? details) =>
+      (super.noSuchMethod(
+            Invocation.method(#createErrorMessage, [operation, details]),
+            returnValue: _i10.dummyValue<String>(
+              this,
+              Invocation.method(#createErrorMessage, [operation, details]),
+            ),
+          )
+          as String);
+
+  @override
+  void logOperation(String? operation, {Map<String, dynamic>? parameters}) =>
+      super.noSuchMethod(
+        Invocation.method(
+          #logOperation,
+          [operation],
+          {#parameters: parameters},
+        ),
+        returnValueForMissingStub: null,
+      );
+
+  @override
+  void logError(String? operation, _i9.ServiceException? error) =>
+      super.noSuchMethod(
+        Invocation.method(#logError, [operation, error]),
+        returnValueForMissingStub: null,
+      );
+
+  @override
+  void validateInput(Map<String, dynamic>? validations) => super.noSuchMethod(
+    Invocation.method(#validateInput, [validations]),
+    returnValueForMissingStub: null,
+  );
+
+  @override
+  void validateStringField(
+    String? value,
+    String? fieldName, {
+    int? minLength,
+    int? maxLength,
+    bool? required = true,
+    Pattern? pattern,
+    String? patternDescription,
+  }) => super.noSuchMethod(
+    Invocation.method(
+      #validateStringField,
+      [value, fieldName],
+      {
+        #minLength: minLength,
+        #maxLength: maxLength,
+        #required: required,
+        #pattern: pattern,
+        #patternDescription: patternDescription,
+      },
+    ),
+    returnValueForMissingStub: null,
+  );
+
+  @override
+  void validateNumericField(
+    num? value,
+    String? fieldName, {
+    num? min,
+    num? max,
+    bool? required = true,
+  }) => super.noSuchMethod(
+    Invocation.method(
+      #validateNumericField,
+      [value, fieldName],
+      {#min: min, #max: max, #required: required},
+    ),
+    returnValueForMissingStub: null,
+  );
+
+  @override
+  Map<String, dynamic> processPaginationParams(
+    int? pageNumber,
+    int? pageSize, {
+    int? maxPageSize = 100,
+    int? minPageSize = 1,
+  }) =>
+      (super.noSuchMethod(
+            Invocation.method(
+              #processPaginationParams,
+              [pageNumber, pageSize],
+              {#maxPageSize: maxPageSize, #minPageSize: minPageSize},
+            ),
+            returnValue: <String, dynamic>{},
+          )
+          as Map<String, dynamic>);
 }

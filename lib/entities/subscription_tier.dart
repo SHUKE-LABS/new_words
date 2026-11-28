@@ -1,21 +1,18 @@
-/// Represents the different subscription tiers available in the app
+/// Represents the store products available in the app.
 enum SubscriptionTier {
-  /// Free tier with limited features (500 words limit)
+  /// Backend's free plan. This is not a store product.
   free,
-  
-  /// Monthly subscription with full premium features
+
+  /// Monthly recurring subscription with full premium features.
   monthly,
   
-  /// Yearly subscription with full premium features (discounted)
+  /// Yearly recurring subscription with full premium features.
   yearly,
-  
-  /// One-time lifetime purchase with full premium features
-  lifetime,
 }
 
 /// Extensions for SubscriptionTier enum
 extension SubscriptionTierExtension on SubscriptionTier {
-  /// Returns the Google Play product ID for this subscription tier
+  /// Returns the store product ID for this subscription tier.
   String get productId {
     switch (this) {
       case SubscriptionTier.free:
@@ -24,8 +21,6 @@ extension SubscriptionTierExtension on SubscriptionTier {
         return 'premium_monthly';
       case SubscriptionTier.yearly:
         return 'premium_yearly';
-      case SubscriptionTier.lifetime:
-        return 'premium_lifetime';
     }
   }
 
@@ -36,20 +31,7 @@ extension SubscriptionTierExtension on SubscriptionTier {
         return false;
       case SubscriptionTier.monthly:
       case SubscriptionTier.yearly:
-      case SubscriptionTier.lifetime:
         return true;
-    }
-  }
-
-  /// Returns the word limit for this tier
-  int get wordLimit {
-    switch (this) {
-      case SubscriptionTier.free:
-        return 500;
-      case SubscriptionTier.monthly:
-      case SubscriptionTier.yearly:
-      case SubscriptionTier.lifetime:
-        return -1; // Unlimited
     }
   }
 
@@ -57,7 +39,6 @@ extension SubscriptionTierExtension on SubscriptionTier {
   bool get isRecurring {
     switch (this) {
       case SubscriptionTier.free:
-      case SubscriptionTier.lifetime:
         return false;
       case SubscriptionTier.monthly:
       case SubscriptionTier.yearly:
@@ -74,8 +55,16 @@ extension SubscriptionTierExtension on SubscriptionTier {
         return 'Premium Monthly';
       case SubscriptionTier.yearly:
         return 'Premium Yearly';
-      case SubscriptionTier.lifetime:
-        return 'Premium Lifetime';
     }
   }
+}
+
+/// Maps a store product ID to the corresponding client product tier.
+SubscriptionTier? subscriptionTierForProductId(String productId) {
+  for (final tier in SubscriptionTier.values) {
+    if (tier.productId == productId && tier != SubscriptionTier.free) {
+      return tier;
+    }
+  }
+  return null;
 }

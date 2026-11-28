@@ -28,6 +28,14 @@ abstract class PlatformInfo {
   bool get isWeb;
 }
 
+/// Whether subscriptions can use the Apple StoreKit path in this release.
+///
+/// Keep this predicate shared by the store service and paywall so a platform
+/// can never expose a chargeable control that the provider cannot verify.
+bool isAppleSubscriptionPlatform(PlatformInfo platform) {
+  return !platform.isWeb && (platform.isIOS || platform.isMacOS);
+}
+
 class _RuntimePlatformInfo extends PlatformInfo {
   const _RuntimePlatformInfo();
 

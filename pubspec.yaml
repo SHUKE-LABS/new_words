@@ -58,7 +58,9 @@ dependencies:
   lazy_load_indexed_stack: ^1.2.1 # Updated version for main scaffold
   flutter_markdown: ^0.7.1 # For rendering Markdown content
   flutter_launcher_icons: ^0.14.3
-  in_app_purchase: ^3.2.3 # Google Play billing integration
+  in_app_purchase: ^3.2.3 # Store billing adapter
+  in_app_purchase_storekit: ^0.4.7 # Apple StoreKit 2 entitlement reads
+  url_launcher: ^6.3.1 # Apple EULA link
   flutter_tts: ^4.1.0 # Text-to-speech for word pronunciation
   speech_to_text: ^7.4.0 # Speech recognition for speaking practice
   permission_handler: ^12.0.0 # Microphone permission status + app settings
@@ -78,6 +80,12 @@ dev_dependencies:
   build_runner: ^2.4.15 # Add build_runner here
   mockito: ^5.4.4  # For mocking in tests
   json_annotation: ^4.9.0  # For JSON serialization annotations
+
+# url_launcher_android 6.3.26+ pulls androidx.core 1.17.0 and browser 1.9.0,
+# which require AGP 8.9.1+. Keep the newest compatible release while this app
+# remains on AGP 8.7.0.
+dependency_overrides:
+  url_launcher_android: 6.3.25
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

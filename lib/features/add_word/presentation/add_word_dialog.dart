@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../common/widgets/common_input_dialog.dart';
+import '../../../common/constants/api_constants.dart';
+import '../../../common/constants/routes.dart';
 import '../../../entities/word_explanation.dart';
 import '../../../generated/app_localizations.dart';
 import '../../../providers/vocabulary_provider.dart';
@@ -34,6 +36,14 @@ class AddWordDialog {
           final added = await provider.addNewWord(word);
           // addNewWord captures service failures in addError instead of
           // rethrowing, so a null result is the only signal the dialog gets.
+          if (provider.addErrorCode ==
+                  ApiConstants.freeWordCapReachedErrorCode &&
+              context.mounted) {
+            await Navigator.of(context).pushNamed(
+              Routes.subscriptionPaywall,
+            );
+            return null;
+          }
           if (added == null && provider.addError != null && context.mounted) {
             Util.showError(
               ScaffoldMessenger.of(context),

@@ -1,137 +1,349 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
-import 'package:new_words/dependency_injection.dart';
+import 'package:new_words/common/foundation/service_exceptions.dart';
 import 'package:new_words/entities/purchase_result.dart';
+import 'package:new_words/entities/subscription_status.dart';
 import 'package:new_words/entities/subscription_tier.dart';
 import 'package:new_words/providers/subscription_provider.dart';
+import 'package:new_words/services/entitlement_service.dart';
 import 'package:new_words/services/subscription_service.dart';
+import 'package:new_words/utils/platform_info.dart';
 
-@GenerateMocks([SubscriptionService])
+@GenerateMocks([SubscriptionService, EntitlementService])
 import 'subscription_provider_test.mocks.dart';
+
+PurchaseDetails _purchase({
+  String? id = 'transaction-1',
+  String productId = 'premium_monthly',
+  PurchaseStatus status = PurchaseStatus.purchased,
+}) {
+  final purchase = PurchaseDetails(
+    purchaseID: id,
+    productID: productId,
+    verificationData: PurchaseVerificationData(
+      localVerificationData: 'local',
+      serverVerificationData: 'server',
+      source: 'test',
+    ),
+    transactionDate: '1704067200000',
+    status: status,
+  );
+  purchase.pendingCompletePurchase = true;
+  return purchase;
+}
 
 void main() {
   group('SubscriptionProvider', () {
-    late MockSubscriptionService mockService;
+    late MockSubscriptionService mockStore;
+    late MockEntitlementService mockEntitlement;
     late StreamController<PurchaseResult> resultStream;
 
+    const freeStatus = EntitlementStatus.free(savedWordCount: 4, wordCap: 500);
+    const premiumStatus = EntitlementStatus.premium(
+      savedWordCount: 4,
+      wordCap: 500,
+    );
+
     setUp(() {
-      mockService = MockSubscriptionService();
+      mockStore = MockSubscriptionService();
+      mockEntitlement = MockEntitlementService();
       resultStream = StreamController<PurchaseResult>.broadcast();
 
-      when(mockService.purchaseStream).thenAnswer((_) => resultStream.stream);
-      when(mockService.initialize()).thenAnswer((_) async {});
-      when(mockService.getAvailableProducts()).thenAnswer((_) async => []);
-      when(mockService.getPastPurchases()).thenAnswer((_) async => []);
-      when(mockService.dispose()).thenReturn(null);
-
-      if (locator.isRegistered<SubscriptionService>()) {
-        locator.unregister<SubscriptionService>();
-      }
-      locator.registerSingleton<SubscriptionService>(mockService);
+      when(mockStore.purchaseStream).thenAnswer((_) => resultStream.stream);
+      when(mockStore.initialize()).thenAnswer((_) async {});
+      when(mockStore.getAvailableProducts()).thenAnswer((_) async => []);
+      when(
+        mockStore.currentAppleEntitlements(),
+      ).thenAnswer((_) async => <PurchaseDetails>[]);
+      when(mockStore.completePurchase(any)).thenAnswer((_) async {});
+      when(mockStore.dispose()).thenReturn(null);
+      when(mockEntitlement.getStatus()).thenAnswer((_) async => freeStatus);
+      when(
+        mockEntitlement.verifyApple(any),
+      ).thenAnswer((_) async => premiumStatus);
     });
 
     tearDown(() async {
       await resultStream.close();
-      if (locator.isRegistered<SubscriptionService>()) {
-        locator.unregister<SubscriptionService>();
-      }
     });
 
-    /// Drains the event queue so the async purchase-stream handler, and the
-    /// completePurchase future it awaits, both run to completion.
     Future<void> settle() => pumpEventQueue();
 
-    group('isPurchasing lifecycle', () {
-      test('stays true after purchaseSubscription returns', () async {
-        when(mockService.purchaseSubscription(any)).thenAnswer((_) async {});
-        final provider = SubscriptionProvider();
-        await provider.initialize();
+    Future<SubscriptionProvider> loadPremiumProvider() async {
+      when(mockEntitlement.getStatus()).thenAnswer((_) async => premiumStatus);
+      final provider = SubscriptionProvider(
+        subscriptionService: mockStore,
+        entitlementService: mockEntitlement,
+        platform: PlatformInfo.ios,
+      );
 
-        await provider.purchaseSubscription(SubscriptionTier.monthly);
+      await provider.refreshEntitlements();
+      expect(provider.subscriptionStatus, premiumStatus);
+      return provider;
+    }
 
-        // The service call only launches the platform sheet. Re-enabling the
-        // buy button here would allow a duplicate purchase.
-        expect(provider.isPurchasing, isTrue);
-      });
+    test('keeps the purchasing flag until the store result arrives', () async {
+      when(mockStore.purchaseSubscription(any)).thenAnswer((_) async {});
+      final provider = SubscriptionProvider(
+        subscriptionService: mockStore,
+        entitlementService: mockEntitlement,
+        platform: PlatformInfo.ios,
+      );
 
-      test('clears only once a result arrives on the stream', () async {
-        when(mockService.purchaseSubscription(any)).thenAnswer((_) async {});
-        final provider = SubscriptionProvider();
-        await provider.initialize();
+      await provider.initialize();
+      await provider.purchaseSubscription(SubscriptionTier.monthly);
 
-        await provider.purchaseSubscription(SubscriptionTier.monthly);
-        expect(provider.isPurchasing, isTrue);
-
-        resultStream.add(PurchaseResult.cancelled());
-        await settle();
-
-        expect(provider.isPurchasing, isFalse);
-      });
-
-      test('clears when an initiation failure arrives on the stream', () async {
-        // The service emits a failure result on every throw path before
-        // rethrowing, so the flag cannot latch on an initiation error.
-        when(mockService.purchaseSubscription(any))
-            .thenAnswer((_) async => throw Exception('cannot initiate'));
-        final provider = SubscriptionProvider();
-        await provider.initialize();
-
-        await provider.purchaseSubscription(SubscriptionTier.monthly);
-        expect(provider.isPurchasing, isTrue);
-
-        resultStream.add(PurchaseResult.failure(errorMessage: 'cannot initiate'));
-        await settle();
-
-        expect(provider.isPurchasing, isFalse);
-        expect(provider.errorMessage, isNotNull);
-      });
-
-      test('a second attempt is rejected while a purchase is in flight',
-          () async {
-        when(mockService.purchaseSubscription(any)).thenAnswer((_) async {});
-        final provider = SubscriptionProvider();
-        await provider.initialize();
-
-        await provider.purchaseSubscription(SubscriptionTier.monthly);
-        await provider.purchaseSubscription(SubscriptionTier.monthly);
-
-        verify(mockService.purchaseSubscription(SubscriptionTier.monthly))
-            .called(1);
-      });
-
-      test('clearAllData still resets the flag for session teardown', () async {
-        when(mockService.purchaseSubscription(any)).thenAnswer((_) async {});
-        final provider = SubscriptionProvider();
-        await provider.initialize();
-
-        await provider.purchaseSubscription(SubscriptionTier.monthly);
-        expect(provider.isPurchasing, isTrue);
-
-        provider.clearAllData();
-
-        expect(provider.isPurchasing, isFalse);
-      });
+      expect(provider.isPurchasing, isTrue);
+      resultStream.add(PurchaseResult.cancelled());
+      await settle();
+      expect(provider.isPurchasing, isFalse);
     });
 
-    group('dispose', () {
-      test('does not throw before initialize has run', () {
-        final provider = SubscriptionProvider();
-
-        expect(provider.dispose, returnsNormally);
-      });
-
-      test('does not throw after initialize failed', () async {
-        when(mockService.initialize())
-            .thenAnswer((_) async => throw Exception('IAP unavailable'));
-        final provider = SubscriptionProvider();
+    test(
+      'does not unlock until the backend verifies the transaction',
+      () async {
+        final purchase = _purchase();
+        when(mockStore.purchaseSubscription(any)).thenAnswer((_) async {});
+        final provider = SubscriptionProvider(
+          subscriptionService: mockStore,
+          entitlementService: mockEntitlement,
+          platform: PlatformInfo.ios,
+        );
 
         await provider.initialize();
+        await provider.purchaseSubscription(SubscriptionTier.monthly);
+        resultStream.add(
+          PurchaseResult.success(
+            purchaseDetails: purchase,
+            tier: SubscriptionTier.monthly,
+          ),
+        );
+        await settle();
 
-        expect(provider.dispose, returnsNormally);
-      });
+        verify(mockEntitlement.verifyApple('transaction-1')).called(1);
+        verify(mockStore.completePurchase(purchase)).called(1);
+        expect(provider.subscriptionStatus, premiumStatus);
+        expect(provider.hasPremiumFeatures, isTrue);
+        expect(provider.isPurchasing, isFalse);
+      },
+    );
+
+    test(
+      'does not unlock after a definitive Apple verification failure',
+      () async {
+        final purchase = _purchase();
+        when(mockStore.purchaseSubscription(any)).thenAnswer((_) async {});
+        when(mockEntitlement.verifyApple(any)).thenThrow(
+          const ApiBusinessException(
+            'invalid transaction',
+            backendErrorCode: 42902,
+          ),
+        );
+        final provider = SubscriptionProvider(
+          subscriptionService: mockStore,
+          entitlementService: mockEntitlement,
+          platform: PlatformInfo.ios,
+        );
+
+        await provider.initialize();
+        await provider.purchaseSubscription(SubscriptionTier.monthly);
+        resultStream.add(
+          PurchaseResult.success(
+            purchaseDetails: purchase,
+            tier: SubscriptionTier.monthly,
+          ),
+        );
+        await settle();
+
+        verify(mockStore.completePurchase(purchase)).called(1);
+        expect(provider.hasPremiumFeatures, isFalse);
+        expect(
+          provider.errorKind,
+          SubscriptionProviderErrorKind.verificationFailed,
+        );
+      },
+    );
+
+    test(
+      'restores a valid current entitlement through backend verification',
+      () async {
+        final purchase = _purchase(id: '100');
+        when(
+          mockStore.currentAppleEntitlements(),
+        ).thenAnswer((_) async => [purchase]);
+        when(
+          mockEntitlement.verifyApple('100'),
+        ).thenAnswer((_) async => premiumStatus);
+        when(
+          mockEntitlement.getStatus(),
+        ).thenAnswer((_) async => premiumStatus);
+        final provider = SubscriptionProvider(
+          subscriptionService: mockStore,
+          entitlementService: mockEntitlement,
+          platform: PlatformInfo.ios,
+        );
+
+        await provider.restorePurchases();
+
+        verify(mockEntitlement.verifyApple('100')).called(1);
+        verify(mockStore.completePurchase(purchase)).called(1);
+        expect(provider.subscriptionStatus, premiumStatus);
+        expect(provider.hasPremiumFeatures, isTrue);
+      },
+    );
+
+    test(
+      'leaves a transaction unfinished after a transient verification error',
+      () async {
+        final purchase = _purchase();
+        when(mockStore.purchaseSubscription(any)).thenAnswer((_) async {});
+        when(
+          mockEntitlement.verifyApple(any),
+        ).thenThrow(const NetworkException('offline'));
+        final provider = SubscriptionProvider(
+          subscriptionService: mockStore,
+          entitlementService: mockEntitlement,
+          platform: PlatformInfo.ios,
+        );
+
+        await provider.initialize();
+        await provider.purchaseSubscription(SubscriptionTier.monthly);
+        resultStream.add(
+          PurchaseResult.success(
+            purchaseDetails: purchase,
+            tier: SubscriptionTier.monthly,
+          ),
+        );
+        await settle();
+
+        verifyNever(mockStore.completePurchase(any));
+        expect(provider.hasPremiumFeatures, isFalse);
+      },
+    );
+
+    test('reports and completes a restored transaction with no ID', () async {
+      final purchase = _purchase(id: null);
+      when(
+        mockStore.currentAppleEntitlements(),
+      ).thenAnswer((_) async => [purchase]);
+      final provider = SubscriptionProvider(
+        subscriptionService: mockStore,
+        entitlementService: mockEntitlement,
+        platform: PlatformInfo.ios,
+      );
+
+      await provider.restorePurchases();
+
+      verifyNever(mockEntitlement.verifyApple(any));
+      verify(mockStore.completePurchase(purchase)).called(1);
+      expect(provider.hasPremiumFeatures, isFalse);
+      expect(
+        provider.errorKind,
+        SubscriptionProviderErrorKind.verificationFailed,
+      );
+    });
+
+    test('serializes foreground refreshes and uses backend status', () async {
+      final gate = Completer<List<PurchaseDetails>>();
+      when(mockStore.currentAppleEntitlements()).thenAnswer((_) => gate.future);
+      final provider = SubscriptionProvider(
+        subscriptionService: mockStore,
+        entitlementService: mockEntitlement,
+        platform: PlatformInfo.ios,
+      );
+
+      final first = provider.refreshEntitlements();
+      final second = provider.refreshEntitlements(userInitiated: true);
+      gate.complete(<PurchaseDetails>[]);
+      await Future.wait([first, second]);
+
+      verify(mockStore.currentAppleEntitlements()).called(1);
+      verify(mockEntitlement.getStatus()).called(1);
+      expect(provider.subscriptionStatus, freeStatus);
+    });
+
+    test(
+      'retains premium status when the current entitlement read fails',
+      () async {
+        final provider = await loadPremiumProvider();
+        when(
+          mockStore.currentAppleEntitlements(),
+        ).thenThrow(const NetworkException('offline'));
+
+        await provider.refreshEntitlements();
+
+        expect(provider.subscriptionStatus, premiumStatus);
+        expect(provider.hasPremiumFeatures, isTrue);
+      },
+    );
+
+    test(
+      'retains premium status when Apple verification fails during refresh',
+      () async {
+        final provider = await loadPremiumProvider();
+        final purchase = _purchase(id: 'transaction-2');
+        when(
+          mockStore.currentAppleEntitlements(),
+        ).thenAnswer((_) async => [purchase]);
+        when(
+          mockEntitlement.verifyApple('transaction-2'),
+        ).thenThrow(const NetworkException('offline'));
+
+        await provider.refreshEntitlements();
+
+        expect(provider.subscriptionStatus, premiumStatus);
+        expect(provider.hasPremiumFeatures, isTrue);
+      },
+    );
+
+    test(
+      'retains premium status when the backend status refresh fails',
+      () async {
+        final provider = await loadPremiumProvider();
+        when(
+          mockEntitlement.getStatus(),
+        ).thenThrow(const NetworkException('offline'));
+
+        await provider.refreshEntitlements();
+
+        expect(provider.subscriptionStatus, premiumStatus);
+        expect(provider.hasPremiumFeatures, isTrue);
+      },
+    );
+
+    test('never exposes purchase controls on a non-Apple platform', () async {
+      final provider = SubscriptionProvider(
+        subscriptionService: mockStore,
+        entitlementService: mockEntitlement,
+        platform: PlatformInfo.android,
+      );
+
+      await provider.initialize();
+      await provider.purchaseSubscription(SubscriptionTier.monthly);
+
+      verifyNever(mockStore.purchaseSubscription(any));
+      expect(
+        provider.errorKind,
+        SubscriptionProviderErrorKind.platformUnavailable,
+      );
+    });
+
+    test('clearAllData removes the last backend entitlement', () async {
+      final provider = SubscriptionProvider(
+        subscriptionService: mockStore,
+        entitlementService: mockEntitlement,
+        platform: PlatformInfo.ios,
+      );
+
+      await provider.initialize();
+      provider.clearAllData();
+
+      expect(provider.hasPremiumFeatures, isFalse);
+      expect(provider.subscriptionStatus.savedWordCount, 0);
     });
   });
 }
