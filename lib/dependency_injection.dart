@@ -3,6 +3,7 @@ import 'package:new_words/apis/user_settings_api_v2.dart';
 import 'package:new_words/apis/settings_api_v2.dart';
 import 'package:new_words/apis/vocabulary_api_v2.dart';
 import 'package:new_words/apis/stories_api_v2.dart';
+import 'package:new_words/apis/entitlement_api.dart';
 import 'package:new_words/services/account_service_v2.dart';
 import 'package:get_it/get_it.dart';
 import 'package:new_words/services/user_settings_service_v2.dart';
@@ -16,6 +17,7 @@ import 'package:new_words/services/mic_permission_service.dart';
 import 'package:new_words/services/stt_service.dart';
 import 'package:new_words/services/tts_service.dart';
 import 'package:new_words/services/update_service.dart';
+import 'package:new_words/services/entitlement_service.dart';
 import 'package:new_words/utils/token_utils.dart';
 import 'package:new_words/utils/app_logger_interface.dart';
 import 'package:new_words/utils/app_logger.dart';
@@ -35,6 +37,7 @@ void _registerApis() {
   locator.registerLazySingleton(() => SettingsApiV2());
   locator.registerLazySingleton(() => VocabularyApiV2());
   locator.registerLazySingleton(() => StoriesApiV2());
+  locator.registerLazySingleton(() => EntitlementApi());
 }
 
 void _registerServices() {
@@ -68,6 +71,12 @@ void _registerServices() {
   );
   locator.registerLazySingleton(
     () => SubscriptionService(
+      logger: locator<AppLoggerInterface>(),
+    ),
+  );
+  locator.registerLazySingleton(
+    () => EntitlementService(
+      entitlementApi: locator<EntitlementApi>(),
       logger: locator<AppLoggerInterface>(),
     ),
   );

@@ -1,0 +1,193 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:mockito/mockito.dart';
+import 'package:new_words/common/constants/routes.dart';
+import 'package:new_words/entities/subscription_status.dart';
+import 'package:new_words/entities/subscription_tier.dart';
+import 'package:new_words/features/subscription/presentation/subscription_paywall_screen.dart';
+import 'package:new_words/generated/app_localizations.dart';
+import 'package:new_words/providers/subscription_provider.dart';
+import 'package:new_words/services/legal_link_launcher.dart';
+import 'package:new_words/utils/platform_info.dart';
+import 'package:provider/provider.dart';
+
+import '../../providers/subscription_provider_test.mocks.dart';
+
+class _RecordingLegalLinkLauncher implements LegalLinkLauncher {
+  Uri? opened;
+
+  @override
+  Future<bool> open(Uri uri) async {
+    opened = uri;
+    return true;
+  }
+}
+
+ProductDetails _product(String id, String price) => ProductDetails(
+  id: id,
+  title: id,
+  description: id,
+  price: price,
+  rawPrice: 1,
+  currencyCode: 'USD',
+);
+
+void main() {
+  late MockSubscriptionService mockStore;
+  late MockEntitlementService mockEntitlement;
+
+  setUp(() {
+    mockStore = MockSubscriptionService();
+    mockEntitlement = MockEntitlementService();
+    when(mockStore.purchaseStream).thenAnswer((_) => const Stream.empty());
+    when(mockStore.initialize()).thenAnswer((_) async {});
+    when(mockStore.dispose()).thenReturn(null);
+    when(mockStore.getAvailableProducts()).thenAnswer((_) async => []);
+  });
+
+  SubscriptionProvider provider({PlatformInfo platform = PlatformInfo.ios}) {
+    return SubscriptionProvider(
+      subscriptionService: mockStore,
+      entitlementService: mockEntitlement,
+      platform: platform,
+    );
+  }
+
+  Widget wrap(Widget child) => MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    routes: {
+      Routes.privacyPolicy:
+          (_) => const Scaffold(body: Text('privacy destination')),
+    },
+    home: child,
+  );
+
+  testWidgets('renders returned cap using grandfathered wording', (
+    tester,
+  ) async {
+    final subscription = provider();
+    when(mockEntitlement.getStatus()).thenAnswer(
+      (_) async =>
+          const EntitlementStatus.free(savedWordCount: 501, wordCap: 500),
+    );
+    await subscription.loadSubscriptionStatus();
+
+    await tester.pumpWidget(
+      wrap(
+        ChangeNotifierProvider.value(
+          value: subscription,
+          child: const SubscriptionPaywallScreen(platform: PlatformInfo.ios),
+        ),
+      ),
+    );
+
+    expect(find.text('501 words · upgrade for unlimited'), findsOneWidget);
+    expect(find.text('501/500 words'), findsNothing);
+  });
+
+  testWidgets('renders the backend cap for a free user below the cap', (
+    tester,
+  ) async {
+    final subscription = provider();
+    when(mockEntitlement.getStatus()).thenAnswer(
+      (_) async =>
+          const EntitlementStatus.free(savedWordCount: 42, wordCap: 100),
+    );
+    await subscription.loadSubscriptionStatus();
+
+    await tester.pumpWidget(
+      wrap(
+        ChangeNotifierProvider.value(
+          value: subscription,
+          child: const SubscriptionPaywallScreen(platform: PlatformInfo.ios),
+        ),
+      ),
+    );
+
+    expect(find.text('42/100 words'), findsOneWidget);
+    expect(find.text('42/500 words'), findsNothing);
+  });
+
+  testWidgets('uses store prices for only monthly and yearly products', (
+    tester,
+  ) async {
+    final subscription = provider();
+    when(mockStore.getAvailableProducts()).thenAnswer(
+      (_) async => [
+        _product(SubscriptionTier.monthly.productId, '\$4.99'),
+        _product(SubscriptionTier.yearly.productId, '\$39.99'),
+      ],
+    );
+    await subscription.initialize();
+
+    await tester.pumpWidget(
+      wrap(
+        ChangeNotifierProvider.value(
+          value: subscription,
+          child: const SubscriptionPaywallScreen(platform: PlatformInfo.ios),
+        ),
+      ),
+    );
+
+    expect(find.textContaining('\$4.99'), findsOneWidget);
+    expect(find.textContaining('\$39.99'), findsOneWidget);
+    expect(find.textContaining('lifetime'), findsNothing);
+    expect(find.text('Restore purchases'), findsOneWidget);
+  });
+
+  testWidgets('hides Apple purchase controls on non-Apple platforms', (
+    tester,
+  ) async {
+    final subscription = provider(platform: PlatformInfo.android);
+
+    await tester.pumpWidget(
+      wrap(
+        ChangeNotifierProvider.value(
+          value: subscription,
+          child: const SubscriptionPaywallScreen(
+            platform: PlatformInfo.android,
+          ),
+        ),
+      ),
+    );
+
+    expect(
+      find.text('Subscriptions are not available on this platform yet.'),
+      findsOneWidget,
+    );
+    expect(find.text('Restore purchases'), findsNothing);
+    expect(find.text('Subscribe'), findsNothing);
+  });
+
+  testWidgets('opens the Apple EULA and app privacy route', (tester) async {
+    final subscription = provider();
+    final launcher = _RecordingLegalLinkLauncher();
+
+    await tester.pumpWidget(
+      wrap(
+        ChangeNotifierProvider.value(
+          value: subscription,
+          child: SubscriptionPaywallScreen(
+            platform: PlatformInfo.ios,
+            legalLinkLauncher: launcher,
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Terms of Use'));
+    await tester.pump();
+    expect(
+      launcher.opened,
+      Uri.parse(
+        'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/',
+      ),
+    );
+
+    await tester.tap(find.text('Privacy Policy'));
+    await tester.pumpAndSettle();
+    expect(find.text('privacy destination'), findsOneWidget);
+  });
+}

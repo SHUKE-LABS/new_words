@@ -41,6 +41,14 @@ class ApiConstants {
   static const String vocabularyMemoriesOn = '/vocabulary/MemoriesOn';
   static const String vocabularyExplanations = '/vocabulary/explanations';
   static const String vocabularySwitchExplanation = '/vocabulary/switchExplanation';
+
+  // Entitlement endpoints
+  static const String entitlementStatus = '/Entitlement/Status';
+  static const String entitlementVerifyApple = '/Entitlement/VerifyApple';
+
+  // Backend business error codes
+  static const int freeWordCapReachedErrorCode = 42901;
+  static const int appleVerificationFailedErrorCode = 42902;
   
   // ======================
   // HTTP HEADERS
@@ -135,6 +143,8 @@ class ApiConstants {
     vocabularyMemoriesOn,
     vocabularyExplanations,
     vocabularySwitchExplanation,
+    entitlementStatus,
+    entitlementVerifyApple,
   };
   
   /// Get all header names as a set for validation
@@ -197,6 +207,10 @@ class ApiConstants {
       vocabularyMemoriesOn,
       vocabularyExplanations,
       vocabularySwitchExplanation,
+    },
+    'entitlement': {
+      entitlementStatus,
+      entitlementVerifyApple,
     },
   };
 }

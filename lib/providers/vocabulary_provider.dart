@@ -61,6 +61,9 @@ class VocabularyProvider extends AuthAwareProvider {
   String? _addError;
   String? get addError => _addError;
 
+  int? _addErrorCode;
+  int? get addErrorCode => _addErrorCode;
+
   int _currentPage = 1;
   int _totalWords = 0;
   final int _pageSize = AppConfig.pageSize; // Get page size from AppConfig
@@ -114,6 +117,7 @@ class VocabularyProvider extends AuthAwareProvider {
 
     _isLoadingAdd = true;
     _addError = null;
+    _addErrorCode = null;
     notifyListeners();
 
     final session = UserSession();
@@ -170,8 +174,10 @@ class VocabularyProvider extends AuthAwareProvider {
       return newWord;
     } on ServiceException catch (e) {
       _addError = e.message;
+      _addErrorCode = e.errorCode;
     } catch (e) {
       _addError = e.toString();
+      _addErrorCode = null;
     } finally {
       _isLoadingAdd = false;
       if (!_isDisposed) notifyListeners();
@@ -339,6 +345,7 @@ class VocabularyProvider extends AuthAwareProvider {
     _isRefreshing = false;
     _listError = null;
     _addError = null;
+    _addErrorCode = null;
     _currentPage = 1;
     _totalWords = 0;
     // Force immediate UI update

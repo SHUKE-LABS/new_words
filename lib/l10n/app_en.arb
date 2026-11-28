@@ -171,7 +171,7 @@
   "generateAIExplanations": "Generate AI-powered word explanations and stories",
   "trackLearningProgress": "Track your learning progress and vocabulary mastery",
   "manageUserAccount": "Manage your user account and authentication",
-  "processSubscriptions": "Process premium subscriptions through Google Play",
+  "processSubscriptions": "Process premium subscriptions through Apple App Store",
   "dataStorageDescription": "We store your data both locally on your device and on our secure servers.",
   "localStorage": "Local Storage (on your device)",
   "authenticationTokens": "Authentication tokens and session data",
@@ -182,7 +182,7 @@
   "vocabularyAndProgress": "Vocabulary words and learning progress",
   "aiGeneratedContent": "AI-generated explanations and stories",
   "thirdPartyServicesDescription": "We use minimal third-party services to provide our app functionality.",
-  "googlePlayBilling": "Google Play Billing: For processing premium subscriptions (handled by Google)",
+  "googlePlayBilling": "Apple App Store: For processing premium subscriptions (handled by Apple)",
   "noAnalyticsTracking": "We do not use analytics, advertising, or tracking services that collect your personal information.",
   "yourRightsDescription": "You have the following rights regarding your personal data:",
   "accessYourData": "Access and view all data we have about you",
@@ -306,5 +306,42 @@
     }
   },
   "practiceWordGenerating": "Generating a story\u2026",
-  "practiceWordGenerateFailed": "Could not generate a story for this word"
+  "practiceWordGenerateFailed": "Could not generate a story for this word",
+  "subscriptionTitle": "Subscription",
+  "subscriptionSettingsEntry": "Premium subscription",
+  "subscriptionPremiumPlan": "Premium plan",
+  "subscriptionFreePlan": "Free plan",
+  "subscriptionUnlimited": "Unlimited vocabulary",
+  "subscriptionExpiresOn": "Expires on {date}",
+  "@subscriptionExpiresOn": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "subscriptionGrandfatheredWords": "{count} words · upgrade for unlimited",
+  "@subscriptionGrandfatheredWords": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "subscriptionWordCount": "{saved}/{cap} words",
+  "@subscriptionWordCount": {
+    "placeholders": {
+      "saved": { "type": "int" },
+      "cap": { "type": "int" }
+    }
+  },
+  "subscriptionMonthly": "monthly",
+  "subscriptionYearly": "yearly",
+  "subscribeButton": "Subscribe",
+  "restorePurchases": "Restore purchases",
+  "subscriptionProductsUnavailable": "Subscription prices are temporarily unavailable.",
+  "subscriptionAutoRenewDisclosure": "Payment is charged to your Apple ID at confirmation. The subscription renews automatically unless auto-renew is turned off at least 24 hours before the current period ends.",
+  "subscriptionManageCancellation": "Manage or cancel your subscription in your Apple ID account settings.",
+  "termsOfUse": "Terms of Use",
+  "subscriptionLinkFailed": "Could not open the legal link.",
+  "subscriptionUnavailablePlatform": "Subscriptions are not available on this platform yet.",
+  "subscriptionVerificationFailed": "We could not verify this purchase. You were not upgraded.",
+  "subscriptionPurchaseFailed": "The purchase could not be completed.",
+  "subscriptionCancelled": "Purchase cancelled."
 }

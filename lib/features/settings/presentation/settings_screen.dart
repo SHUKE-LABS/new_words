@@ -12,6 +12,8 @@ import 'package:new_words/features/settings/presentation/language_selection_dial
 import 'package:new_words/features/settings/presentation/tts_voice_selection_dialog.dart';
 import 'package:new_words/services/tts_service.dart';
 import 'package:new_words/generated/app_localizations.dart';
+import 'package:new_words/providers/subscription_provider.dart';
+import 'package:new_words/common/constants/routes.dart';
 import 'package:provider/provider.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -409,8 +411,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(localizations.settingsTitle)),
       body: Consumer2<AuthProvider, LocaleProvider>(
-        // Wrap with Consumer2 to rebuild if auth state or locale changes
+        // Rebuild when auth or locale changes. The optional subscription
+        // lookup keeps this screen usable in focused settings flows/tests
+        // that do not build the authenticated app provider tree.
         builder: (context, auth, localeProvider, child) {
+          final subscription =
+              Provider.of<SubscriptionProvider?>(context, listen: true);
           // Access UserSession for language settings
           final userSession = UserSession();
           final nativeLang =
@@ -477,6 +483,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     _isLoadingVoices || _voices.isEmpty
                         ? null
                         : () => _showVoiceSelectionDialog(context),
+              ),
+              const Divider(),
+              ListTile(
+                leading: const Icon(Icons.workspace_premium),
+                title: Text(localizations.subscriptionSettingsEntry),
+                subtitle: Text(
+                  (subscription?.hasPremiumFeatures ?? false)
+                      ? localizations.subscriptionPremiumPlan
+                      : localizations.subscriptionFreePlan,
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).pushNamed(
+                  Routes.subscriptionPaywall,
+                ),
               ),
               const Divider(),
               ListTile(

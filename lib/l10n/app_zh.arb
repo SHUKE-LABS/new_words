@@ -171,7 +171,7 @@
   "generateAIExplanations": "生成AI驱动的单词解释和故事",
   "trackLearningProgress": "跟踪您的学习进度和词汇掌握情况",
   "manageUserAccount": "管理您的用户账户和身份验证",
-  "processSubscriptions": "通过Google Play处理高级订阅",
+  "processSubscriptions": "通过 Apple App Store 处理高级订阅",
   "dataStorageDescription": "我们将您的数据存储在您的设备本地和我们的安全服务器上。",
   "localStorage": "本地存储（在您的设备上）",
   "authenticationTokens": "身份验证令牌和会话数据",
@@ -182,7 +182,7 @@
   "vocabularyAndProgress": "词汇单词和学习进度",
   "aiGeneratedContent": "AI生成的解释和故事",
   "thirdPartyServicesDescription": "我们使用最少的第三方服务来提供应用功能。",
-  "googlePlayBilling": "Google Play计费：用于处理高级订阅（由Google处理）",
+  "googlePlayBilling": "Apple App Store：用于处理高级订阅（由 Apple 处理）",
   "noAnalyticsTracking": "我们不使用收集您个人信息的分析、广告或跟踪服务。",
   "yourRightsDescription": "您对个人数据拥有以下权利：",
   "accessYourData": "访问和查看我们拥有的关于您的所有数据",
@@ -306,5 +306,34 @@
     }
   },
   "practiceWordGenerating": "正在生成故事…",
-  "practiceWordGenerateFailed": "无法为这个词生成故事"
+  "practiceWordGenerateFailed": "无法为这个词生成故事",
+  "subscriptionTitle": "订阅",
+  "subscriptionSettingsEntry": "高级订阅",
+  "subscriptionPremiumPlan": "高级方案",
+  "subscriptionFreePlan": "免费方案",
+  "subscriptionUnlimited": "词汇无限",
+  "subscriptionExpiresOn": "到期日：{date}",
+  "@subscriptionExpiresOn": { "placeholders": { "date": { "type": "String" } } },
+  "subscriptionGrandfatheredWords": "已有 {count} 个词 · 升级后不限量",
+  "@subscriptionGrandfatheredWords": { "placeholders": { "count": { "type": "int" } } },
+  "subscriptionWordCount": "{saved}/{cap} 个词",
+  "@subscriptionWordCount": {
+    "placeholders": {
+      "saved": { "type": "int" },
+      "cap": { "type": "int" }
+    }
+  },
+  "subscriptionMonthly": "每月",
+  "subscriptionYearly": "每年",
+  "subscribeButton": "订阅",
+  "restorePurchases": "恢复购买",
+  "subscriptionProductsUnavailable": "订阅价格暂时不可用。",
+  "subscriptionAutoRenewDisclosure": "确认后，费用将从您的 Apple ID 扣除。订阅会自动续期，除非您在当前周期结束至少 24 小时前关闭自动续期。",
+  "subscriptionManageCancellation": "请在 Apple ID 账户设置中管理或取消订阅。",
+  "termsOfUse": "使用条款",
+  "subscriptionLinkFailed": "无法打开法律链接。",
+  "subscriptionUnavailablePlatform": "此平台暂不支持订阅。",
+  "subscriptionVerificationFailed": "无法验证此次购买，未升级您的账户。",
+  "subscriptionPurchaseFailed": "购买未完成。",
+  "subscriptionCancelled": "购买已取消。"
 }

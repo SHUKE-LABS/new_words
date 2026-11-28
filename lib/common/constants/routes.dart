@@ -6,6 +6,7 @@ class Routes {
   static const String settings = '/settings';
   static const String deleteAccount = '/account/delete';
   static const String privacyPolicy = '/privacy-policy';
+  static const String subscriptionPaywall = '/subscription';
   static const String newWordsList = '/new-words-list';
   static const String wordDetail = '/word-detail';
 

@@ -1,233 +1,341 @@
 import 'dart:async';
-import 'package:in_app_purchase/in_app_purchase.dart';
 
-import '../entities/subscription_tier.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
+
 import '../entities/purchase_result.dart';
+import '../entities/subscription_tier.dart';
 import '../utils/app_logger.dart';
 import '../utils/app_logger_interface.dart';
+import '../utils/platform_info.dart';
 
-/// Service for handling Google Play in-app purchases and subscriptions
+/// The kind of store-side failure that can be shown without exposing raw
+/// platform errors to the UI.
+enum SubscriptionStoreErrorKind {
+  unsupportedPlatform,
+  unavailable,
+  purchaseFailed,
+}
+
+class SubscriptionStoreException implements Exception {
+  final SubscriptionStoreErrorKind kind;
+  final String message;
+
+  const SubscriptionStoreException(this.kind, this.message);
+
+  @override
+  String toString() => message;
+}
+
+typedef AppleEntitlementReader = Future<List<PurchaseDetails>> Function();
+
+/// Store adapter for the two recurring products.
+///
+/// This class deliberately does not verify or grant entitlements. It only
+/// reports platform transactions to [SubscriptionProvider], which submits the
+/// Apple transaction ID to the backend before changing app state.
 class SubscriptionService {
   static const String _tag = 'SubscriptionService';
-  
+  static const Set<String> productIds = {'premium_monthly', 'premium_yearly'};
+
   final InAppPurchase _inAppPurchase;
   final AppLoggerInterface _logger;
+  final PlatformInfo _platform;
+  final AppleEntitlementReader? _currentEntitlementsReader;
+  final Duration _restoreSettleDelay;
+
+  StreamSubscription<List<PurchaseDetails>>? _subscription;
+  final StreamController<PurchaseResult> _purchaseController =
+      StreamController<PurchaseResult>.broadcast();
+  List<PurchaseDetails>? _activeEntitlementRead;
+  Future<List<PurchaseDetails>>? _entitlementRead;
+  bool _initialized = false;
 
   SubscriptionService({
     InAppPurchase? inAppPurchase,
     AppLoggerInterface? logger,
-  })  : _inAppPurchase = inAppPurchase ?? InAppPurchase.instance,
-        _logger = logger ?? AppLogger.instance;
+    PlatformInfo platform = PlatformInfo.current,
+    AppleEntitlementReader? currentEntitlementsReader,
+    Duration restoreSettleDelay = const Duration(milliseconds: 50),
+  }) : _inAppPurchase = inAppPurchase ?? InAppPurchase.instance,
+       _logger = logger ?? AppLogger.instance,
+       _platform = platform,
+       _currentEntitlementsReader = currentEntitlementsReader,
+       _restoreSettleDelay = restoreSettleDelay;
 
-  StreamSubscription<List<PurchaseDetails>>? _subscription;
-  final StreamController<PurchaseResult> _purchaseController = 
-      StreamController<PurchaseResult>.broadcast();
-
-  /// Stream of purchase results
+  bool get isApplePlatform => isAppleSubscriptionPlatform(_platform);
   Stream<PurchaseResult> get purchaseStream => _purchaseController.stream;
 
-  /// Product IDs for all subscription tiers
-  static const Set<String> _productIds = {
-    'premium_monthly',
-    'premium_yearly', 
-    'premium_lifetime',
-  };
-
   Future<void> initialize() async {
-    _logger.d('$_tag: Initializing subscription service');
-    
+    if (_initialized || !isApplePlatform) return;
+
+    _logger.d('$_tag: Initializing Apple subscription service');
     try {
-      // Check if in-app purchase is available
-      final bool available = await _inAppPurchase.isAvailable();
-      if (!available) {
-        throw Exception('In-app purchases not available on this device');
+      // StoreKit 2 is the default for the locked plugin version. Calling the
+      // explicit selector documents and pins the silent currentEntitlements
+      // path used by refreshes, while remaining harmless on test doubles.
+      // ignore: deprecated_member_use
+      await InAppPurchaseStoreKitPlatform.enableStoreKit2();
+
+      if (!await _inAppPurchase.isAvailable()) {
+        throw const SubscriptionStoreException(
+          SubscriptionStoreErrorKind.unavailable,
+          'In-app subscriptions are not available on this device.',
+        );
       }
 
-      // Note: Pending purchases are enabled by default in newer versions
-
-      // Listen to purchase updates
       _subscription = _inAppPurchase.purchaseStream.listen(
         _onPurchaseUpdated,
         onDone: () => _logger.d('$_tag: Purchase stream done'),
         onError: (error) => _logger.e('$_tag: Purchase stream error: $error'),
       );
-
-      _logger.i('$_tag: Subscription service initialized successfully');
+      _initialized = true;
+      _logger.i('$_tag: Apple subscription service initialized');
     } catch (e) {
       _logger.e('$_tag: Failed to initialize subscription service: $e');
-      throw Exception('Failed to initialize subscription service: $e');
+      if (e is SubscriptionStoreException) rethrow;
+      throw SubscriptionStoreException(
+        SubscriptionStoreErrorKind.unavailable,
+        'Could not initialize in-app subscriptions.',
+      );
     }
   }
 
-  /// Gets available products from Google Play
   Future<List<ProductDetails>> getAvailableProducts() async {
-    _logger.d('$_tag: Getting available products');
-    
+    if (!isApplePlatform) return [];
+    await initialize();
+
     try {
-      final ProductDetailsResponse response = 
-          await _inAppPurchase.queryProductDetails(_productIds);
-      
+      final response = await _inAppPurchase.queryProductDetails(productIds);
       if (response.error != null) {
-        throw Exception('Failed to get products: ${response.error!.message}');
+        throw SubscriptionStoreException(
+          SubscriptionStoreErrorKind.unavailable,
+          response.error!.message,
+        );
       }
 
-      _logger.d('$_tag: Found ${response.productDetails.length} available products');
-      return response.productDetails;
+      return response.productDetails
+          .where((product) => productIds.contains(product.id))
+          .toList(growable: false);
+    } on SubscriptionStoreException {
+      rethrow;
     } catch (e) {
-      _logger.e('$_tag: Failed to get available products: $e');
-      throw Exception('Failed to get available products: $e');
+      _logger.e('$_tag: Failed to get products: $e');
+      throw const SubscriptionStoreException(
+        SubscriptionStoreErrorKind.unavailable,
+        'Could not load subscription products.',
+      );
     }
   }
 
-  /// Initiates a purchase for the specified subscription tier
   Future<void> purchaseSubscription(SubscriptionTier tier) async {
-    _logger.d('$_tag: Purchasing subscription: ${tier.name}');
-    
+    if (!isApplePlatform) {
+      throw const SubscriptionStoreException(
+        SubscriptionStoreErrorKind.unsupportedPlatform,
+        'Subscriptions are not available on this platform yet.',
+      );
+    }
+    if (tier == SubscriptionTier.free) {
+      throw const SubscriptionStoreException(
+        SubscriptionStoreErrorKind.purchaseFailed,
+        'The free plan cannot be purchased.',
+      );
+    }
+
+    final products = await getAvailableProducts();
+    ProductDetails? product;
+    for (final candidate in products) {
+      if (candidate.id == tier.productId) {
+        product = candidate;
+        break;
+      }
+    }
+    if (product == null) {
+      throw const SubscriptionStoreException(
+        SubscriptionStoreErrorKind.purchaseFailed,
+        'The selected subscription is not available.',
+      );
+    }
+
     try {
-      if (tier == SubscriptionTier.free) {
-        throw Exception('Cannot purchase free tier');
+      final initiated = await _inAppPurchase.buyNonConsumable(
+        purchaseParam: PurchaseParam(productDetails: product),
+      );
+      if (!initiated) {
+        throw const SubscriptionStoreException(
+          SubscriptionStoreErrorKind.purchaseFailed,
+          'Could not start the subscription purchase.',
+        );
       }
-
-      final products = await getAvailableProducts();
-      final ProductDetails? product = products
-          .where((p) => p.id == tier.productId)
-          .firstOrNull;
-
-      if (product == null) {
-        throw Exception('Product not found: ${tier.productId}');
-      }
-
-      // Recurring subscriptions and one-time lifetime purchases share a single
-      // path: in_app_purchase treats subscriptions as non-consumable products,
-      // so buyNonConsumable is the correct call for every purchasable tier on
-      // both Android and iOS. There is no per-tier PurchaseParam variation.
-      final PurchaseParam purchaseParam = PurchaseParam(productDetails: product);
-
-      final bool success =
-          await _inAppPurchase.buyNonConsumable(purchaseParam: purchaseParam);
-
-      if (!success) {
-        throw Exception('Failed to initiate purchase');
-      }
-
-      _logger.i('$_tag: Purchase initiated for ${tier.name}');
+    } on SubscriptionStoreException {
+      rethrow;
     } catch (e) {
-      _logger.e('$_tag: Failed to purchase subscription: $e');
-      _purchaseController.add(PurchaseResult.failure(errorMessage: e.toString()));
-      throw Exception('Failed to purchase subscription: $e');
+      _logger.e('$_tag: Failed to start purchase: $e');
+      throw const SubscriptionStoreException(
+        SubscriptionStoreErrorKind.purchaseFailed,
+        'Could not start the subscription purchase.',
+      );
     }
   }
 
-  /// Restores previous purchases
-  Future<void> restorePurchases() async {
-    _logger.d('$_tag: Restoring purchases');
-    
-    try {
-      await _inAppPurchase.restorePurchases();
-      _logger.i('$_tag: Restore purchases initiated');
-    } catch (e) {
-      _logger.e('$_tag: Failed to restore purchases: $e');
-      throw Exception('Failed to restore purchases: $e');
-    }
-  }
-
-  /// Gets past purchases for verification
-  Future<List<PurchaseDetails>> getPastPurchases() async {
-    _logger.d('$_tag: Getting past purchases');
-    
-    try {
-      // For now, return empty list - this will be implemented when backend is ready
-      _logger.d('$_tag: Found 0 past purchases (not implemented yet)');
-      return [];
-    } catch (e) {
-      _logger.e('$_tag: Failed to get past purchases: $e');
-      throw Exception('Failed to get past purchases: $e');
-    }
-  }
-
-  /// Handles purchase updates from the platform
-  Future<void> _onPurchaseUpdated(
-      List<PurchaseDetails> purchaseDetailsList) async {
-    for (final PurchaseDetails purchaseDetails in purchaseDetailsList) {
-      _logger.d('$_tag: Purchase update - ${purchaseDetails.status} for ${purchaseDetails.productID}');
-      
-      if (purchaseDetails.status == PurchaseStatus.purchased ||
-          purchaseDetails.status == PurchaseStatus.restored) {
-        
-        // Find the subscription tier for this product
-        final SubscriptionTier? tier = SubscriptionTier.values
-            .where((t) => t.productId == purchaseDetails.productID)
-            .firstOrNull;
-        
-        if (tier != null) {
-          _purchaseController.add(PurchaseResult.success(
-            purchaseDetails: purchaseDetails,
-            tier: tier,
-          ));
-        }
-        
-      } else if (purchaseDetails.status == PurchaseStatus.error) {
-        _purchaseController.add(PurchaseResult.failure(
-          errorMessage: purchaseDetails.error?.message ?? 'Purchase failed',
-        ));
-        
-      } else if (purchaseDetails.status == PurchaseStatus.canceled) {
-        _purchaseController.add(PurchaseResult.cancelled());
-      }
-      
-      // Handle pending purchases
-      if (purchaseDetails.status == PurchaseStatus.pending) {
-        _logger.i('$_tag: Purchase pending for ${purchaseDetails.productID}');
-      }
-
-      // Acknowledge after the result has been delivered, for every update the
-      // platform flags -- including error and canceled. Unacknowledged Play
-      // purchases are auto-refunded after 3 days, and unfinished StoreKit
-      // transactions replay on every launch.
-      await _completePurchase(purchaseDetails);
-    }
-  }
-
-  /// Acknowledges a purchase update if the platform is waiting for it.
+  /// Triggers the StoreKit 2 current-entitlements read.
   ///
-  /// A failure here must not escape the purchase-stream listener: an uncaught
-  /// error would cancel the subscription and silently stop all further purchase
-  /// updates for the rest of the app's lifetime.
-  Future<void> _completePurchase(PurchaseDetails purchaseDetails) async {
-    if (!purchaseDetails.pendingCompletePurchase) {
+  /// Calls are serialized. A foreground resume arriving while a visible
+  /// Restore is running awaits the same future, so its transaction cannot be
+  /// consumed by the wrong request mode.
+  Future<List<PurchaseDetails>> currentAppleEntitlements() {
+    if (!isApplePlatform) return Future.value(const []);
+    final active = _entitlementRead;
+    if (active != null) return active;
+
+    final future = _readCurrentAppleEntitlements();
+    _entitlementRead = future;
+    return future.whenComplete(() {
+      if (identical(_entitlementRead, future)) {
+        _entitlementRead = null;
+      }
+    });
+  }
+
+  /// Compatibility wrapper for callers that only need to trigger a restore.
+  Future<void> restorePurchases() async {
+    await currentAppleEntitlements();
+  }
+
+  /// The old API name now means a backend-independent current-store read.
+  Future<List<PurchaseDetails>> getPastPurchases() {
+    return currentAppleEntitlements();
+  }
+
+  Future<List<PurchaseDetails>> _readCurrentAppleEntitlements() async {
+    final reader = _currentEntitlementsReader;
+    if (reader != null) return reader();
+
+    await initialize();
+    _activeEntitlementRead = [];
+    try {
+      // In StoreKit 2 this is backed by Transaction.currentEntitlements and
+      // does not invoke the StoreKit 1 Apple-ID restore prompt.
+      await _inAppPurchase.restorePurchases();
+      if (_restoreSettleDelay > Duration.zero) {
+        await Future<void>.delayed(_restoreSettleDelay);
+      } else {
+        await Future<void>.delayed(Duration.zero);
+      }
+      return List<PurchaseDetails>.unmodifiable(_activeEntitlementRead!);
+    } finally {
+      _activeEntitlementRead = null;
+    }
+  }
+
+  Future<void> _onPurchaseUpdated(
+    List<PurchaseDetails> purchaseDetailsList,
+  ) async {
+    final entitlementRead = _activeEntitlementRead;
+    if (entitlementRead != null) {
+      entitlementRead.addAll(purchaseDetailsList);
       return;
     }
 
+    for (final purchaseDetails in purchaseDetailsList) {
+      _logger.d(
+        '$_tag: Purchase update - ${purchaseDetails.status} '
+        'for ${purchaseDetails.productID}',
+      );
+      final tier = subscriptionTierForProductId(purchaseDetails.productID);
+
+      if (purchaseDetails.status == PurchaseStatus.purchased ||
+          purchaseDetails.status == PurchaseStatus.restored) {
+        if (tier == null) {
+          _purchaseController.add(
+            PurchaseResult.failure(
+              errorMessage: 'Unsupported subscription product.',
+            ),
+          );
+          await _completePurchase(purchaseDetails);
+          continue;
+        }
+        // The provider verifies this transaction before completing it.
+        _purchaseController.add(
+          PurchaseResult.success(purchaseDetails: purchaseDetails, tier: tier),
+        );
+      } else if (purchaseDetails.status == PurchaseStatus.error) {
+        _purchaseController.add(
+          PurchaseResult.failure(
+            errorMessage: purchaseDetails.error?.message ?? 'Purchase failed.',
+          ),
+        );
+        await _completePurchase(purchaseDetails);
+      } else if (purchaseDetails.status == PurchaseStatus.canceled) {
+        _purchaseController.add(PurchaseResult.cancelled());
+        await _completePurchase(purchaseDetails);
+      } else if (purchaseDetails.status == PurchaseStatus.pending) {
+        _logger.i('$_tag: Purchase pending for ${purchaseDetails.productID}');
+      }
+    }
+  }
+
+  /// Completes a platform transaction after verification has reached a
+  /// definitive outcome. Transient backend errors intentionally do not call
+  /// this method so StoreKit can redeliver the transaction later.
+  Future<void> completePurchase(PurchaseDetails purchaseDetails) {
+    return _completePurchase(purchaseDetails);
+  }
+
+  Future<void> _completePurchase(PurchaseDetails purchaseDetails) async {
+    if (!purchaseDetails.pendingCompletePurchase) return;
     try {
       await _inAppPurchase.completePurchase(purchaseDetails);
       _logger.d('$_tag: Completed purchase for ${purchaseDetails.productID}');
     } catch (e) {
       _logger.e(
-          '$_tag: Failed to complete purchase for ${purchaseDetails.productID}: $e');
+        '$_tag: Failed to complete purchase for '
+        '${purchaseDetails.productID}: $e',
+      );
     }
   }
 
-  /// Verifies a purchase with the backend
-  Future<bool> verifyPurchase(PurchaseDetails purchase) async {
-    _logger.d('$_tag: Verifying purchase: ${purchase.productID}');
-    
-    try {
-      // This would typically call your backend API to verify the purchase
-      // For now, we'll assume verification is successful
-      // TODO: Implement backend verification API call
-      
-      _logger.i('$_tag: Purchase verified for ${purchase.productID}');
-      return true;
-    } catch (e) {
-      _logger.e('$_tag: Failed to verify purchase: $e');
-      return false;
+  /// Selects one latest active Apple entitlement for backend verification.
+  static PurchaseDetails? latestAppleEntitlement(
+    Iterable<PurchaseDetails> purchases,
+  ) {
+    final latest = latestAppleTransaction(purchases);
+    if (latest == null ||
+        latest.purchaseID == null ||
+        latest.purchaseID!.trim().isEmpty) {
+      return null;
     }
+    return latest;
+  }
+
+  /// Selects one latest active recurring Apple transaction, including an
+  /// invalid transaction with a missing ID so the provider can surface that
+  /// definitive verification failure instead of silently ignoring it.
+  static PurchaseDetails? latestAppleTransaction(
+    Iterable<PurchaseDetails> purchases,
+  ) {
+    final eligible =
+        purchases.where((purchase) {
+          return subscriptionTierForProductId(purchase.productID) != null &&
+              (purchase.status == PurchaseStatus.purchased ||
+                  purchase.status == PurchaseStatus.restored);
+        }).toList();
+    if (eligible.isEmpty) return null;
+
+    eligible.sort((left, right) {
+      final leftDate = int.tryParse(left.transactionDate ?? '') ?? 0;
+      final rightDate = int.tryParse(right.transactionDate ?? '') ?? 0;
+      final dateOrder = rightDate.compareTo(leftDate);
+      if (dateOrder != 0) return dateOrder;
+      return (right.purchaseID ?? '').compareTo(left.purchaseID ?? '');
+    });
+    return eligible.first;
   }
 
   void dispose() {
-    // Nullable because initialize() may have thrown before assigning it, e.g.
-    // when in-app purchases are unavailable on the device.
     _subscription?.cancel();
+    _subscription = null;
+    _initialized = false;
     _purchaseController.close();
   }
 }

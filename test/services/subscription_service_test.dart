@@ -7,6 +7,7 @@ import 'package:mockito/mockito.dart';
 import 'package:new_words/entities/purchase_result.dart';
 import 'package:new_words/entities/subscription_tier.dart';
 import 'package:new_words/services/subscription_service.dart';
+import 'package:new_words/utils/platform_info.dart';
 
 import '../mocks/mock_app_logger.dart';
 
@@ -14,29 +15,31 @@ import '../mocks/mock_app_logger.dart';
 import 'subscription_service_test.mocks.dart';
 
 ProductDetails _product(String id) => ProductDetails(
-      id: id,
-      title: id,
-      description: id,
-      price: '\$1.99',
-      rawPrice: 1.99,
-      currencyCode: 'USD',
-    );
+  id: id,
+  title: id,
+  description: id,
+  price: '\$1.99',
+  rawPrice: 1.99,
+  currencyCode: 'USD',
+);
 
 PurchaseDetails _purchase({
   required PurchaseStatus status,
   required bool pendingCompletePurchase,
   String productID = 'premium_monthly',
+  String? purchaseID = 'purchase-1',
+  String transactionDate = '1704067200000',
   IAPError? error,
 }) {
   final details = PurchaseDetails(
-    purchaseID: 'purchase-1',
+    purchaseID: purchaseID,
     productID: productID,
     verificationData: PurchaseVerificationData(
       localVerificationData: 'local',
       serverVerificationData: 'server',
       source: 'test',
     ),
-    transactionDate: '1704067200000',
+    transactionDate: transactionDate,
     status: status,
   );
   details.pendingCompletePurchase = pendingCompletePurchase;
@@ -63,6 +66,8 @@ void main() {
       service = SubscriptionService(
         inAppPurchase: mockIap,
         logger: mockLogger,
+        platform: PlatformInfo.ios,
+        restoreSettleDelay: Duration.zero,
       );
     });
 
@@ -77,59 +82,67 @@ void main() {
     group('purchaseSubscription', () {
       // Subscriptions and one-time products deliberately share one code path:
       // in_app_purchase treats subscriptions as non-consumable products.
-      for (final tier in [
-        SubscriptionTier.monthly,
-        SubscriptionTier.yearly,
-        SubscriptionTier.lifetime,
-      ]) {
-        test('${tier.name} initiates via buyNonConsumable exactly once',
-            () async {
+      for (final tier in [SubscriptionTier.monthly, SubscriptionTier.yearly]) {
+        test(
+          '${tier.name} initiates via buyNonConsumable exactly once',
+          () async {
+            when(mockIap.queryProductDetails(any)).thenAnswer(
+              (_) async => ProductDetailsResponse(
+                productDetails: [_product(tier.productId)],
+                notFoundIDs: const [],
+              ),
+            );
+            when(
+              mockIap.buyNonConsumable(
+                purchaseParam: anyNamed('purchaseParam'),
+              ),
+            ).thenAnswer((_) async => true);
+
+            await service.purchaseSubscription(tier);
+
+            final captured =
+                verify(
+                  mockIap.buyNonConsumable(
+                    purchaseParam: captureAnyNamed('purchaseParam'),
+                  ),
+                ).captured;
+            expect(captured, hasLength(1));
+            expect(
+              (captured.single as PurchaseParam).productDetails.id,
+              tier.productId,
+            );
+            verifyNever(
+              mockIap.buyConsumable(purchaseParam: anyNamed('purchaseParam')),
+            );
+          },
+        );
+      }
+
+      test(
+        'a false result from buyNonConsumable surfaces as a failure result',
+        () async {
           when(mockIap.queryProductDetails(any)).thenAnswer(
             (_) async => ProductDetailsResponse(
-              productDetails: [_product(tier.productId)],
+              productDetails: [_product('premium_monthly')],
               notFoundIDs: const [],
             ),
           );
-          when(mockIap.buyNonConsumable(
-                  purchaseParam: anyNamed('purchaseParam')))
-              .thenAnswer((_) async => true);
+          when(
+            mockIap.buyNonConsumable(purchaseParam: anyNamed('purchaseParam')),
+          ).thenAnswer((_) async => false);
 
-          await service.purchaseSubscription(tier);
+          final results = <PurchaseResult>[];
+          service.purchaseStream.listen(results.add);
 
-          final captured = verify(mockIap.buyNonConsumable(
-                  purchaseParam: captureAnyNamed('purchaseParam')))
-              .captured;
-          expect(captured, hasLength(1));
-          expect((captured.single as PurchaseParam).productDetails.id,
-              tier.productId);
-          verifyNever(mockIap.buyConsumable(
-              purchaseParam: anyNamed('purchaseParam')));
-        });
-      }
+          await expectLater(
+            service.purchaseSubscription(SubscriptionTier.monthly),
+            throwsA(isA<Exception>()),
+          );
+          await settle();
 
-      test('a false result from buyNonConsumable surfaces as a failure result',
-          () async {
-        when(mockIap.queryProductDetails(any)).thenAnswer(
-          (_) async => ProductDetailsResponse(
-            productDetails: [_product('premium_monthly')],
-            notFoundIDs: const [],
-          ),
-        );
-        when(mockIap.buyNonConsumable(purchaseParam: anyNamed('purchaseParam')))
-            .thenAnswer((_) async => false);
-
-        final results = <PurchaseResult>[];
-        service.purchaseStream.listen(results.add);
-
-        await expectLater(
-          service.purchaseSubscription(SubscriptionTier.monthly),
-          throwsA(isA<Exception>()),
-        );
-        await settle();
-
-        expect(results, hasLength(1));
-        expect(results.single.success, isFalse);
-      });
+          expect(results, isEmpty);
+        },
+      );
 
       test('the free tier never reaches the store', () async {
         await expectLater(
@@ -138,30 +151,45 @@ void main() {
         );
 
         verifyNever(mockIap.queryProductDetails(any));
-        verifyNever(mockIap.buyNonConsumable(
-            purchaseParam: anyNamed('purchaseParam')));
+        verifyNever(
+          mockIap.buyNonConsumable(purchaseParam: anyNamed('purchaseParam')),
+        );
       });
     });
 
-    group('purchase acknowledgement', () {
-      // Unacknowledged Play purchases are auto-refunded after 3 days, and
-      // unfinished StoreKit transactions replay on every launch -- so every
-      // flagged update must be completed, not just the successful ones.
+    group('purchase result delivery', () {
       for (final status in [
         PurchaseStatus.purchased,
         PurchaseStatus.restored,
-        PurchaseStatus.error,
-        PurchaseStatus.canceled,
       ]) {
-        test('${status.name} is completed when the platform flags it',
-            () async {
+        test('${status.name} is emitted without acknowledging it', () async {
           await service.initialize();
           final details = _purchase(
             status: status,
             pendingCompletePurchase: true,
-            error: status == PurchaseStatus.error
-                ? IAPError(source: 'test', code: 'e', message: 'boom')
-                : null,
+          );
+          final emitted = <PurchaseResult>[];
+          service.purchaseStream.listen(emitted.add);
+
+          platformStream.add([details]);
+          await settle();
+
+          expect(emitted, hasLength(1));
+          expect(emitted.single.success, isTrue);
+          verifyNever(mockIap.completePurchase(any));
+        });
+      }
+
+      for (final status in [PurchaseStatus.error, PurchaseStatus.canceled]) {
+        test('${status.name} is completed when flagged by the store', () async {
+          await service.initialize();
+          final details = _purchase(
+            status: status,
+            pendingCompletePurchase: true,
+            error:
+                status == PurchaseStatus.error
+                    ? IAPError(source: 'test', code: 'e', message: 'boom')
+                    : null,
           );
 
           platformStream.add([details]);
@@ -170,22 +198,25 @@ void main() {
           verify(mockIap.completePurchase(details)).called(1);
         });
 
-        test('${status.name} is not completed when the platform does not flag it',
-            () async {
-          await service.initialize();
-          final details = _purchase(
-            status: status,
-            pendingCompletePurchase: false,
-            error: status == PurchaseStatus.error
-                ? IAPError(source: 'test', code: 'e', message: 'boom')
-                : null,
-          );
+        test(
+          '${status.name} is not completed when not flagged by the store',
+          () async {
+            await service.initialize();
+            final details = _purchase(
+              status: status,
+              pendingCompletePurchase: false,
+              error:
+                  status == PurchaseStatus.error
+                      ? IAPError(source: 'test', code: 'e', message: 'boom')
+                      : null,
+            );
 
-          platformStream.add([details]);
-          await settle();
+            platformStream.add([details]);
+            await settle();
 
-          verifyNever(mockIap.completePurchase(any));
-        });
+            verifyNever(mockIap.completePurchase(any));
+          },
+        );
       }
 
       test('a pending update is never completed', () async {
@@ -195,66 +226,153 @@ void main() {
           _purchase(
             status: PurchaseStatus.pending,
             pendingCompletePurchase: false,
-          )
+          ),
         ]);
         await settle();
 
         verifyNever(mockIap.completePurchase(any));
       });
 
-      test('a completePurchase failure is logged and the stream stays live',
-          () async {
-        await service.initialize();
-        when(mockIap.completePurchase(any)).thenAnswer((_) async {
-          throw Exception('acknowledgement rejected');
-        });
+      test(
+        'a completePurchase failure is logged and the stream stays live',
+        () async {
+          await service.initialize();
+          when(mockIap.completePurchase(any)).thenAnswer((_) async {
+            throw Exception('acknowledgement rejected');
+          });
 
-        final failing = _purchase(
-          status: PurchaseStatus.purchased,
-          pendingCompletePurchase: true,
-        );
-        platformStream.add([failing]);
-        await settle();
-
-        expect(
-          mockLogger.errorLogs,
-          contains(allOf(
-            contains('Failed to complete purchase'),
-            contains('premium_monthly'),
-          )),
-        );
-
-        // The listener must still be attached: an uncaught error would have
-        // cancelled the subscription and silently killed all later updates.
-        final later = _purchase(
-          status: PurchaseStatus.restored,
-          pendingCompletePurchase: true,
-          productID: 'premium_yearly',
-        );
-        platformStream.add([later]);
-        await settle();
-
-        verify(mockIap.completePurchase(later)).called(1);
-      });
-
-      test('a successful purchase result is emitted before acknowledgement',
-          () async {
-        await service.initialize();
-        final emitted = <PurchaseResult>[];
-        service.purchaseStream.listen(emitted.add);
-
-        platformStream.add([
-          _purchase(
+          final failing = _purchase(
             status: PurchaseStatus.purchased,
             pendingCompletePurchase: true,
-          )
-        ]);
-        await settle();
+          );
+          await service.completePurchase(failing);
 
-        expect(emitted, hasLength(1));
-        expect(emitted.single.success, isTrue);
-        expect(emitted.single.tier, SubscriptionTier.monthly);
-        verify(mockIap.completePurchase(any)).called(1);
+          expect(
+            mockLogger.errorLogs,
+            contains(
+              allOf(
+                contains('Failed to complete purchase'),
+                contains('premium_monthly'),
+              ),
+            ),
+          );
+
+          // The listener must still be attached: an uncaught error would have
+          // cancelled the subscription and silently killed all later updates.
+          final later = _purchase(
+            status: PurchaseStatus.restored,
+            pendingCompletePurchase: true,
+            productID: 'premium_yearly',
+          );
+          await service.completePurchase(later);
+
+          verify(mockIap.completePurchase(later)).called(1);
+        },
+      );
+
+      test(
+        'the provider can acknowledge a verified purchase explicitly',
+        () async {
+          await service.initialize();
+          final details = _purchase(
+            status: PurchaseStatus.purchased,
+            pendingCompletePurchase: true,
+          );
+
+          await service.completePurchase(details);
+
+          verify(mockIap.completePurchase(details)).called(1);
+        },
+      );
+    });
+
+    group('current Apple entitlements', () {
+      test(
+        'collects StoreKit current entitlements without completing them',
+        () async {
+          final entitlement = _purchase(
+            status: PurchaseStatus.restored,
+            pendingCompletePurchase: true,
+            productID: 'premium_yearly',
+          );
+          when(mockIap.restorePurchases()).thenAnswer((_) async {
+            platformStream.add([entitlement]);
+          });
+
+          final entitlements = await service.currentAppleEntitlements();
+
+          expect(entitlements, hasLength(1));
+          expect(entitlements.single, same(entitlement));
+          verify(mockIap.restorePurchases()).called(1);
+          verifyNever(mockIap.completePurchase(any));
+        },
+      );
+
+      test('shares one in-flight current-entitlement read', () async {
+        final restoreGate = Completer<void>();
+        when(mockIap.restorePurchases()).thenAnswer((_) async {
+          await restoreGate.future;
+          platformStream.add([
+            _purchase(
+              status: PurchaseStatus.restored,
+              pendingCompletePurchase: true,
+            ),
+          ]);
+        });
+
+        final first = service.currentAppleEntitlements();
+        final second = service.currentAppleEntitlements();
+        await Future<void>.delayed(Duration.zero);
+        verify(mockIap.restorePurchases()).called(1);
+
+        restoreGate.complete();
+        final results = await Future.wait([first, second]);
+
+        expect(results[0], hasLength(1));
+        expect(results[1], same(results[0]));
+      });
+    });
+
+    group('latest entitlement selection', () {
+      test('selects the newest valid recurring Apple transaction', () {
+        final older = _purchase(
+          status: PurchaseStatus.restored,
+          pendingCompletePurchase: true,
+          productID: 'premium_monthly',
+          transactionDate: '1704067200000',
+        );
+        final newest = _purchase(
+          status: PurchaseStatus.purchased,
+          pendingCompletePurchase: true,
+          productID: 'premium_yearly',
+          transactionDate: '1704153600000',
+        );
+
+        final selected = SubscriptionService.latestAppleEntitlement([
+          older,
+          newest,
+          _purchase(
+            status: PurchaseStatus.pending,
+            pendingCompletePurchase: false,
+          ),
+          _purchase(
+            status: PurchaseStatus.purchased,
+            pendingCompletePurchase: false,
+            productID: 'lifetime',
+          ),
+        ]);
+
+        expect(selected, same(newest));
+      });
+
+      test('ignores a transaction without an ID', () {
+        final purchase = _purchase(
+          status: PurchaseStatus.purchased,
+          pendingCompletePurchase: true,
+          purchaseID: null,
+        );
+
+        expect(SubscriptionService.latestAppleEntitlement([purchase]), isNull);
       });
     });
 
@@ -270,21 +388,23 @@ void main() {
         expect(service.dispose, returnsNormally);
       });
 
-      test('cancels the platform subscription after a successful initialize',
-          () async {
-        await service.initialize();
-        service.dispose();
+      test(
+        'cancels the platform subscription after a successful initialize',
+        () async {
+          await service.initialize();
+          service.dispose();
 
-        platformStream.add([
-          _purchase(
-            status: PurchaseStatus.purchased,
-            pendingCompletePurchase: true,
-          )
-        ]);
-        await settle();
+          platformStream.add([
+            _purchase(
+              status: PurchaseStatus.purchased,
+              pendingCompletePurchase: true,
+            ),
+          ]);
+          await settle();
 
-        verifyNever(mockIap.completePurchase(any));
-      });
+          verifyNever(mockIap.completePurchase(any));
+        },
+      );
     });
   });
 }

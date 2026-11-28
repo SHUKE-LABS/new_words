@@ -40,7 +40,7 @@ story that uses it, or offers to generate one.
 Settings
  ├─ language ──────────→ English / Chinese UI
  ├─ account ───────────→ register, login, token auto-refresh
- └─ in-app purchase ───→ subscription via Google Play billing
+ └─ subscription ──────→ Apple monthly/yearly premium plan and Restore
 ```
 
 > Speaking ships on Android and iOS. It needs microphone access —
@@ -77,6 +77,18 @@ The app loads `.env` at startup via `flutter_dotenv`. The file must be present a
 | `.env.production` | production URL | — |
 
 Copy the relevant file to `.env` before running or building. CI copies `.env.production` automatically.
+
+## Subscriptions
+
+The app has one premium plan with monthly and yearly Apple App Store products. The
+backend is authoritative for the plan, expiry, saved-word count, and cap. Free
+accounts can save up to 500 words; users whose saved count is already above the
+cap remain able to view those words and see an upgrade prompt rather than an
+invalid count fraction. Premium accounts have unlimited vocabulary.
+
+The client verifies Apple transactions with the backend before granting premium.
+Restore and automatic foreground refresh use the same verification path. Google
+Play receipt verification is not implemented in this release.
 
 ## Commands
 

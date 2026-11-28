@@ -58,7 +58,9 @@ dependencies:
   lazy_load_indexed_stack: ^1.2.1 # Updated version for main scaffold
   flutter_markdown: ^0.7.1 # For rendering Markdown content
   flutter_launcher_icons: ^0.14.3
-  in_app_purchase: ^3.2.3 # Google Play billing integration
+  in_app_purchase: ^3.2.3 # Store billing adapter
+  in_app_purchase_storekit: ^0.4.7 # Apple StoreKit 2 entitlement reads
+  url_launcher: ^6.3.1 # Apple EULA link
   flutter_tts: ^4.1.0 # Text-to-speech for word pronunciation
   speech_to_text: ^7.4.0 # Speech recognition for speaking practice
   permission_handler: ^12.0.0 # Microphone permission status + app settings

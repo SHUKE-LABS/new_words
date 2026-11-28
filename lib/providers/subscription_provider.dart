@@ -1,225 +1,394 @@
 import 'dart:async';
+
 import 'package:in_app_purchase/in_app_purchase.dart';
 
-import '../entities/subscription_tier.dart';
-import '../entities/subscription_status.dart';
-import '../entities/purchase_result.dart';
-import '../services/subscription_service.dart';
+import '../common/constants/api_constants.dart';
+import '../common/foundation/service_exceptions.dart';
 import '../dependency_injection.dart';
+import '../entities/purchase_result.dart';
+import '../entities/subscription_status.dart';
+import '../entities/subscription_tier.dart';
+import '../services/entitlement_service.dart';
+import '../services/subscription_service.dart';
+import '../utils/platform_info.dart';
 import 'provider_base.dart';
 
-/// Provider for managing subscription state and purchase operations
-class SubscriptionProvider extends AuthAwareProvider {
-  final SubscriptionService _subscriptionService = locator<SubscriptionService>();
-  
-  StreamSubscription<PurchaseResult>? _purchaseSubscription;
+enum SubscriptionProviderErrorKind {
+  generic,
+  verificationFailed,
+  platformUnavailable,
+  purchaseFailed,
+  cancelled,
+}
 
-  // State variables
-  SubscriptionStatus _subscriptionStatus = SubscriptionStatus.free(currentWordCount: 0);
+class _EntitlementRefreshResult {
+  final ServiceException? error;
+
+  const _EntitlementRefreshResult({this.error});
+}
+
+/// Provider for backend-authoritative subscription state and store operations.
+class SubscriptionProvider extends AuthAwareProvider {
+  final SubscriptionService _subscriptionService;
+  final EntitlementService _entitlementService;
+  final PlatformInfo _platform;
+
+  StreamSubscription<PurchaseResult>? _purchaseSubscription;
+  Future<_EntitlementRefreshResult>? _refreshInFlight;
+  bool _initialized = false;
+  bool _isDisposed = false;
+
+  EntitlementStatus _subscriptionStatus = const EntitlementStatus.empty();
   List<ProductDetails> _availableProducts = [];
   bool _isLoading = false;
   String? _errorMessage;
+  int? _errorCode;
+  SubscriptionProviderErrorKind? _errorKind;
   bool _isPurchasing = false;
 
-  // Getters
-  SubscriptionStatus get subscriptionStatus => _subscriptionStatus;
+  SubscriptionProvider({
+    SubscriptionService? subscriptionService,
+    EntitlementService? entitlementService,
+    PlatformInfo platform = PlatformInfo.current,
+  }) : _subscriptionService =
+           subscriptionService ?? locator<SubscriptionService>(),
+       _entitlementService =
+           entitlementService ?? locator<EntitlementService>(),
+       _platform = platform;
+
+  EntitlementStatus get subscriptionStatus => _subscriptionStatus;
   List<ProductDetails> get availableProducts => _availableProducts;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
+  int? get errorCode => _errorCode;
+  SubscriptionProviderErrorKind? get errorKind => _errorKind;
   bool get isPurchasing => _isPurchasing;
+  bool get isApplePlatform => isAppleSubscriptionPlatform(_platform);
 
-  // Convenience getters
   bool get hasPremiumFeatures => _subscriptionStatus.hasPremiumFeatures;
-  bool get canAddWords => _subscriptionStatus.canAddWords;
-  int get remainingWords => _subscriptionStatus.remainingWords;
-  int get currentWordCount => _subscriptionStatus.currentWordCount;
+
+  /// This remains an informational compatibility getter only. Add-word
+  /// requests are never rejected from this cached value; the backend decides.
+  bool get canAddWords => true;
+
+  int get remainingWords {
+    if (_subscriptionStatus.isPremium) return -1;
+    return (_subscriptionStatus.wordCap - _subscriptionStatus.savedWordCount)
+        .clamp(0, _subscriptionStatus.wordCap);
+  }
+
+  int get currentWordCount => _subscriptionStatus.savedWordCount;
   SubscriptionTier get currentTier => _subscriptionStatus.tier;
 
-  /// Initialize the subscription provider
+  /// Initializes the store listener and product list once per app lifetime.
+  /// Backend status loading is handled separately so an unavailable store
+  /// cannot hide a valid server entitlement.
   Future<void> initialize() async {
-    await executeWithErrorHandling(
-      operation: () async {
-        await _subscriptionService.initialize();
-        _purchaseSubscription = _subscriptionService.purchaseStream.listen(_onPurchaseResult);
-        await loadAvailableProducts();
-        await loadSubscriptionStatus();
-      },
-      setLoading: _setLoading,
-      setError: _setError,
-      operationName: 'initialize subscription provider',
-    );
-  }
-
-  /// Load available products from Google Play
-  Future<void> loadAvailableProducts() async {
-    await executeWithErrorHandling(
-      operation: () async {
-        _availableProducts = await _subscriptionService.getAvailableProducts();
-        return _availableProducts;
-      },
-      setLoading: _setLoading,
-      setError: _setError,
-      operationName: 'load available products',
-    );
-  }
-
-  /// Load current subscription status
-  Future<void> loadSubscriptionStatus() async {
-    await executeWithErrorHandling(
-      operation: () async {
-        // TODO: This should call backend API to get subscription status
-        // For now, we'll load from past purchases
-        final pastPurchases = await _subscriptionService.getPastPurchases();
-        _updateSubscriptionFromPurchases(pastPurchases);
-        return _subscriptionStatus;
-      },
-      setLoading: _setLoading,
-      setError: _setError,
-      operationName: 'load subscription status',
-    );
-  }
-
-  /// Purchase a subscription
-  Future<void> purchaseSubscription(SubscriptionTier tier) async {
-    if (_isPurchasing) return;
-    
-    _setPurchasing(true);
-    // Deliberately not reset here: this call only *launches* the platform
-    // purchase sheet. _isPurchasing stays true until a PurchaseResult arrives
-    // via the stream (_onPurchaseResult), otherwise the UI re-enables the buy
-    // button while the sheet is still open and a duplicate purchase can be
-    // started. The service emits a failure result on every throw path, so an
-    // initiation error still clears the flag.
-    await executeWithErrorHandling(
-      operation: () async {
-        await _subscriptionService.purchaseSubscription(tier);
-        return null;
-      },
-      setLoading: (loading) {}, // Don't use general loading state for purchases
-      setError: _setError,
-      operationName: 'purchase subscription',
-    );
-  }
-
-  /// Restore previous purchases
-  Future<void> restorePurchases() async {
-    await executeWithErrorHandling(
-      operation: () async {
-        await _subscriptionService.restorePurchases();
-        return null;
-      },
-      setLoading: _setLoading,
-      setError: _setError,
-      operationName: 'restore purchases',
-    );
-  }
-
-  /// Update word count (called when user adds/removes words)
-  void updateWordCount(int newCount) {
-    _subscriptionStatus = _subscriptionStatus.copyWith(currentWordCount: newCount);
-    notifyListeners();
-  }
-
-  /// Get product details for a specific tier
-  ProductDetails? getProductDetails(SubscriptionTier tier) {
-    return _availableProducts
-        .where((product) => product.id == tier.productId)
-        .firstOrNull;
-  }
-
-  /// Handle purchase results from the subscription service
-  void _onPurchaseResult(PurchaseResult result) {
-    if (result.success && result.tier != null) {
-      // Update subscription status
-      _subscriptionStatus = SubscriptionStatus.premium(
-        tier: result.tier!,
-        currentWordCount: _subscriptionStatus.currentWordCount,
-        purchaseToken: result.purchaseDetails?.purchaseID,
-        productId: result.purchaseDetails?.productID,
+    if (_initialized || _isDisposed) return;
+    _initialized = true;
+    _setLoading(true);
+    try {
+      await _subscriptionService.initialize();
+      _purchaseSubscription = _subscriptionService.purchaseStream.listen(
+        (result) => unawaited(_onPurchaseResult(result)),
       );
-      
-      // TODO: Send purchase to backend for verification and storage
-      
-      _setError(null);
-    } else if (!result.success) {
-      _setError(result.errorMessage);
+      if (isApplePlatform) {
+        _availableProducts = await _subscriptionService.getAvailableProducts();
+      }
+    } catch (e) {
+      _setErrorFromException(e);
+    } finally {
+      _setLoading(false);
     }
-    
-    _setPurchasing(false);
-    notifyListeners();
   }
 
-  /// Update subscription status from past purchases
-  void _updateSubscriptionFromPurchases(List<PurchaseDetails> purchases) {
-    // Find the most recent valid purchase
+  Future<void> loadAvailableProducts() async {
+    if (!isApplePlatform) {
+      _availableProducts = [];
+      _notifyIfAlive();
+      return;
+    }
+    try {
+      await initialize();
+      _availableProducts = await _subscriptionService.getAvailableProducts();
+      _setError(null);
+    } catch (e) {
+      _setErrorFromException(e);
+    }
+    _notifyIfAlive();
+  }
+
+  /// Fetches `/Entitlement/Status` without consulting local store state.
+  Future<void> loadSubscriptionStatus() async {
+    try {
+      _applyBackendStatus(await _entitlementService.getStatus());
+      _setError(null);
+    } catch (e) {
+      _setErrorFromException(e);
+    }
+    _notifyIfAlive();
+  }
+
+  /// Called by [AppStateProvider] after login and by [MyApp] on resume.
+  Future<void> refreshEntitlements({bool userInitiated = false}) async {
+    await initialize();
+    if (_isDisposed) return;
+
+    final active = _refreshInFlight;
+    final future = active ?? _runEntitlementRefresh();
+    if (active == null) {
+      _refreshInFlight = future;
+      future.whenComplete(() {
+        if (identical(_refreshInFlight, future)) {
+          _refreshInFlight = null;
+        }
+      });
+    }
+
+    final result = await future;
+    if (userInitiated && result.error != null) {
+      _setErrorFromException(result.error!);
+    }
+  }
+
+  Future<_EntitlementRefreshResult> _runEntitlementRefresh() async {
+    _setLoading(true);
+    ServiceException? refreshError;
+    EntitlementStatus? verifiedStatus;
     PurchaseDetails? latestPurchase;
-    SubscriptionTier? latestTier;
-    
-    for (final purchase in purchases) {
-      if (purchase.status == PurchaseStatus.purchased) {
-        final tier = SubscriptionTier.values
-            .where((t) => t.productId == purchase.productID)
-            .firstOrNull;
-        
-        if (tier != null) {
-          if (latestPurchase == null) {
-            latestPurchase = purchase;
-            latestTier = tier;
+
+    try {
+      if (isApplePlatform) {
+        try {
+          final purchases =
+              await _subscriptionService.currentAppleEntitlements();
+          latestPurchase = SubscriptionService.latestAppleTransaction(
+            purchases,
+          );
+          final purchase = latestPurchase;
+          final transactionId = purchase?.purchaseID;
+          if (purchase != null &&
+              (transactionId == null || transactionId.trim().isEmpty)) {
+            throw const ApiBusinessException(
+              'Apple entitlement did not include a transaction ID.',
+              backendErrorCode: ApiConstants.appleVerificationFailedErrorCode,
+            );
           }
-          // For now, just use the latest found purchase
-          // TODO: Implement proper date comparison when we understand the transactionDate type
+          if (purchase != null && transactionId != null) {
+            verifiedStatus = await _entitlementService.verifyApple(
+              transactionId,
+            );
+            _applyBackendStatus(verifiedStatus);
+            // Verification succeeded, so it is safe to finish the transaction.
+            await _subscriptionService.completePurchase(purchase);
+          }
+        } catch (e) {
+          refreshError = _asServiceException(e);
+          if (latestPurchase != null &&
+              _isDefinitiveVerificationFailure(refreshError)) {
+            await _subscriptionService.completePurchase(latestPurchase);
+          }
         }
       }
+
+      // Always refresh the backend status. If this call fails, the last
+      // successful backend response remains in state.
+      try {
+        _applyBackendStatus(await _entitlementService.getStatus());
+      } catch (e) {
+        refreshError ??= _asServiceException(e);
+      }
+    } finally {
+      _setLoading(false);
     }
 
-    if (latestPurchase != null && latestTier != null) {
-      _subscriptionStatus = SubscriptionStatus.premium(
-        tier: latestTier,
-        currentWordCount: _subscriptionStatus.currentWordCount,
-        purchaseToken: latestPurchase.purchaseID,
-        productId: latestPurchase.productID,
+    return _EntitlementRefreshResult(error: refreshError);
+  }
+
+  Future<void> purchaseSubscription(SubscriptionTier tier) async {
+    if (_isPurchasing) return;
+    if (!isApplePlatform) {
+      _setError(
+        'Subscriptions are not available on this platform yet.',
+        kind: SubscriptionProviderErrorKind.platformUnavailable,
       );
+      return;
+    }
+
+    _setPurchasing(true);
+    try {
+      await initialize();
+      await _subscriptionService.purchaseSubscription(tier);
+      // Keep the flag set until the purchase stream delivers a result.
+    } catch (e) {
+      _setErrorFromException(e);
+      _setPurchasing(false);
     }
   }
 
-  /// Set loading state
+  Future<void> restorePurchases() async {
+    if (!isApplePlatform) {
+      _setError(
+        'Subscriptions are not available on this platform yet.',
+        kind: SubscriptionProviderErrorKind.platformUnavailable,
+      );
+      return;
+    }
+    await refreshEntitlements(userInitiated: true);
+  }
+
+  ProductDetails? getProductDetails(SubscriptionTier tier) {
+    for (final product in _availableProducts) {
+      if (product.id == tier.productId) return product;
+    }
+    return null;
+  }
+
+  Future<void> _onPurchaseResult(PurchaseResult result) async {
+    if (_isDisposed) return;
+    if (!result.success) {
+      _setError(
+        result.errorMessage,
+        kind:
+            result.errorMessage == 'Purchase cancelled by user'
+                ? SubscriptionProviderErrorKind.cancelled
+                : SubscriptionProviderErrorKind.purchaseFailed,
+      );
+      _setPurchasing(false);
+      return;
+    }
+
+    final purchase = result.purchaseDetails;
+    final transactionId = purchase?.purchaseID;
+    if (!isApplePlatform || purchase == null || result.tier == null) {
+      if (purchase != null) {
+        await _subscriptionService.completePurchase(purchase);
+      }
+      _setError(
+        'This purchase could not be verified.',
+        kind: SubscriptionProviderErrorKind.verificationFailed,
+      );
+      _setPurchasing(false);
+      return;
+    }
+    if (transactionId == null || transactionId.trim().isEmpty) {
+      await _subscriptionService.completePurchase(purchase);
+      _setError(
+        'This purchase could not be verified.',
+        kind: SubscriptionProviderErrorKind.verificationFailed,
+      );
+      _setPurchasing(false);
+      return;
+    }
+
+    try {
+      final status = await _entitlementService.verifyApple(transactionId);
+      _applyBackendStatus(status);
+      await _subscriptionService.completePurchase(purchase);
+      _setError(null);
+    } catch (e) {
+      final error = _asServiceException(e);
+      if (_isDefinitiveVerificationFailure(error)) {
+        await _subscriptionService.completePurchase(purchase);
+      }
+      _setErrorFromException(error);
+    } finally {
+      _setPurchasing(false);
+    }
+  }
+
+  void _applyBackendStatus(EntitlementStatus status) {
+    _subscriptionStatus = status;
+    _notifyIfAlive();
+  }
+
+  ServiceException _asServiceException(Object error) {
+    return ServiceExceptionFactory.fromException(error);
+  }
+
+  bool _isDefinitiveVerificationFailure(ServiceException error) {
+    return error.errorCode == ApiConstants.appleVerificationFailedErrorCode;
+  }
+
+  void _setErrorFromException(Object error) {
+    if (error is SubscriptionStoreException) {
+      switch (error.kind) {
+        case SubscriptionStoreErrorKind.unsupportedPlatform:
+          _setError(
+            error.message,
+            kind: SubscriptionProviderErrorKind.platformUnavailable,
+          );
+        case SubscriptionStoreErrorKind.purchaseFailed:
+          _setError(
+            error.message,
+            kind: SubscriptionProviderErrorKind.purchaseFailed,
+          );
+        case SubscriptionStoreErrorKind.unavailable:
+          _setError(error.message);
+      }
+      return;
+    }
+    final serviceError = _asServiceException(error);
+    if (serviceError.errorCode ==
+        ApiConstants.appleVerificationFailedErrorCode) {
+      _setError(
+        serviceError.message,
+        code: serviceError.errorCode,
+        kind: SubscriptionProviderErrorKind.verificationFailed,
+      );
+    } else {
+      _setError(serviceError.message, code: serviceError.errorCode);
+    }
+  }
+
+  void _setError(
+    String? error, {
+    int? code,
+    SubscriptionProviderErrorKind? kind,
+  }) {
+    _errorMessage = error;
+    _errorCode = code;
+    _errorKind = kind;
+    _notifyIfAlive();
+  }
+
   void _setLoading(bool loading) {
     _isLoading = loading;
-    notifyListeners();
+    _notifyIfAlive();
   }
 
-  /// Set error message
-  void _setError(String? error) {
-    _errorMessage = error;
-    notifyListeners();
-  }
-
-  /// Set purchasing state
   void _setPurchasing(bool purchasing) {
     _isPurchasing = purchasing;
-    notifyListeners();
+    _notifyIfAlive();
+  }
+
+  void _notifyIfAlive() {
+    if (!_isDisposed) notifyListeners();
   }
 
   @override
   Future<void> onLogin() async {
-    // Load user's subscription status when they log in
-    await loadSubscriptionStatus();
+    await initialize();
+    await refreshEntitlements();
   }
 
   @override
   void clearAllData() {
-    _subscriptionStatus = SubscriptionStatus.free(currentWordCount: 0);
+    _subscriptionStatus = const EntitlementStatus.empty();
     _availableProducts = [];
     _isLoading = false;
     _errorMessage = null;
+    _errorCode = null;
+    _errorKind = null;
     _isPurchasing = false;
-    notifyListeners();
+    _notifyIfAlive();
   }
 
   @override
   void dispose() {
-    // Nullable because initialize() may have thrown before assigning it.
+    _isDisposed = true;
     _purchaseSubscription?.cancel();
+    _purchaseSubscription = null;
     _subscriptionService.dispose();
     super.dispose();
   }
