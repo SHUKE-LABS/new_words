@@ -2,11 +2,13 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## Unreleased
+## v1.10.0 (2026-11-28)
 
 ### Features
-- add a backend-authoritative subscription paywall with monthly and yearly Apple App Store products
-- route the 500-word free-cap response to the paywall and show premium status in Settings
+- feat(subscription): add Apple entitlement paywall (#86)
+
+### Other Changes
+- release: v1.10.0
 
 ## v1.9.1 (2026-08-29)
 
