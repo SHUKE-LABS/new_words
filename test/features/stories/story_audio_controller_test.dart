@@ -12,6 +12,8 @@ class _FakeTtsService extends TtsService {
   bool supported = true;
   List<String> languages = ['en-US', 'zh-CN'];
   bool languageAvailable = true;
+  bool throwOnGetLanguages = false;
+  Completer<List<String>>? holdLanguages;
   bool pauseSucceeds = true;
 
   final List<String> spoken = [];
@@ -33,7 +35,12 @@ class _FakeTtsService extends TtsService {
   bool get isSupported => supported;
 
   @override
-  Future<List<String>> getLanguages() async => languages;
+  Future<List<String>> getLanguages() async {
+    if (throwOnGetLanguages) throw StateError('language probe failed');
+    final gate = holdLanguages;
+    if (gate != null) return gate.future;
+    return languages;
+  }
 
   @override
   Future<bool> isLanguageAvailable(String languageCode) async =>
@@ -292,6 +299,63 @@ void main() {
       );
       controller.dispose();
     });
+
+    test('an unexpected probe error settles as unavailable', () async {
+      tts.throwOnGetLanguages = true;
+      final controller = build();
+      await controller.prepare();
+
+      expect(controller.isPrepared, isTrue);
+      expect(controller.isAvailable, isFalse);
+      expect(
+        controller.unavailableReason,
+        StoryAudioUnavailableReason.probeFailed,
+      );
+      controller.dispose();
+    });
+
+    test('a disposed probe settles without notifying listeners', () async {
+      final gate = Completer<List<String>>();
+      tts.holdLanguages = gate;
+      final controller = build();
+      final preparing = controller.prepare();
+      await pumpEventQueue();
+
+      controller.dispose();
+      gate.complete(const ['en-US']);
+      await preparing;
+
+      expect(controller.isPrepared, isTrue);
+    });
+
+    test(
+      'retry joins an in-flight probe and reruns a settled failure',
+      () async {
+        final gate = Completer<List<String>>();
+        tts.holdLanguages = gate;
+        final controller = build();
+        final preparing = controller.prepare();
+        await pumpEventQueue();
+
+        final joined = controller.retryPreparation();
+        expect(identical(joined, preparing), isTrue);
+
+        gate.complete(const []);
+        await preparing;
+        await pumpEventQueue();
+        expect(
+          controller.unavailableReason,
+          StoryAudioUnavailableReason.noVoices,
+        );
+
+        tts.holdLanguages = null;
+        tts.languages = const ['en-US'];
+        await controller.retryPreparation();
+        expect(controller.isAvailable, isTrue);
+        expect(controller.isPrepared, isTrue);
+        controller.dispose();
+      },
+    );
 
     test('flags a missing voice for the story language', () async {
       tts.languageAvailable = false;

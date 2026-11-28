@@ -13,7 +13,9 @@ import 'package:new_words/services/stt_service.dart';
 import 'package:new_words/utils/platform_info.dart';
 
 /// Why speaking practice cannot run at all here.
-enum _Blocker { platform, recognizer, noVoice, locale, emptySet }
+enum _Blocker { platform, recognizer, noVoice, audioProbe, locale, emptySet }
+
+enum _ProbeWaitResult { settled, timedOut, cancelled }
 
 /// Speaking practice over one story: hear a sentence, say it back, see how many
 /// of its words came through.
@@ -53,6 +55,10 @@ class SpeakingView extends StatefulWidget {
   /// Which platform to behave as. Production reads the real one.
   final PlatformInfo platform;
 
+  /// How long to wait for the host-owned audio probe before showing recovery.
+  /// Kept injectable so timeout behavior can be tested without real waiting.
+  final Duration probeTimeout;
+
   const SpeakingView({
     super.key,
     required this.story,
@@ -62,6 +68,7 @@ class SpeakingView extends StatefulWidget {
     this.sttService,
     this.permissions,
     this.platform = PlatformInfo.current,
+    this.probeTimeout = const Duration(seconds: 5),
   });
 
   @override
@@ -126,6 +133,11 @@ class SpeakingViewState extends State<SpeakingView>
   /// so the retry has to be handed to it rather than started alongside it.
   bool _prepareQueued = false;
 
+  /// Completes when the current probe wait must stop because the view became
+  /// inactive or was unmounted. The timer is cancelled in `_awaitProbe`'s
+  /// `finally`, so inactive views do not retain a pending timeout.
+  Completer<_ProbeWaitResult>? _probeWait;
+
   @override
   void initState() {
     super.initState();
@@ -176,6 +188,8 @@ class SpeakingViewState extends State<SpeakingView>
 
   @override
   void dispose() {
+    _epoch++;
+    _cancelProbeWait();
     // Detaching cancels recognition for the active listener, so the microphone
     // is released on pop and on unmount alike.
     _stt?.detach(this);
@@ -200,6 +214,7 @@ class SpeakingViewState extends State<SpeakingView>
     // that includes a preparation still waiting on the host's probe, which
     // would otherwise ask for microphone access from behind Read or Listen.
     _epoch++;
+    _cancelProbeWait();
     _session?.abandonRecording();
     await _stt?.cancel();
   }
@@ -212,15 +227,29 @@ class SpeakingViewState extends State<SpeakingView>
       // into it either: a reference utterance outliving the foreground is the
       // same lifecycle leak as an open recognizer.
       _epoch++;
+      _cancelProbeWait();
       _stt?.cancel();
       widget.audio.stop();
       _session?.abandonRecording();
+      return;
+    }
+    if (state == AppLifecycleState.resumed && _active && !_prepared) {
+      _logPreparation('app resumed while unprepared; retrying preparation');
+      _prepare();
     }
   }
 
   Future<void> _prepare() async {
-    if (!_active) return;
+    _logPreparation(
+      'entry: active=$_active mounted=$mounted prepared=$_prepared '
+      'preparing=$_preparing',
+    );
+    if (!_active) {
+      _logPreparation('entry decision: inactive, preparation skipped');
+      return;
+    }
     if (_preparing) {
+      _logPreparation('entry decision: preparation already running, queued');
       _prepareQueued = true;
       return;
     }
@@ -244,39 +273,70 @@ class SpeakingViewState extends State<SpeakingView>
   Future<void> _runPreparation() async {
     final epoch = _epoch;
     final audio = widget.audio;
-    // The host owns the probe; this view waits on its verdict rather than
-    // running a second one over the same story.
-    await _awaitProbe(audio);
-    // The probe is the host's and can settle at any time, including after the
-    // user has left Speak. Preparing on from here would ask for microphone
-    // access — and on some platforms prompt for it — from behind Read or
-    // Listen, so the attempt is abandoned and retried if Speak comes back.
-    if (_stale(epoch)) return;
+    try {
+      // The host owns the probe; this view waits on its verdict rather than
+      // running a second one over the same story.
+      final probeResult = await _awaitProbe(audio);
+      // The probe is the host's and can settle at any time, including after the
+      // user has left Speak. Preparing on from here would ask for microphone
+      // access — and on some platforms prompt for it — from behind Read or
+      // Listen, so the attempt is abandoned and retried if Speak comes back.
+      if (_stale(epoch) || probeResult == null) return;
+      if (!probeResult) {
+        _logPreparation('audio probe timed out; showing retry blocker');
+        setState(() {
+          _blocker = _Blocker.audioProbe;
+          _prepared = true;
+        });
+        return;
+      }
 
-    final blocker = _audioBlocker(audio);
-    if (blocker != null) {
+      _logPreparation(
+        'audio probe settled: available=${audio.isAvailable} '
+        'reason=${audio.unavailableReason} '
+        'languageMissing=${audio.languageMissing}',
+      );
+      final blocker = _audioBlocker(audio);
+      _logPreparation('audio blocker: ${blocker ?? 'none'}');
+      if (blocker != null) {
+        setState(() {
+          _blocker = blocker;
+          _prepared = true;
+        });
+        return;
+      }
+
+      final status = await _permissions!.status();
+      _logPreparation('microphone status: $status');
+      if (_stale(epoch)) return;
+
+      if (status == MicPermission.granted) {
+        // Already granted: request() prompts nothing here and gives the
+        // recognizer its chance to initialize, which is what resolving a locale
+        // needs.
+        final outcome = await _permissions!.request();
+        _logPreparation('microphone request outcome: $outcome');
+        if (_stale(epoch)) return;
+        await _applyOutcome(outcome);
+        _logPreparation(
+          'locale resolved: $_localeId; blocker=${_blocker ?? 'none'}',
+        );
+      } else {
+        _logPreparation('microphone request deferred until user action');
+        setState(() => _micBlocked = status);
+      }
+      if (_stale(epoch)) return;
+      setState(() => _prepared = true);
+      _logPreparation('preparation complete');
+    } catch (error, stackTrace) {
+      _logPreparation('preparation failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (_stale(epoch)) return;
       setState(() {
-        _blocker = blocker;
+        _blocker = _Blocker.audioProbe;
         _prepared = true;
       });
-      return;
     }
-
-    final status = await _permissions!.status();
-    if (_stale(epoch)) return;
-
-    if (status == MicPermission.granted) {
-      // Already granted: request() prompts nothing here and gives the
-      // recognizer its chance to initialize, which is what resolving a locale
-      // needs.
-      final outcome = await _permissions!.request();
-      if (_stale(epoch)) return;
-      await _applyOutcome(outcome);
-    } else {
-      setState(() => _micBlocked = status);
-    }
-    if (_stale(epoch)) return;
-    setState(() => _prepared = true);
   }
 
   /// True when this continuation has been overtaken: the view is gone, another
@@ -284,29 +344,70 @@ class SpeakingViewState extends State<SpeakingView>
   bool _stale(int epoch) => !mounted || !_active || epoch != _epoch;
 
   /// Completes once the host's [StoryAudioController.prepare] has settled,
-  /// whichever way it settled.
-  Future<void> _awaitProbe(StoryAudioController audio) async {
-    if (audio.isPrepared) return;
-    final settled = Completer<void>();
-    void listener() {
-      if (audio.isPrepared && !settled.isCompleted) settled.complete();
+  /// or returns false when it exceeds the visible wait bound. Null means the
+  /// view became inactive/unmounted and the preparation must be abandoned.
+  Future<bool?> _awaitProbe(StoryAudioController audio) async {
+    if (audio.isPrepared) {
+      _logPreparation('audio probe already settled before wait');
+      return true;
     }
 
-    audio.addListener(listener);
-    try {
-      await settled.future;
-    } finally {
-      audio.removeListener(listener);
+    final settled = Completer<_ProbeWaitResult>();
+    _probeWait = settled;
+
+    void complete(_ProbeWaitResult result) {
+      if (!settled.isCompleted) settled.complete(result);
     }
+
+    void listener() {
+      if (audio.isPrepared) complete(_ProbeWaitResult.settled);
+    }
+
+    Timer? timeout;
+    try {
+      audio.addListener(listener);
+      // The host may have settled between the initial check and listener
+      // registration; do not miss that notification.
+      listener();
+      timeout = Timer(
+        widget.probeTimeout,
+        () => complete(_ProbeWaitResult.timedOut),
+      );
+      final result = await settled.future;
+      return switch (result) {
+        _ProbeWaitResult.settled => true,
+        _ProbeWaitResult.timedOut => false,
+        _ProbeWaitResult.cancelled => null,
+      };
+    } finally {
+      timeout?.cancel();
+      audio.removeListener(listener);
+      if (identical(_probeWait, settled)) _probeWait = null;
+    }
+  }
+
+  void _cancelProbeWait() {
+    final wait = _probeWait;
+    if (wait != null && !wait.isCompleted) {
+      wait.complete(_ProbeWaitResult.cancelled);
+    }
+  }
+
+  void _logPreparation(String message) {
+    debugPrint('SpeakingView preparation: $message');
   }
 
   /// The blocker coming from playback rather than recognition, or null.
   _Blocker? _audioBlocker(StoryAudioController audio) {
     if (_session!.isEmpty) return _Blocker.emptySet;
     if (!audio.isAvailable) {
-      return audio.unavailableReason == StoryAudioUnavailableReason.emptyStory
-          ? _Blocker.emptySet
-          : _Blocker.noVoice;
+      return switch (audio.unavailableReason) {
+        StoryAudioUnavailableReason.emptyStory => _Blocker.emptySet,
+        StoryAudioUnavailableReason.probeFailed => _Blocker.audioProbe,
+        StoryAudioUnavailableReason.noVoices ||
+        StoryAudioUnavailableReason.platformUnsupported ||
+        null => _Blocker.noVoice,
+      };
     }
     // A voice for the story's language is required, not advisory: there is
     // nothing to say back if the reference is spoken in the wrong language.
@@ -396,6 +497,21 @@ class SpeakingViewState extends State<SpeakingView>
     if (!mounted) return;
     setState(() => _requesting = false);
     await _applyOutcome(outcome);
+  }
+
+  /// Retries the host-owned audio capability probe after a timeout or failure.
+  /// [StoryAudioController] joins an existing probe, so this never starts a
+  /// second platform call while the original one is still in flight.
+  Future<void> _retryAudioProbe() async {
+    if (!mounted || !_active || _requesting) return;
+    setState(() {
+      _blocker = null;
+      _prepared = false;
+      _micBlocked = null;
+      _localeId = null;
+    });
+    unawaited(widget.audio.retryPreparation());
+    await _prepare();
   }
 
   /// Plays the reference sentence, closing the recognizer first.
@@ -592,6 +708,7 @@ class SpeakingViewState extends State<SpeakingView>
       _Blocker.platform => l10n.speakingUnavailablePlatform,
       _Blocker.recognizer => l10n.speakingUnavailableRecognizer,
       _Blocker.noVoice => l10n.speakingUnavailableNoVoice,
+      _Blocker.audioProbe => l10n.audioPreparationFailed,
       _Blocker.locale => l10n.speakingUnavailableLocale,
       _Blocker.emptySet => l10n.speakingEmptySet,
     };
@@ -600,16 +717,21 @@ class SpeakingViewState extends State<SpeakingView>
       theme,
       icon: Icons.mic_off,
       message: message,
-      // Only a missing recognizer is worth retrying: the user may have
-      // installed one, and a failed initialization is never cached.
-      action:
-          blocker == _Blocker.recognizer
-              ? OutlinedButton.icon(
-                onPressed: _requesting ? null : _retryRecognizer,
-                icon: const Icon(Icons.refresh),
-                label: Text(l10n.speakingTryAgain),
-              )
-              : null,
+      // A missing recognizer or a failed audio probe can recover after the
+      // device state changes, so both expose a retry.
+      action: switch (blocker) {
+        _Blocker.recognizer => OutlinedButton.icon(
+          onPressed: _requesting ? null : _retryRecognizer,
+          icon: const Icon(Icons.refresh),
+          label: Text(l10n.speakingTryAgain),
+        ),
+        _Blocker.audioProbe => OutlinedButton.icon(
+          onPressed: _requesting ? null : _retryAudioProbe,
+          icon: const Icon(Icons.refresh),
+          label: Text(l10n.speakingTryAgain),
+        ),
+        _ => null,
+      },
     );
   }
 

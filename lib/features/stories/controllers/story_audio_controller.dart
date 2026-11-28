@@ -15,6 +15,9 @@ enum StoryAudioUnavailableReason {
   /// TTS exists but reports no installed voices.
   noVoices,
 
+  /// The TTS capability probe failed unexpectedly.
+  probeFailed,
+
   /// The story has no sentences to read.
   emptyStory,
 }
@@ -76,6 +79,11 @@ class StoryAudioController extends ChangeNotifier {
   bool _languageMissing = false;
   bool _disposed = false;
 
+  /// The capability probe in flight, if any. Practice modes share this future
+  /// so a retry cannot start a second platform probe over the first one.
+  Future<void>? _prepareFuture;
+  bool _preparing = false;
+
   /// Set the moment the learner picks a rate, so a remembered rate still in
   /// flight from [prepare] never overwrites that choice.
   bool _rateChosen = false;
@@ -114,34 +122,76 @@ class StoryAudioController extends ChangeNotifier {
   bool get isPaused => _state == StoryPlaybackState.paused;
   bool get hasSentences => sentences.isNotEmpty;
 
-  /// Probes platform support and voice availability. Safe to call once from
-  /// `initState`.
-  Future<void> prepare() async {
-    await _restoreRate();
-    if (_disposed) return;
+  /// Probes platform support and voice availability. Calls while the probe is
+  /// in flight join it; calls after it settles are no-ops until
+  /// [retryPreparation] explicitly resets the verdict.
+  Future<void> prepare() {
+    if (_preparing) return _prepareFuture!;
+    if (_prepared) return Future<void>.value();
 
-    if (sentences.isEmpty) {
-      _setUnavailable(StoryAudioUnavailableReason.emptyStory);
-      return;
-    }
+    _preparing = true;
+    final future = _prepareOnce();
+    _prepareFuture = future;
+    unawaited(
+      future.whenComplete(() {
+        _preparing = false;
+        _prepareFuture = null;
+      }),
+    );
+    return future;
+  }
 
-    if (!_tts.isSupported) {
-      _setUnavailable(StoryAudioUnavailableReason.platformUnsupported);
-      return;
-    }
+  /// Clears a settled probe verdict and starts it again.
+  ///
+  /// If the original probe is still running, the retry joins it instead of
+  /// resetting state underneath the in-flight platform call.
+  Future<void> retryPreparation() {
+    if (_preparing) return _prepareFuture!;
+    if (_disposed) return prepare();
 
-    final languages = await _tts.getLanguages();
-    if (_disposed) return;
-
-    if (languages.isEmpty) {
-      _setUnavailable(StoryAudioUnavailableReason.noVoices);
-      return;
-    }
-
-    _languageMissing = !await _tts.isLanguageAvailable(languageCode);
-    if (_disposed) return;
-    _prepared = true;
+    _prepared = false;
+    _isAvailable = true;
+    _unavailableReason = null;
+    _languageMissing = false;
     _notify();
+    return prepare();
+  }
+
+  Future<void> _prepareOnce() async {
+    try {
+      if (_settleIfDisposed()) return;
+
+      await _restoreRate();
+      if (_settleIfDisposed()) return;
+
+      if (sentences.isEmpty) {
+        _setUnavailable(StoryAudioUnavailableReason.emptyStory);
+        return;
+      }
+
+      if (!_tts.isSupported) {
+        _setUnavailable(StoryAudioUnavailableReason.platformUnsupported);
+        return;
+      }
+
+      final languages = await _tts.getLanguages();
+      if (_settleIfDisposed()) return;
+
+      if (languages.isEmpty) {
+        _setUnavailable(StoryAudioUnavailableReason.noVoices);
+        return;
+      }
+
+      _languageMissing = !await _tts.isLanguageAvailable(languageCode);
+      if (_settleIfDisposed()) return;
+      _prepared = true;
+      _notify();
+    } catch (error, stackTrace) {
+      if (_settleIfDisposed()) return;
+      debugPrint('StoryAudioController.prepare failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      _setUnavailable(StoryAudioUnavailableReason.probeFailed);
+    }
   }
 
   /// Play the whole story from the beginning (or resume a paused run).
@@ -331,6 +381,14 @@ class StoryAudioController extends ChangeNotifier {
     // waiting for an answer, not for a good one.
     _prepared = true;
     _notify();
+  }
+
+  /// A disposed controller cannot notify listeners, but a caller waiting for
+  /// the probe still needs a settled verdict when the platform await returns.
+  bool _settleIfDisposed() {
+    if (!_disposed) return false;
+    _prepared = true;
+    return true;
   }
 
   void _notify() {

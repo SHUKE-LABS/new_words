@@ -144,6 +144,8 @@ class ListeningViewState extends State<ListeningView> {
       switch (_audio.unavailableReason) {
         case StoryAudioUnavailableReason.noVoices:
           return l10n.listeningUnavailableNoVoices;
+        case StoryAudioUnavailableReason.probeFailed:
+          return l10n.audioPreparationFailed;
         case StoryAudioUnavailableReason.emptyStory:
           return l10n.listeningEmptySet;
         case StoryAudioUnavailableReason.platformUnsupported:
