@@ -2,17 +2,19 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v1.10.1 … v1.10.0 (2026-11-28)
+## v1.10.2 … v1.10.0 (2026-11-28)
 
 ### Features
 - feat(subscription): add Apple entitlement paywall (#86)
 
 ### Fixes
 - fix: clear flutter analyze issues (#87)
+- fix: single-flight token refresh (#88)
 
 ### Other Changes
 - release: v1.10.0
 - release: v1.10.1
+- release: v1.10.2
 
 ## v1.9.1 (2026-08-29)
 
