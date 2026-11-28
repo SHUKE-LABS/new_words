@@ -267,6 +267,7 @@
   "speakingUnavailableRecognizer": "No speech recognizer is available on this device, so speaking practice is unavailable",
   "speakingUnavailableNoVoice": "No text-to-speech voice is available for this story's language, so the sentence cannot be played",
   "speakingUnavailableLocale": "The speech recognizer on this device does not support this story's language",
+  "audioPreparationFailed": "Audio preparation failed. Try again.",
   "speakingTryAgain": "Try again",
   "speakingPermissionTitle": "Microphone access",
   "speakingPermissionRationale": "Speaking practice records you while you say the sentence, so it needs the microphone. Recognition is done by the platform speech recognizer, which may send audio to the platform vendor.",

@@ -267,6 +267,7 @@
   "speakingUnavailableRecognizer": "此设备没有可用的语音识别引擎，无法进行口语练习",
   "speakingUnavailableNoVoice": "没有该故事语言的语音合成语音包，无法播放原句",
   "speakingUnavailableLocale": "此设备的语音识别引擎不支持该故事的语言",
+  "audioPreparationFailed": "音频准备失败，请重试。",
   "speakingTryAgain": "重试",
   "speakingPermissionTitle": "麦克风权限",
   "speakingPermissionRationale": "口语练习需要在你朗读时录音，因此需要麦克风权限。识别由系统语音识别引擎完成，它可能会将音频上传给平台厂商。",

@@ -140,6 +140,8 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
     switch (_audio.unavailableReason) {
       case StoryAudioUnavailableReason.noVoices:
         return l10n.storyReadAloudNoVoices;
+      case StoryAudioUnavailableReason.probeFailed:
+        return l10n.audioPreparationFailed;
       case StoryAudioUnavailableReason.emptyStory:
         return l10n.storyReadAloudEmptyStory;
       case StoryAudioUnavailableReason.platformUnsupported:
