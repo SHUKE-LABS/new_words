@@ -97,34 +97,37 @@ class _GenerateStoriesDialogState extends State<GenerateStoriesDialog> {
                 ),
                 const SizedBox(height: 20),
 
-                // Option 1: Use recent vocabulary
-                RadioListTile<bool>(
-                  title: const Text('Use Recent Vocabulary'),
-                  subtitle: const Text(
-                    'Generate stories from your recently added words',
-                  ),
-                  value: false,
+                RadioGroup<bool>(
                   groupValue: _useCustomWords,
                   onChanged: (value) {
+                    if (value == null) return;
                     setState(() {
-                      _useCustomWords = value ?? false;
+                      _useCustomWords = value;
                     });
                   },
-                  contentPadding: EdgeInsets.zero,
-                ),
+                  child: Column(
+                    children: [
+                      // Option 1: Use recent vocabulary
+                      RadioListTile<bool>(
+                        title: const Text('Use Recent Vocabulary'),
+                        subtitle: const Text(
+                          'Generate stories from your recently added words',
+                        ),
+                        value: false,
+                        contentPadding: EdgeInsets.zero,
+                      ),
 
-                // Option 2: Custom words
-                RadioListTile<bool>(
-                  title: const Text('Custom Words'),
-                  subtitle: const Text('Specify your own words for the story'),
-                  value: true,
-                  groupValue: _useCustomWords,
-                  onChanged: (value) {
-                    setState(() {
-                      _useCustomWords = value ?? false;
-                    });
-                  },
-                  contentPadding: EdgeInsets.zero,
+                      // Option 2: Custom words
+                      RadioListTile<bool>(
+                        title: const Text('Custom Words'),
+                        subtitle: const Text(
+                          'Specify your own words for the story',
+                        ),
+                        value: true,
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                    ],
+                  ),
                 ),
 
                 // Custom words input

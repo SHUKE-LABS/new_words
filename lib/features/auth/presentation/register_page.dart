@@ -77,7 +77,7 @@ class _RegisterPageState extends State<RegisterPage> {
         labelText: hintText,
         border: const OutlineInputBorder(), // Added border
       ),
-      value: currentValue,
+      initialValue: currentValue,
       hint: Text(hintText),
       isExpanded: true,
       items:

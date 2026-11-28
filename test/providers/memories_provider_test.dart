@@ -36,8 +36,9 @@ void main() {
           ),
         ];
 
-        when(mockService.getSpacedRepetitionWords())
-            .thenAnswer((_) async => words);
+        when(
+          mockService.getSpacedRepetitionWords(),
+        ).thenAnswer((_) async => words);
 
         // Act
         await provider.loadSpacedRepetitionWords();
@@ -78,14 +79,18 @@ void main() {
         // Assert
         expect(provider.memoryWords, isEmpty);
         expect(provider.isLoadingMemories, isFalse);
-        expect(provider.memoriesError, equals('Failed to load memories: Network error'));
+        expect(
+          provider.memoriesError,
+          equals('Failed to load memories: Network error'),
+        );
         verify(mockService.getSpacedRepetitionWords()).called(1);
       });
 
       test('should not load if already loading', () async {
         // Arrange
-        when(mockService.getSpacedRepetitionWords())
-            .thenAnswer((_) async => <WordExplanation>[]);
+        when(
+          mockService.getSpacedRepetitionWords(),
+        ).thenAnswer((_) async => <WordExplanation>[]);
 
         // Set loading state manually
         provider.loadSpacedRepetitionWords(); // First call
@@ -116,8 +121,7 @@ void main() {
           ),
         ];
 
-        when(mockService.getWordsFromDate(any))
-            .thenAnswer((_) async => words);
+        when(mockService.getWordsFromDate(any)).thenAnswer((_) async => words);
 
         // Act
         await provider.loadWordsForDate(testDate);
@@ -163,7 +167,10 @@ void main() {
         expect(provider.dateWords, isEmpty);
         expect(provider.selectedDate, equals(testDate));
         expect(provider.isLoadingDate, isFalse);
-        expect(provider.dateError, equals('Failed to load words for date: Database error'));
+        expect(
+          provider.dateError,
+          equals('Failed to load words for date: Database error'),
+        );
         verify(mockService.getWordsFromDate(testDate)).called(1);
       });
     });
@@ -204,8 +211,9 @@ void main() {
           ),
         ];
 
-        when(mockService.getSpacedRepetitionWords())
-            .thenAnswer((_) async => words);
+        when(
+          mockService.getSpacedRepetitionWords(),
+        ).thenAnswer((_) async => words);
 
         // Act
         await provider.onLogin();
@@ -218,24 +226,25 @@ void main() {
 
       test('should clear data on logout', () async {
         // Arrange - Set some data first
-        when(mockService.getSpacedRepetitionWords())
-            .thenAnswer((_) async => <WordExplanation>[
-              WordExplanation(
-                id: 1,
-                wordCollectionId: 100,
-                wordText: 'test',
-                learningLanguage: 'en',
-                explanationLanguage: 'zh',
-                markdownExplanation: 'Test explanation',
-                createdAt: 1234567890,
-                updatedAt: 1234567890,
-                providerModelName: 'test-model',
-              ),
-            ]);
+        when(mockService.getSpacedRepetitionWords()).thenAnswer(
+          (_) async => <WordExplanation>[
+            WordExplanation(
+              id: 1,
+              wordCollectionId: 100,
+              wordText: 'test',
+              learningLanguage: 'en',
+              explanationLanguage: 'zh',
+              markdownExplanation: 'Test explanation',
+              createdAt: 1234567890,
+              updatedAt: 1234567890,
+              providerModelName: 'test-model',
+            ),
+          ],
+        );
         await provider.loadSpacedRepetitionWords();
 
         // Act
-        await provider.onLogout();
+        await provider.onLogoutForTesting();
 
         // Assert
         expect(provider.memoryWords, isEmpty);
