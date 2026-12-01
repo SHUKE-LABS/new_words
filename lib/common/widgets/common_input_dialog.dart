@@ -9,6 +9,7 @@ class CommonInputDialog extends StatefulWidget {
   final Future<dynamic> Function(String) onConfirm;
   final AppLocalizations localizations;
   final String? confirmButtonText;
+  final String? Function()? nullResultMessage;
 
   const CommonInputDialog({
     super.key,
@@ -17,6 +18,7 @@ class CommonInputDialog extends StatefulWidget {
     required this.onConfirm,
     required this.localizations,
     this.confirmButtonText,
+    this.nullResultMessage,
   });
 
   static Future<dynamic> show(
@@ -26,16 +28,20 @@ class CommonInputDialog extends StatefulWidget {
     required Future<dynamic> Function(String) onConfirm,
     AppLocalizations? localizations,
     String? confirmButtonText,
+    String? Function()? nullResultMessage,
   }) async {
     final l10n = localizations ?? AppLocalizations.of(context)!;
     return showDialog<dynamic>(
       context: context,
-      builder: (context) => CommonInputDialog(
-        title: title,
-        validators: validators,
-        onConfirm: onConfirm,
-        localizations: l10n,
-      ),
+      barrierDismissible: false,
+      builder:
+          (context) => CommonInputDialog(
+            title: title,
+            validators: validators,
+            onConfirm: onConfirm,
+            localizations: l10n,
+            nullResultMessage: nullResultMessage,
+          ),
     );
   }
 
@@ -47,24 +53,36 @@ class _CommonInputDialogState extends State<CommonInputDialog> {
   final _formKey = GlobalKey<FormState>();
   final _textController = TextEditingController();
   bool _isSubmitting = false;
+  String? _errorMessage;
 
   void _submit() async {
+    if (_isSubmitting) return;
+
     if (_formKey.currentState!.validate()) {
-      setState(() => _isSubmitting = true);
+      setState(() {
+        _isSubmitting = true;
+        _errorMessage = null;
+      });
       try {
         final result = await widget.onConfirm(_textController.text);
         if (mounted) {
-          Navigator.of(context).pop(result);
+          if (result != null) {
+            Navigator.of(context).pop(result);
+          } else {
+            setState(() {
+              _isSubmitting = false;
+              _errorMessage =
+                  widget.nullResultMessage?.call() ??
+                  widget.localizations.couldNotAddWord;
+            });
+          }
         }
       } catch (error) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(error.toString()),
-              backgroundColor: Colors.red,
-            ),
-          );
-          setState(() => _isSubmitting = false);
+          setState(() {
+            _isSubmitting = false;
+            _errorMessage = error.toString();
+          });
         }
       }
     }
@@ -76,17 +94,30 @@ class _CommonInputDialogState extends State<CommonInputDialog> {
       title: Text(widget.title),
       content: Form(
         key: _formKey,
-        child: TextFormField(
-          controller: _textController,
-          autofocus: !AppConfig.isIOSWeb,
-          validator: (value) {
-            for (final validator in widget.validators) {
-              final error = validator(value);
-              if (error != null) return error;
-            }
-            return null;
-          },
-          onFieldSubmitted: (value) => _submit(),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextFormField(
+              controller: _textController,
+              autofocus: !AppConfig.isIOSWeb,
+              validator: (value) {
+                for (final validator in widget.validators) {
+                  final error = validator(value);
+                  if (error != null) return error;
+                }
+                return null;
+              },
+              onFieldSubmitted: (value) => _submit(),
+            ),
+            if (_errorMessage != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                _errorMessage!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ],
+          ],
         ),
       ),
       actions: [
@@ -96,13 +127,17 @@ class _CommonInputDialogState extends State<CommonInputDialog> {
         ),
         TextButton(
           onPressed: _isSubmitting ? null : _submit,
-          child: _isSubmitting
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Text(widget.confirmButtonText ?? widget.localizations.confirmButton),
+          child:
+              _isSubmitting
+                  ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                  : Text(
+                    widget.confirmButtonText ??
+                        widget.localizations.confirmButton,
+                  ),
         ),
       ],
     );

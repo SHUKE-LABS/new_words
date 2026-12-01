@@ -8,7 +8,6 @@ import '../../../entities/word_explanation.dart';
 import '../../../generated/app_localizations.dart';
 import '../../../providers/vocabulary_provider.dart';
 import '../../../utils/input_validators.dart';
-import '../../../utils/util.dart';
 import '../../word_detail/presentation/word_detail_screen.dart';
 
 class AddWordDialog {
@@ -17,6 +16,7 @@ class AddWordDialog {
     bool replacePage = false,
   }) async {
     final localizations = AppLocalizations.of(context)!;
+    String? nullResultMessage;
     final result = await CommonInputDialog.show(
       context,
       title: localizations.gotNewWordTitle,
@@ -27,7 +27,10 @@ class AddWordDialog {
         InputValidators.maxLength(100, localizations.tooLongMaxCharacters),
         InputValidators.containsLetter(localizations.needsAtLeastOneLetter),
       ],
+      nullResultMessage:
+          () => nullResultMessage ?? localizations.couldNotAddWord,
       onConfirm: (word) async {
+        nullResultMessage = null;
         try {
           final provider = Provider.of<VocabularyProvider>(
             context,
@@ -39,24 +42,23 @@ class AddWordDialog {
           if (provider.addErrorCode ==
                   ApiConstants.freeWordCapReachedErrorCode &&
               context.mounted) {
-            await Navigator.of(context).pushNamed(
-              Routes.subscriptionPaywall,
-            );
-            return null;
+            await Navigator.of(context).pushNamed(Routes.subscriptionPaywall);
+            // The paywall handled this submission. Return a non-null result
+            // so the input dialog closes without opening word detail.
+            return true;
           }
-          if (added == null && provider.addError != null && context.mounted) {
-            Util.showError(
-              ScaffoldMessenger.of(context),
-              "${localizations.couldNotAddWord} ${provider.addError}",
-            );
+          if (added == null && context.mounted) {
+            final error = provider.addError;
+            nullResultMessage =
+                error == null
+                    ? localizations.couldNotAddWord
+                    : "${localizations.couldNotAddWord} $error";
           }
           return added;
         } catch (e) {
           if (context.mounted) {
-            Util.showError(
-              ScaffoldMessenger.of(context),
-              "${localizations.couldNotAddWord} ${e.toString()}",
-            );
+            nullResultMessage =
+                "${localizations.couldNotAddWord} ${e.toString()}";
           }
         }
       },
