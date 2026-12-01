@@ -2,6 +2,14 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
+## v1.10.4 (2026-12-01)
+
+### Fixes
+- fix: keep add-word dialog open on failed submit (#91)
+
+### Other Changes
+- release: v1.10.4
+
 ## v1.10.3 … v1.10.0 (2026-11-28)
 
 ### Features
