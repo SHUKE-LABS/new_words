@@ -4,7 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/mockito.dart';
 import 'package:new_words/common/constants/routes.dart';
 import 'package:new_words/common/foundation/foundation.dart';
+import 'package:new_words/common/widgets/common_input_dialog.dart';
 import 'package:new_words/features/add_word/presentation/add_word_dialog.dart';
+import 'package:new_words/features/word_detail/presentation/word_detail_screen.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/providers/vocabulary_provider.dart';
 import 'package:new_words/user_session.dart';
@@ -71,6 +73,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('subscription paywall'), findsOneWidget);
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(CommonInputDialog), findsNothing);
+    expect(find.byType(WordDetailScreen), findsNothing);
     verify(mockService.addWordRaw(any)).called(1);
     expect(provider.words, isEmpty);
   });
