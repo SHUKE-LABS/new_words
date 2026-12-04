@@ -89,6 +89,21 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Check localization completeness
+        run: |
+          report=".dart_tool/untranslated_messages.json"
+          rm -f "${report}"
+          flutter gen-l10n
+          if [[ ! -f "${report}" ]]; then
+            echo "Expected untranslated-message report was not generated: ${report}"
+            exit 1
+          fi
+          if [[ "$(jq 'length' "${report}")" -ne 0 ]]; then
+            echo "Untranslated messages found:"
+            jq . "${report}"
+            exit 1
+          fi
+
       # Non-blocking: lower-value signal, and blocking would require CI and dev
       # to share an identical toolchain lint set.
       - name: Analyze
