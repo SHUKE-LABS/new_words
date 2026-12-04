@@ -3,3 +3,4 @@ template-arb-file: app_en.arb
 output-localization-file: app_localizations.dart # Use default filename
 output-dir: lib/generated # Specify output directory explicitly
 output-class: AppLocalizations
+untranslated-messages-file: .dart_tool/untranslated_messages.json
