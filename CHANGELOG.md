@@ -2,6 +2,12 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
+## v1.10.5 (2026-12-04)
+
+### Other Changes
+- ci(l10n): enforce complete locale translations (#93)
+- release: v1.10.5
+
 ## v1.10.4 (2026-12-01)
 
 ### Fixes
