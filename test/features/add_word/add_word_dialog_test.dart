@@ -116,6 +116,13 @@ void main() {
       await tester.pump();
 
       expect(find.byType(CommonInputDialog), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(
+        tester
+            .widgetList<TextButton>(find.byType(TextButton))
+            .every((button) => button.onPressed == null),
+        isTrue,
+      );
 
       pending.complete(readyPayload());
       await tester.pumpAndSettle();
@@ -200,5 +207,32 @@ void main() {
     pending.complete(readyPayload());
     await firstAdd;
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('validates empty, overlong, and letterless input', (
+    tester,
+  ) async {
+    final provider = VocabularyProvider(mockService);
+
+    await tester.pumpWidget(wrap(provider));
+    await tester.tap(find.text('open add dialog'));
+    await tester.pumpAndSettle();
+
+    final textField = find.byType(TextFormField);
+    await tester.tap(find.text('Add'));
+    await tester.pump();
+    expect(find.text('Enter a word or phrase.'), findsOneWidget);
+
+    await tester.enterText(textField, List.filled(101, 'x').join());
+    await tester.tap(find.text('Add'));
+    await tester.pump();
+    expect(find.text('Too long -- 100 characters max.'), findsOneWidget);
+
+    await tester.enterText(textField, '123456');
+    await tester.tap(find.text('Add'));
+    await tester.pump();
+    expect(find.text('Needs at least one letter.'), findsOneWidget);
+
+    verifyNever(mockService.addWordRaw(any));
   });
 }
