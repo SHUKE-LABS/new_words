@@ -1,10 +1,17 @@
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mockito/mockito.dart';
+import 'package:new_words/entities/page_data.dart';
 import 'package:new_words/entities/word_explanation.dart';
+import 'package:new_words/features/new_words_list/presentation/new_words_list_screen.dart';
 import 'package:new_words/features/new_words_list/presentation/widgets/word_list_item.dart';
 import 'package:new_words/generated/app_localizations.dart';
+import 'package:new_words/providers/vocabulary_provider.dart';
 import 'package:new_words/theme/new_words_theme.dart';
-import 'package:new_words/utils/util.dart';
+import 'package:provider/provider.dart';
+
+import '../../providers/vocabulary_provider_test.mocks.dart';
 
 void main() {
   final word = WordExplanation(
@@ -18,28 +25,30 @@ void main() {
     updatedAt: 1717407660,
   );
 
-  Widget wrap({required Future<bool> Function(BuildContext) onDelete}) {
-    var visible = true;
-    return MaterialApp(
-      theme: newWordsTheme(),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(
-        body: StatefulBuilder(
-          builder: (context, setState) {
-            if (!visible) return const SizedBox.shrink();
-            return WordListItem(
-              key: const ValueKey('word-card'),
-              word: word,
-              onTap: () {},
-              onDelete: (_) async {
-                final result = await onDelete(context);
-                if (result) setState(() => visible = false);
-                return result;
-              },
-            );
-          },
-        ),
+  setUpAll(() {
+    dotenv.testLoad(mergeWith: {'PAGE_SIZE': '20'});
+  });
+
+  VocabularyProvider providerFor(MockVocabularyServiceV2 service) {
+    when(service.listWords(any, any)).thenAnswer(
+      (_) async => PageData<WordExplanation>(
+        dataList: [word],
+        totalCount: 1,
+        pageIndex: 1,
+        pageSize: 20,
+      ),
+    );
+    return VocabularyProvider(service);
+  }
+
+  Widget wrap(VocabularyProvider provider) {
+    return ChangeNotifierProvider<VocabularyProvider>.value(
+      value: provider,
+      child: MaterialApp(
+        theme: newWordsTheme(),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const NewWordsListScreen(),
       ),
     );
   }
@@ -55,69 +64,56 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('confirmed delete shows one success snackbar and removes row', (
-    tester,
-  ) async {
-    var deleteCalls = 0;
-    await tester.pumpWidget(
-      wrap(
-        onDelete: (context) async {
-          deleteCalls++;
-          Util.showInfo(
-            ScaffoldMessenger.of(context),
-            'Word deleted successfully',
-          );
-          return true;
-        },
-      ),
-    );
+  testWidgets(
+    'confirmed delete calls VocabularyProvider, shows one success snackbar and removes row',
+    (tester) async {
+      final service = MockVocabularyServiceV2();
+      final provider = providerFor(service);
+      addTearDown(provider.dispose);
+      when(service.deleteWord(1)).thenAnswer((_) async {});
 
-    await swipeAndConfirm(tester, button: 'Delete');
+      await tester.pumpWidget(wrap(provider));
+      await tester.pumpAndSettle();
+      await swipeAndConfirm(tester, button: 'Delete');
 
-    expect(deleteCalls, 1);
-    expect(find.byType(WordListItem), findsNothing);
-    expect(find.text('Word deleted successfully'), findsOneWidget);
-  });
+      verify(service.deleteWord(1)).called(1);
+      expect(find.byType(WordListItem), findsNothing);
+      expect(find.text('Word deleted successfully'), findsOneWidget);
+    },
+  );
 
-  testWidgets('failed delete keeps row and shows only failure snackbar', (
-    tester,
-  ) async {
-    var deleteCalls = 0;
-    await tester.pumpWidget(
-      wrap(
-        onDelete: (context) async {
-          deleteCalls++;
-          Util.showError(
-            ScaffoldMessenger.of(context),
-            AppLocalizations.of(context)!.failedToDeleteWord,
-          );
-          return false;
-        },
-      ),
-    );
+  testWidgets(
+    'failed delete calls VocabularyProvider, keeps row and shows only failure snackbar',
+    (tester) async {
+      final service = MockVocabularyServiceV2();
+      final provider = providerFor(service);
+      addTearDown(provider.dispose);
+      when(service.deleteWord(1)).thenThrow(Exception('offline'));
 
-    await swipeAndConfirm(tester, button: 'Delete');
+      await tester.pumpWidget(wrap(provider));
+      await tester.pumpAndSettle();
+      await swipeAndConfirm(tester, button: 'Delete');
 
-    expect(deleteCalls, 1);
-    expect(find.byType(WordListItem), findsOneWidget);
-    expect(find.text('Failed to delete word'), findsOneWidget);
-    expect(find.text('Word deleted successfully'), findsNothing);
-  });
+      verify(service.deleteWord(1)).called(1);
+      expect(find.byType(WordListItem), findsOneWidget);
+      expect(find.text('Failed to delete word'), findsOneWidget);
+      expect(find.text('Word deleted successfully'), findsNothing);
+    },
+  );
 
-  testWidgets('cancel does not call delete and keeps row', (tester) async {
-    var deleteCalls = 0;
-    await tester.pumpWidget(
-      wrap(
-        onDelete: (_) async {
-          deleteCalls++;
-          return true;
-        },
-      ),
-    );
+  testWidgets(
+    'cancel keeps row and never calls VocabularyProvider.deleteWord',
+    (tester) async {
+      final service = MockVocabularyServiceV2();
+      final provider = providerFor(service);
+      addTearDown(provider.dispose);
 
-    await swipeAndConfirm(tester, button: 'Cancel');
+      await tester.pumpWidget(wrap(provider));
+      await tester.pumpAndSettle();
+      await swipeAndConfirm(tester, button: 'Cancel');
 
-    expect(deleteCalls, 0);
-    expect(find.byType(WordListItem), findsOneWidget);
-  });
+      verifyNever(service.deleteWord(any));
+      expect(find.byType(WordListItem), findsOneWidget);
+    },
+  );
 }
