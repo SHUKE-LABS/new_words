@@ -157,7 +157,7 @@ class _NewWordsListScreenState extends State<NewWordsListScreen> {
               title: AppLocalizations.of(context)!.noWordsYet,
               action: ElevatedButton(
                 onPressed: () => _refreshWords(context),
-                child: Text(AppLocalizations.of(context)!.refreshButton),
+                child: Text(AppLocalizations.of(context)!.refreshListButton),
               ),
             );
           }

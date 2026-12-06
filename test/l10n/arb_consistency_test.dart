@@ -12,6 +12,24 @@ Map<String, dynamic> _loadArb(String locale) {
   );
 }
 
+String _loadArbSource(String locale) {
+  return File('lib/l10n/app_$locale.arb').readAsStringSync();
+}
+
+final _topLevelKey = RegExp(r'^  "([^"]+)"[ \t]*:', multiLine: true);
+
+Set<String> _duplicateTopLevelKeys(String source) {
+  final seen = <String>{};
+  final duplicates = <String>{};
+  for (final match in _topLevelKey.allMatches(source)) {
+    final key = match.group(1)!;
+    if (!seen.add(key)) {
+      duplicates.add(key);
+    }
+  }
+  return duplicates;
+}
+
 Set<String> _messageKeys(Map<String, dynamic> arb) {
   return arb.keys.where((key) => !key.startsWith('@')).toSet();
 }
@@ -56,6 +74,33 @@ Set<String> _placeholders(String message) {
 }
 
 void main() {
+  test('duplicate top-level ARB keys are detected without nested matches', () {
+    const source = '''
+{
+  "refreshButton": "Refresh",
+  "@refreshButton": {
+    "description": "Refresh"
+  },
+  "refreshButton": "Refresh again",
+  "nested": {
+    "refreshButton": "Nested refresh"
+  }
+}
+''';
+
+    expect(_duplicateTopLevelKeys(source), {'refreshButton'});
+  });
+
+  test('ARB files do not contain duplicate top-level keys', () {
+    for (final locale in ['en', ..._locales]) {
+      expect(
+        _duplicateTopLevelKeys(_loadArbSource(locale)),
+        isEmpty,
+        reason: '$locale must not contain duplicate top-level keys',
+      );
+    }
+  });
+
   test('placeholder extraction ignores ICU branch wrappers', () {
     expect(
       _placeholders('{count, plural, =1{one word} other{{count} words}}'),

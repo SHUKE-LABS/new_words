@@ -43,7 +43,7 @@
   "saveButton": "Save",
   "retryButton": "Retry",
   "refreshButton": "New explanation",
-  "dailyWordsRefreshButton": "Refresh",
+  "refreshListButton": "Refresh",
   "okButton": "OK",
   "confirmButton": "Confirm",
   "generateButton": "Generate",

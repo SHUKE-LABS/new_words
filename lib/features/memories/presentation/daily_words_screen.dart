@@ -72,7 +72,7 @@ class _DailyWordsScreenState extends State<DailyWordsScreen> {
               subtitle: localizations.noWordsOnDate,
               action: ElevatedButton(
                 onPressed: _refreshWords,
-                child: Text(localizations.dailyWordsRefreshButton),
+                child: Text(localizations.refreshListButton),
               ),
             );
           }

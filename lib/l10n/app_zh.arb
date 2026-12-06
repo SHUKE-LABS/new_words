@@ -43,7 +43,7 @@
   "saveButton": "保存",
   "retryButton": "重试",
   "refreshButton": "新解释",
-  "dailyWordsRefreshButton": "刷新",
+  "refreshListButton": "刷新",
   "okButton": "确定",
   "confirmButton": "确认",
   "generateButton": "生成",
