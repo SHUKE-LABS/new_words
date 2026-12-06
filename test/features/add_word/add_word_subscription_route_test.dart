@@ -69,7 +69,7 @@ void main() {
     await tester.tap(find.text('open add dialog'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), 'hello');
-    await tester.tap(find.text('Confirm'));
+    await tester.tap(find.text('Add'));
     await tester.pumpAndSettle();
 
     expect(find.text('subscription paywall'), findsOneWidget);

@@ -160,7 +160,9 @@ void main() {
     await tester.tap(find.text('open add dialog'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), '抵消');
-    await tester.tap(find.text('Confirm'));
+    expect(find.text('Add'), findsOneWidget);
+    expect(find.text('Confirm'), findsNothing);
+    await tester.tap(find.text('Add'));
     await tester.pumpAndSettle();
 
     expect(find.byType(CommonInputDialog), findsOneWidget);
@@ -171,7 +173,7 @@ void main() {
     );
     expect(
       tester
-          .widget<TextButton>(find.widgetWithText(TextButton, 'Confirm'))
+          .widget<TextButton>(find.widgetWithText(TextButton, 'Add'))
           .onPressed,
       isNotNull,
     );
@@ -189,7 +191,7 @@ void main() {
     await tester.tap(find.text('open add dialog'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), '抵消');
-    await tester.tap(find.text('Confirm'));
+    await tester.tap(find.text('Add'));
     await tester.pumpAndSettle();
 
     expect(find.byType(CommonInputDialog), findsOneWidget);
