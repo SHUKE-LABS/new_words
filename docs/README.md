@@ -195,14 +195,6 @@ The V2 layers above are domain-bounded; the services below span multiple feature
 - **Support check** (`tts_service.dart:103-110`): the `isSupported` getter short-circuits to `false` on Linux by catching `UnsupportedError` from `Platform.isLinux`, so the UI can hide TTS affordances on platforms where `flutter_tts` is unavailable.
 - **Scope**: ships in `1c2352a` / `dcb77e2`; intentionally not wired into vocabulary-list playback yet.
 
-### In-app update
-
-- **Implementation**: `lib/services/update_service.dart` + `lib/providers/update_provider.dart`
-- **UX**: `lib/features/app_update/presentation/app_update_dialog.dart` (release notes, version comparison, download progress, install handoff via `open_filex`)
-- **Source**: `GitHubApi` polls `repos/shukebeta/new_words/releases/latest` (`lib/apis/github_api.dart`); APK assets are surfaced through `entities/github_release.dart`. The `github_releases` API surface is read-only — there is no upload flow from the app.
-- **Gating**: user-triggered from a Settings entry point — there is no auto-prompt on launch.
-- **First-release behavior**: when the running app version equals the latest GitHub release, `UpdateService.checkForUpdate` returns `null` and the dialog is not offered. Documented in `docs/release.md`.
-
 ### API timeout configuration
 
 - **File**: `lib/dio_client.dart:15-16`
