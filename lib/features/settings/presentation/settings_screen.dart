@@ -179,68 +179,202 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  Widget _dialogTitle(
+    BuildContext context, {
+    required String title,
+    required IconData icon,
+    Color? iconColor,
+  }) {
+    final colors = context.newWordsPalette;
+    final theme = Theme.of(context);
+
+    return Row(
+      children: [
+        Icon(icon, color: iconColor ?? colors.accent, size: 24),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            title,
+            style: theme.textTheme.titleMedium?.copyWith(
+              color: colors.ink,
+              fontFamily: 'Baloo 2',
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  ButtonStyle _dialogGhostButtonStyle(BuildContext context, {Color? color}) {
+    final colors = context.newWordsPalette;
+    final radii = context.newWordsRadii;
+    final buttonColor = color ?? colors.accent;
+    final textTheme = Theme.of(context).textTheme;
+
+    return TextButton.styleFrom(
+      foregroundColor: buttonColor,
+      textStyle: textTheme.labelLarge?.copyWith(
+        fontFamily: 'Nunito',
+        fontWeight: FontWeight.w800,
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+      shape: RoundedRectangleBorder(
+        borderRadius: radii.pill,
+        side: BorderSide(color: buttonColor, width: 2),
+      ),
+    );
+  }
+
+  ButtonStyle _dialogFilledButtonStyle(
+    BuildContext context, {
+    Color? backgroundColor,
+  }) {
+    final colors = context.newWordsPalette;
+    final radii = context.newWordsRadii;
+    final background = backgroundColor ?? colors.accent;
+    final textTheme = Theme.of(context).textTheme;
+
+    return ElevatedButton.styleFrom(
+      backgroundColor: background,
+      foregroundColor: colors.surface,
+      disabledBackgroundColor: background.withValues(alpha: 0.45),
+      disabledForegroundColor: colors.surface,
+      textStyle: textTheme.labelLarge?.copyWith(
+        fontFamily: 'Nunito',
+        fontWeight: FontWeight.w800,
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+      shape: RoundedRectangleBorder(borderRadius: radii.pill),
+    );
+  }
+
   Future<void> _showUILanguageSelectionDialog(BuildContext context) async {
     final localeProvider = Provider.of<LocaleProvider>(context, listen: false);
     final localizations = AppLocalizations.of(context)!;
     final colors = context.newWordsPalette;
+    final radii = context.newWordsRadii;
+    final theme = Theme.of(context);
 
     await showDialog<void>(
       context: context,
+      barrierColor: colors.ink.withValues(alpha: 0.28),
       builder:
           (context) => AlertDialog(
-            title: Text(localizations.uiLanguage),
-            content: RadioGroup<String>(
-              groupValue:
-                  localeProvider.isAutoDetectMode
-                      ? 'auto'
-                      : localeProvider.currentLanguageCode,
-              onChanged: (value) async {
-                if (value == 'auto') {
-                  await localeProvider.resetToAutoDetect();
-                  if (context.mounted) {
-                    Navigator.of(context).pop();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(localizations.languageResetToAutoDetect),
-                        backgroundColor: colors.ink,
+            backgroundColor: colors.surface,
+            surfaceTintColor: Colors.transparent,
+            elevation: 18,
+            shape: RoundedRectangleBorder(borderRadius: radii.dialog),
+            titlePadding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            title: _dialogTitle(
+              context,
+              title: localizations.uiLanguage,
+              icon: Icons.translate,
+            ),
+            contentPadding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+            content: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: 420,
+                maxHeight: MediaQuery.sizeOf(context).height * 0.6,
+              ),
+              child: SingleChildScrollView(
+                child: RadioGroup<String>(
+                  groupValue:
+                      localeProvider.isAutoDetectMode
+                          ? 'auto'
+                          : localeProvider.currentLanguageCode,
+                  onChanged: (value) async {
+                    if (value == 'auto') {
+                      await localeProvider.resetToAutoDetect();
+                      if (context.mounted) {
+                        Navigator.of(context).pop();
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              localizations.languageResetToAutoDetect,
+                            ),
+                            backgroundColor: colors.ink,
+                          ),
+                        );
+                      }
+                    } else if (value != null) {
+                      localeProvider.changeLocale(Locale(value, ''));
+                      Navigator.of(context).pop();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            localizations.uiLanguageUpdatedSuccessfully,
+                          ),
+                          backgroundColor: colors.accent,
+                        ),
+                      );
+                    }
+                  },
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Auto Detection option
+                      ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        selected:
+                            (localeProvider.isAutoDetectMode
+                                ? 'auto'
+                                : localeProvider.currentLanguageCode) ==
+                            'auto',
+                        selectedTileColor: colors.accentSoft,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: radii.input,
+                        ),
+                        title: Text(
+                          localizations.autoDetection,
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                        leading: Radio<String>(
+                          value: 'auto',
+                          activeColor: colors.accent,
+                        ),
                       ),
-                    );
-                  }
-                } else if (value != null) {
-                  localeProvider.changeLocale(Locale(value, ''));
-                  Navigator.of(context).pop();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        localizations.uiLanguageUpdatedSuccessfully,
-                      ),
-                      backgroundColor: colors.accent,
-                    ),
-                  );
-                }
-              },
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Auto Detection option
-                  ListTile(
-                    title: Text(localizations.autoDetection),
-                    leading: const Radio<String>(value: 'auto'),
+                      Divider(color: colors.line),
+                      // Manual language selection options
+                      ...LocaleProvider.supportedLocales.map((locale) {
+                        final isSelected =
+                            (localeProvider.isAutoDetectMode
+                                ? 'auto'
+                                : localeProvider.currentLanguageCode) ==
+                            locale.languageCode;
+                        return ListTile(
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          selected: isSelected,
+                          selectedTileColor: colors.accentSoft,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: radii.input,
+                          ),
+                          title: Text(
+                            _getUILanguageName(locale.languageCode),
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                          leading: Radio<String>(
+                            value: locale.languageCode,
+                            activeColor: colors.accent,
+                          ),
+                        );
+                      }),
+                    ],
                   ),
-                  const Divider(),
-                  // Manual language selection options
-                  ...LocaleProvider.supportedLocales.map((locale) {
-                    return ListTile(
-                      title: Text(_getUILanguageName(locale.languageCode)),
-                      leading: Radio<String>(value: locale.languageCode),
-                    );
-                  }),
-                ],
+                ),
               ),
             ),
+            actionsPadding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(context).pop(),
+                style: _dialogGhostButtonStyle(context),
                 child: Text(localizations.cancelButton),
               ),
             ],
@@ -261,53 +395,85 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _showDeleteAccountConfirmation(BuildContext context) async {
     final localizations = AppLocalizations.of(context)!;
     final colors = context.newWordsPalette;
+    final radii = context.newWordsRadii;
+    final theme = Theme.of(context);
 
     final confirmed = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
+      barrierColor: colors.ink.withValues(alpha: 0.28),
       builder:
           (context) => AlertDialog(
-            title: Text(localizations.deleteAccount),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(localizations.deleteAccountWarning),
-                const SizedBox(height: 16),
-                Text(
-                  localizations.deleteAccountDataList,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
-                ),
-                const SizedBox(height: 8),
-                Text('• ${localizations.deleteAccountData}'),
-                Text('• ${localizations.deleteSettingsData}'),
-                Text('• ${localizations.deleteVocabularyData}'),
-                Text('• ${localizations.deleteStoriesData}'),
-                Text('• ${localizations.deleteLearningProgressData}'),
-                const SizedBox(height: 16),
-                Text(
-                  localizations.deleteAccountFinalWarning,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: colors.danger,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
+            backgroundColor: colors.surface,
+            surfaceTintColor: Colors.transparent,
+            elevation: 18,
+            shape: RoundedRectangleBorder(borderRadius: radii.dialog),
+            titlePadding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            title: _dialogTitle(
+              context,
+              title: localizations.deleteAccount,
+              icon: Icons.delete_forever,
+              iconColor: colors.danger,
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(false),
-                child: Text(localizations.cancelButton),
+            contentPadding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+            content: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    localizations.deleteAccountWarning,
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    localizations.deleteAccountDataList,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colors.ink,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text('• ${localizations.deleteAccountData}'),
+                  Text('• ${localizations.deleteSettingsData}'),
+                  Text('• ${localizations.deleteVocabularyData}'),
+                  Text('• ${localizations.deleteStoriesData}'),
+                  Text('• ${localizations.deleteLearningProgressData}'),
+                  const SizedBox(height: 16),
+                  Text(
+                    localizations.deleteAccountFinalWarning,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colors.danger,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
               ),
-              ElevatedButton(
-                onPressed: () => Navigator.of(context).pop(true),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Theme.of(context).colorScheme.error,
-                  foregroundColor: Theme.of(context).colorScheme.onError,
-                ),
-                child: Text(localizations.deleteAccountConfirm),
+            ),
+            actionsPadding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+            actions: [
+              Row(
+                children: [
+                  Expanded(
+                    child: TextButton(
+                      onPressed: () => Navigator.of(context).pop(false),
+                      style: _dialogGhostButtonStyle(context),
+                      child: Text(localizations.cancelButton),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () => Navigator.of(context).pop(true),
+                      style: _dialogFilledButtonStyle(
+                        context,
+                        backgroundColor: colors.danger,
+                      ),
+                      child: Text(localizations.deleteAccountConfirm),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -328,12 +494,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
     showDialog(
       context: context,
       barrierDismissible: false,
+      barrierColor: colors.ink.withValues(alpha: 0.28),
       builder:
           (context) => AlertDialog(
+            backgroundColor: colors.surface,
+            surfaceTintColor: Colors.transparent,
+            elevation: 18,
+            shape: RoundedRectangleBorder(
+              borderRadius: context.newWordsRadii.dialog,
+            ),
+            titlePadding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            title: _dialogTitle(
+              context,
+              title: localizations.deleteAccount,
+              icon: Icons.delete_forever,
+              iconColor: colors.danger,
+            ),
+            contentPadding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
             content: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const CircularProgressIndicator(),
+                CircularProgressIndicator(
+                  color: colors.accent,
+                  strokeWidth: 2.5,
+                ),
                 const SizedBox(width: 16),
                 Text(localizations.deletingAccount),
               ],
@@ -367,7 +551,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('${localizations.accountDeletionFailed}: $e'),
-            backgroundColor: Theme.of(context).colorScheme.error,
+            backgroundColor: colors.danger,
           ),
         );
       }
@@ -379,6 +563,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final colors = context.newWordsPalette;
     await showDialog<void>(
       context: context,
+      barrierColor: colors.ink.withValues(alpha: 0.28),
       builder:
           (context) => LanguageSelectionDialog(
             currentNativeLanguage: userSession.nativeLanguage,
@@ -451,114 +636,229 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   : _getUILanguageName(localeProvider.currentLanguageCode);
 
           return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
             children: <Widget>[
-              ListTile(
-                leading: const Icon(Icons.translate),
-                title: Text(localizations.uiLanguage),
-                subtitle: Text(uiLang),
-                trailing: const Icon(Icons.edit),
-                onTap: () => _showUILanguageSelectionDialog(context),
+              _SettingsCard(
+                children: [
+                  _SettingsTile(
+                    icon: Icons.translate,
+                    title: localizations.uiLanguage,
+                    subtitle: uiLang,
+                    trailingIcon: Icons.edit,
+                    onTap: () => _showUILanguageSelectionDialog(context),
+                  ),
+                  _SettingsTile(
+                    icon: Icons.language,
+                    title: localizations.nativeLanguage,
+                    subtitle: nativeLang,
+                    trailingIcon: Icons.edit,
+                    onTap:
+                        _isLoadingLanguages
+                            ? null
+                            : () => _showLanguageSelectionDialog(context),
+                  ),
+                  _SettingsTile(
+                    icon: Icons.school,
+                    title: localizations.learningLanguage,
+                    subtitle: learningLang,
+                    trailingIcon: Icons.edit,
+                    onTap:
+                        _isLoadingLanguages
+                            ? null
+                            : () => _showLanguageSelectionDialog(context),
+                  ),
+                  _SettingsTile(
+                    icon: Icons.record_voice_over,
+                    title: localizations.readAloudVoice,
+                    subtitle: voiceSubtitle,
+                    trailingIcon: Icons.edit,
+                    // Disabled while loading, and on a device with no voice
+                    // for this language: the subtitle explains why rather
+                    // than opening an empty picker.
+                    onTap:
+                        _isLoadingVoices || _voices.isEmpty
+                            ? null
+                            : () => _showVoiceSelectionDialog(context),
+                  ),
+                ],
               ),
-              const Divider(),
-              ListTile(
-                leading: const Icon(Icons.language),
-                title: Text(localizations.nativeLanguage),
-                subtitle: Text(nativeLang),
-                trailing: const Icon(Icons.edit),
-                onTap:
-                    _isLoadingLanguages
-                        ? null
-                        : () => _showLanguageSelectionDialog(context),
+              _SettingsCard(
+                children: [
+                  _SettingsTile(
+                    icon: Icons.workspace_premium,
+                    title: localizations.subscriptionSettingsEntry,
+                    subtitle:
+                        (subscription?.hasPremiumFeatures ?? false)
+                            ? localizations.subscriptionPremiumPlan
+                            : localizations.subscriptionFreePlan,
+                    onTap:
+                        () => Navigator.of(
+                          context,
+                        ).pushNamed(Routes.subscriptionPaywall),
+                  ),
+                ],
               ),
-              ListTile(
-                leading: const Icon(Icons.school),
-                title: Text(localizations.learningLanguage),
-                subtitle: Text(learningLang),
-                trailing: const Icon(Icons.edit),
-                onTap:
-                    _isLoadingLanguages
-                        ? null
-                        : () => _showLanguageSelectionDialog(context),
+              _SettingsCard(
+                children: [
+                  _SettingsTile(
+                    icon: Icons.exit_to_app,
+                    title: localizations.logoutButton,
+                    dangerous: true,
+                    onTap: () => _logout(context),
+                  ),
+                  _SettingsTile(
+                    icon: Icons.delete_forever,
+                    title: localizations.deleteAccount,
+                    subtitle: localizations.deleteAccountSubtitle,
+                    dangerous: true,
+                    onTap: () => _showDeleteAccountConfirmation(context),
+                  ),
+                ],
               ),
-              ListTile(
-                leading: const Icon(Icons.record_voice_over),
-                title: Text(localizations.readAloudVoice),
-                subtitle: Text(voiceSubtitle),
-                trailing: const Icon(Icons.edit),
-                // Disabled while loading, and on a device with no voice for
-                // this language: the subtitle explains why rather than opening
-                // an empty picker.
-                onTap:
-                    _isLoadingVoices || _voices.isEmpty
-                        ? null
-                        : () => _showVoiceSelectionDialog(context),
+              _SettingsCard(
+                children: [
+                  _SettingsTile(
+                    icon: Icons.privacy_tip_outlined,
+                    title: localizations.privacyPolicy,
+                    subtitle: localizations.privacyPolicySubtitle,
+                    trailingIcon: Icons.open_in_new,
+                    onTap:
+                        () =>
+                            Navigator.of(context).pushNamed('/privacy-policy'),
+                  ),
+                ],
               ),
-              const Divider(),
-              ListTile(
-                leading: const Icon(Icons.workspace_premium),
-                title: Text(localizations.subscriptionSettingsEntry),
-                subtitle: Text(
-                  (subscription?.hasPremiumFeatures ?? false)
-                      ? localizations.subscriptionPremiumPlan
-                      : localizations.subscriptionFreePlan,
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap:
-                    () => Navigator.of(
-                      context,
-                    ).pushNamed(Routes.subscriptionPaywall),
-              ),
-              const Divider(),
-              ListTile(
-                leading: Icon(
-                  Icons.exit_to_app,
-                  color: Theme.of(context).colorScheme.error,
-                ),
-                title: Text(
-                  localizations.logoutButton,
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    color: colors.danger,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                child: Center(
+                  child: Text(
+                    'Version: ${AppConfig.version}',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.muted,
+                    ),
                   ),
                 ),
-                onTap: () => _logout(context),
               ),
-              ListTile(
-                leading: Icon(
-                  Icons.delete_forever,
-                  color: Theme.of(context).colorScheme.error,
-                ),
-                title: Text(
-                  localizations.deleteAccount,
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    color: colors.danger,
-                  ),
-                ),
-                subtitle: Text(localizations.deleteAccountSubtitle),
-                onTap: () => _showDeleteAccountConfirmation(context),
-              ),
-              const Divider(),
-              ListTile(
-                leading: const Icon(Icons.privacy_tip_outlined),
-                title: Text(localizations.privacyPolicy),
-                subtitle: Text(localizations.privacyPolicySubtitle),
-                trailing: const Icon(Icons.open_in_new),
-                onTap: () => Navigator.of(context).pushNamed('/privacy-policy'),
-              ),
-              const SizedBox(height: 32),
-              Center(
-                child: Text(
-                  'Version: ${AppConfig.version}',
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    color: colors.muted,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 32),
-              // Add other settings items here as needed
             ],
           );
         },
       ),
+    );
+  }
+}
+
+class _SettingsCard extends StatelessWidget {
+  const _SettingsCard({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.newWordsPalette;
+    final radii = context.newWordsRadii;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        borderRadius: radii.card,
+        border: Border.all(color: colors.line),
+        boxShadow: [
+          BoxShadow(color: colors.line, offset: const Offset(0, 2)),
+          BoxShadow(
+            color: colors.cardShadow,
+            offset: const Offset(0, 6),
+            blurRadius: 14,
+          ),
+        ],
+      ),
+      child: Material(
+        color: colors.card,
+        borderRadius: radii.card,
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          children: [
+            for (var index = 0; index < children.length; index++) ...[
+              children[index],
+              if (index < children.length - 1)
+                Divider(
+                  color: colors.line,
+                  height: 1,
+                  indent: 68,
+                  endIndent: 16,
+                ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SettingsTile extends StatelessWidget {
+  const _SettingsTile({
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    this.trailingIcon,
+    this.onTap,
+    this.dangerous = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final IconData? trailingIcon;
+  final VoidCallback? onTap;
+  final bool dangerous;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.newWordsPalette;
+    final theme = Theme.of(context);
+    final isEnabled = onTap != null;
+    final titleColor =
+        dangerous
+            ? colors.danger
+            : isEnabled
+            ? colors.ink
+            : colors.muted;
+    final iconColor =
+        dangerous
+            ? colors.danger
+            : isEnabled
+            ? colors.accent
+            : colors.muted;
+
+    return ListTile(
+      enabled: isEnabled,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      leading: Icon(icon, color: iconColor),
+      title: Text(
+        title,
+        style: theme.textTheme.bodyLarge?.copyWith(
+          color: titleColor,
+          fontFamily: 'Nunito',
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      subtitle:
+          subtitle == null
+              ? null
+              : Text(
+                subtitle!,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.muted,
+                  fontFamily: 'Nunito',
+                ),
+              ),
+      trailing:
+          trailingIcon == null
+              ? null
+              : Icon(
+                trailingIcon,
+                color: dangerous ? colors.danger : colors.muted,
+              ),
+      onTap: onTap,
     );
   }
 }
