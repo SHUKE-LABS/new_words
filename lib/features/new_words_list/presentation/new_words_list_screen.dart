@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:new_words/entities/word_explanation.dart';
 import 'package:new_words/features/word_detail/presentation/word_detail_screen.dart';
 import 'package:new_words/features/new_words_list/presentation/widgets/word_list.dart';
+import 'package:new_words/common/widgets/state_message.dart';
 import 'package:new_words/utils/util.dart'; // Import for date formatting
 import 'package:new_words/generated/app_localizations.dart';
 
@@ -65,8 +66,10 @@ class _NewWordsListScreenState extends State<NewWordsListScreen> {
     await Provider.of<VocabularyProvider>(context, listen: false).fetchWords();
   }
 
-
-  Future<void> _navigateToWordDetail(BuildContext context, WordExplanation word) async {
+  Future<void> _navigateToWordDetail(
+    BuildContext context,
+    WordExplanation word,
+  ) async {
     await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (context) => WordDetailScreen(wordExplanation: word),
@@ -97,7 +100,8 @@ class _NewWordsListScreenState extends State<NewWordsListScreen> {
       body: Consumer<VocabularyProvider>(
         builder: (ctx, vocabularyProvider, child) {
           // Auto-scroll to top when Provider signals
-          if (vocabularyProvider.shouldScrollToTop && _scrollController.hasClients) {
+          if (vocabularyProvider.shouldScrollToTop &&
+              _scrollController.hasClients) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
               _scrollController.jumpTo(0);
               vocabularyProvider.resetScrollFlag();
@@ -110,32 +114,22 @@ class _NewWordsListScreenState extends State<NewWordsListScreen> {
           }
           if (vocabularyProvider.listError != null &&
               vocabularyProvider.words.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    '${AppLocalizations.of(context)!.errorPrefix} ${vocabularyProvider.listError}',
-                  ),
-                  ElevatedButton(
-                    onPressed: () => _refreshWords(context),
-                    child: Text(AppLocalizations.of(context)!.retryButton),
-                  ),
-                ],
+            return StateMessage(
+              title: AppLocalizations.of(context)!.errorPrefix,
+              subtitle: vocabularyProvider.listError,
+              variant: StateMessageVariant.error,
+              action: ElevatedButton(
+                onPressed: () => _refreshWords(context),
+                child: Text(AppLocalizations.of(context)!.retryButton),
               ),
             );
           }
           if (vocabularyProvider.words.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(AppLocalizations.of(context)!.noWordsYet),
-                  ElevatedButton(
-                    onPressed: () => _refreshWords(context),
-                    child: Text(AppLocalizations.of(context)!.refreshButton),
-                  ),
-                ],
+            return StateMessage(
+              title: AppLocalizations.of(context)!.noWordsYet,
+              action: ElevatedButton(
+                onPressed: () => _refreshWords(context),
+                child: Text(AppLocalizations.of(context)!.refreshButton),
               ),
             );
           }

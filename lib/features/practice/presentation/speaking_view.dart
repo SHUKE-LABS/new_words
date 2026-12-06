@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:new_words/dependency_injection.dart';
+import 'package:new_words/common/widgets/state_message.dart';
 import 'package:new_words/entities/story.dart';
 import 'package:new_words/features/practice/controllers/speaking_session_controller.dart';
 import 'package:new_words/features/practice/models/listening_item.dart';
@@ -686,25 +687,21 @@ class SpeakingViewState extends State<SpeakingView>
   }
 
   Widget _buildBody(ThemeData theme, AppLocalizations l10n) {
-    if (_blocker != null) return _buildBlocked(theme, l10n, _blocker!);
+    if (_blocker != null) return _buildBlocked(l10n, _blocker!);
     if (!_prepared) return const Center(child: CircularProgressIndicator());
 
     return ListenableBuilder(
       listenable: Listenable.merge([widget.audio, _session]),
       builder: (context, _) {
-        if (_blocker != null) return _buildBlocked(theme, l10n, _blocker!);
-        if (_micBlocked != null) return _buildPermission(theme, l10n);
+        if (_blocker != null) return _buildBlocked(l10n, _blocker!);
+        if (_micBlocked != null) return _buildPermission(l10n);
         if (_session!.isComplete) return _buildSummary(theme, l10n);
         return _buildExercise(theme, l10n);
       },
     );
   }
 
-  Widget _buildBlocked(
-    ThemeData theme,
-    AppLocalizations l10n,
-    _Blocker blocker,
-  ) {
+  Widget _buildBlocked(AppLocalizations l10n, _Blocker blocker) {
     final message = switch (blocker) {
       _Blocker.platform => l10n.speakingUnavailablePlatform,
       _Blocker.recognizer => l10n.speakingUnavailableRecognizer,
@@ -714,10 +711,8 @@ class SpeakingViewState extends State<SpeakingView>
       _Blocker.emptySet => l10n.speakingEmptySet,
     };
 
-    return _buildNotice(
-      theme,
-      icon: Icons.mic_off,
-      message: message,
+    return StateMessage(
+      title: message,
       // A missing recognizer or a failed audio probe can recover after the
       // device state changes, so both expose a retry.
       action: switch (blocker) {
@@ -736,16 +731,15 @@ class SpeakingViewState extends State<SpeakingView>
     );
   }
 
-  Widget _buildPermission(ThemeData theme, AppLocalizations l10n) {
+  Widget _buildPermission(AppLocalizations l10n) {
     final permanent = _micBlocked == MicPermission.permanentlyDenied;
 
-    return _buildNotice(
-      theme,
-      icon: Icons.mic_off,
-      message:
+    return StateMessage(
+      title:
           permanent
               ? l10n.speakingPermissionPermanentlyDenied
               : l10n.speakingPermissionDenied,
+      variant: StateMessageVariant.error,
       action:
           permanent
               ? FilledButton.icon(
@@ -758,32 +752,6 @@ class SpeakingViewState extends State<SpeakingView>
                 icon: const Icon(Icons.mic),
                 label: Text(l10n.speakingPermissionAllow),
               ),
-    );
-  }
-
-  Widget _buildNotice(
-    ThemeData theme, {
-    required IconData icon,
-    required String message,
-    Widget? action,
-  }) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 48, color: theme.colorScheme.outline),
-            const SizedBox(height: 16),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyLarge,
-            ),
-            if (action != null) ...[const SizedBox(height: 24), action],
-          ],
-        ),
-      ),
     );
   }
 

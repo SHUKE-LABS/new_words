@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:new_words/entities/story.dart';
 import 'package:new_words/features/stories/presentation/widgets/story_card.dart';
-import 'package:new_words/theme/new_words_theme.dart';
+import 'package:new_words/common/widgets/state_message.dart';
 
 class StoryList extends StatefulWidget {
   final List<Story> stories;
@@ -55,55 +55,25 @@ class _StoryListState extends State<StoryList> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.newWordsPalette;
-    final theme = Theme.of(context);
     // Show error state
     if (widget.error != null && widget.stories.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.error_outline, size: 64, color: colors.muted),
-            const SizedBox(height: 16),
-            Text(
-              'Error loading stories',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              widget.error!,
-              style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: () {
-                widget.onClearError();
-                widget.onRefresh();
-              },
-              child: const Text('Retry'),
-            ),
-          ],
+      return StateMessage(
+        title: 'Error loading stories',
+        subtitle: widget.error,
+        variant: StateMessageVariant.error,
+        action: ElevatedButton(
+          onPressed: () {
+            widget.onClearError();
+            widget.onRefresh();
+          },
+          child: const Text('Retry'),
         ),
       );
     }
 
     // Show empty state
     if (widget.stories.isEmpty && !widget.isLoading) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.library_books_outlined, size: 64, color: colors.muted),
-            const SizedBox(height: 16),
-            Text(
-              widget.emptyMessage,
-              style: theme.textTheme.titleMedium?.copyWith(color: colors.muted),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      );
+      return StateMessage(title: widget.emptyMessage);
     }
 
     // Show loading state for initial load
