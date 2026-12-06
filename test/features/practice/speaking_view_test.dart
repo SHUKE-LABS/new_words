@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:new_words/common/widgets/hedgehog.dart';
 import 'package:new_words/entities/story.dart';
 import 'package:new_words/features/practice/presentation/speaking_view.dart';
 import 'package:new_words/features/practice/utils/listening_set_builder.dart';
@@ -14,6 +15,7 @@ import 'package:new_words/services/tts_service.dart';
 import 'package:new_words/utils/platform_info.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:new_words/theme/new_words_theme.dart';
 
 import '../../mocks/mock_app_logger.dart';
 
@@ -311,6 +313,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        theme: newWordsTheme(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
@@ -658,6 +661,50 @@ void main() {
   });
 
   group('exercise flow', () {
+    testWidgets('a passing result uses the happy hedgehog card', (
+      tester,
+    ) async {
+      final harness = await pumpScreen(tester);
+
+      await startRecording(tester);
+      harness.stt.emitFinal('the morning air was cold and clean');
+      await settle(tester);
+
+      expect(
+        tester.widget<Hedgehog>(find.byType(Hedgehog)).pose,
+        HedgehogPose.happy,
+      );
+      final card = tester.widget<DecoratedBox>(
+        find.byKey(const ValueKey('practice_feedback_card')),
+      );
+      expect(
+        (card.decoration as BoxDecoration).color,
+        NewWordsColors.light.accentSoft,
+      );
+    });
+
+    testWidgets('a near miss uses the saying pose and warning background', (
+      tester,
+    ) async {
+      final harness = await pumpScreen(tester);
+
+      await startRecording(tester);
+      harness.stt.emitFinal('the morning air was cold');
+      await settle(tester);
+
+      expect(
+        tester.widget<Hedgehog>(find.byType(Hedgehog)).pose,
+        HedgehogPose.saying,
+      );
+      final card = tester.widget<DecoratedBox>(
+        find.byKey(const ValueKey('practice_feedback_card')),
+      );
+      expect(
+        (card.decoration as BoxDecoration).color,
+        NewWordsColors.light.warnBackground,
+      );
+    });
+
     testWidgets('shows the first sentence and plays it on request', (
       tester,
     ) async {

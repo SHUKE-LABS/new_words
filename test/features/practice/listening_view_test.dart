@@ -2,13 +2,16 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:new_words/common/widgets/hedgehog.dart';
 import 'package:new_words/entities/story.dart';
 import 'package:new_words/features/practice/presentation/listening_view.dart';
+import 'package:new_words/features/practice/presentation/practice_widgets.dart';
 import 'package:new_words/features/practice/utils/listening_set_builder.dart';
 import 'package:new_words/features/stories/controllers/story_audio_controller.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/services/tts_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:new_words/theme/new_words_theme.dart';
 
 /// A TTS service that never touches a platform channel: what the view asked to
 /// speak, and how often, is what the assertions read.
@@ -98,6 +101,7 @@ void main() {
     /// False while an utterance is held open: the playing indicator animates
     /// forever, so pumpAndSettle would never return.
     bool settle = true,
+    bool disableAnimations = false,
   }) async {
     final audio = StoryAudioController.forContent(
       ttsService: tts,
@@ -109,8 +113,17 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        theme: newWordsTheme(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) {
+          return MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(disableAnimations: disableAnimations),
+            child: child!,
+          );
+        },
         home: Scaffold(
           body: ListeningView(
             story: story,
@@ -181,6 +194,16 @@ void main() {
       await tester.enterText(find.byType(TextField), 'nothing like that');
       await tapButton(tester, 'Check');
       expect(find.text('Not quite'), findsOneWidget);
+      final missing = tester.widget<Text>(find.text('Missing'));
+      final extra = tester.widget<Text>(find.text('Extra'));
+      expect(missing.style?.color, NewWordsColors.light.ink);
+      expect(
+        missing.style?.backgroundColor,
+        NewWordsColors.light.successBackground,
+      );
+      expect(missing.style?.decoration, TextDecoration.underline);
+      expect(extra.style?.color, NewWordsColors.light.danger);
+      expect(extra.style?.decoration, TextDecoration.lineThrough);
 
       await tapButton(tester, 'Retry');
 
@@ -222,6 +245,10 @@ void main() {
 
       expect(find.text('Set complete'), findsOneWidget);
       expect(find.text('Correct: 0 / 2'), findsOneWidget);
+      expect(
+        tester.widget<Hedgehog>(find.byType(Hedgehog)).pose,
+        HedgehogPose.idle,
+      );
     });
 
     testWidgets('rapid Replay never leaves two utterances running', (
@@ -251,6 +278,102 @@ void main() {
       await tester.pump();
       expect(tts.spoken.length, 3);
       expect(find.text('1 / 2'), findsOneWidget);
+    });
+  });
+
+  group('feedback design', () {
+    testWidgets('a pass uses the happy pose and hops when motion is enabled', (
+      tester,
+    ) async {
+      final tts = _FakeTtsService();
+      await pumpScreen(tester, storyWith(dictationStory), tts);
+
+      await tester.enterText(
+        find.byType(TextField),
+        'the morning air was cold and clean',
+      );
+      final check = find.text('Check');
+      await tester.ensureVisible(check);
+      await tester.pump();
+      await tester.tap(check);
+      await tester.pump();
+
+      expect(
+        tester.widget<Hedgehog>(find.byType(Hedgehog)).pose,
+        HedgehogPose.happy,
+      );
+      final card = tester.widget<DecoratedBox>(
+        find.byKey(const ValueKey('practice_feedback_card')),
+      );
+      expect(
+        (card.decoration as BoxDecoration).color,
+        NewWordsColors.light.accentSoft,
+      );
+      expect(
+        MediaQuery.disableAnimationsOf(
+          tester.element(find.byType(PracticeFeedbackCard)),
+        ),
+        isFalse,
+      );
+
+      final hop = find.byKey(const ValueKey('practice_feedback_hop'));
+      final start = tester.widget<Transform>(hop).transform.getTranslation().y;
+      await tester.pump(const Duration(milliseconds: 100));
+      final middle = tester.widget<Transform>(hop).transform.getTranslation().y;
+      expect(middle, lessThan(start));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a pass does not hop when animations are disabled', (
+      tester,
+    ) async {
+      final tts = _FakeTtsService();
+      await pumpScreen(
+        tester,
+        storyWith(dictationStory),
+        tts,
+        disableAnimations: true,
+      );
+
+      await tester.enterText(
+        find.byType(TextField),
+        'the morning air was cold and clean',
+      );
+      final check = find.text('Check');
+      await tester.ensureVisible(check);
+      await tester.pump();
+      await tester.tap(check);
+      await tester.pump();
+
+      final hop = find.byKey(const ValueKey('practice_feedback_hop'));
+      final start = tester.widget<Transform>(hop).transform.getTranslation().y;
+      await tester.pump(const Duration(seconds: 1));
+      final end = tester.widget<Transform>(hop).transform.getTranslation().y;
+      expect(end, start);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+    });
+
+    testWidgets('an all-pass summary uses the happy pose', (tester) async {
+      final tts = _FakeTtsService();
+      await pumpScreen(tester, storyWith(dictationStory), tts);
+
+      await tester.enterText(
+        find.byType(TextField),
+        'the morning air was cold and clean',
+      );
+      await tapButton(tester, 'Check');
+      await tapButton(tester, 'Next');
+      await tester.enterText(
+        find.byType(TextField),
+        'she walked to the river without speaking',
+      );
+      await tapButton(tester, 'Check');
+      await tapButton(tester, 'Finish');
+
+      expect(
+        tester.widget<Hedgehog>(find.byType(Hedgehog)).pose,
+        HedgehogPose.happy,
+      );
     });
   });
 

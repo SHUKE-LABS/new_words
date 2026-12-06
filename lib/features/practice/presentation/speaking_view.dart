@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:new_words/common/widgets/hedgehog.dart';
 import 'package:new_words/dependency_injection.dart';
 import 'package:new_words/common/widgets/state_message.dart';
 import 'package:new_words/entities/story.dart';
 import 'package:new_words/features/practice/controllers/speaking_session_controller.dart';
 import 'package:new_words/features/practice/models/listening_item.dart';
+import 'package:new_words/features/practice/presentation/practice_widgets.dart';
 import 'package:new_words/features/practice/utils/listening_scorer.dart';
 import 'package:new_words/theme/new_words_theme.dart';
 import 'package:new_words/features/stories/controllers/story_audio_controller.dart';
@@ -695,7 +697,7 @@ class SpeakingViewState extends State<SpeakingView>
       builder: (context, _) {
         if (_blocker != null) return _buildBlocked(l10n, _blocker!);
         if (_micBlocked != null) return _buildPermission(l10n);
-        if (_session!.isComplete) return _buildSummary(theme, l10n);
+        if (_session!.isComplete) return _buildSummary(l10n);
         return _buildExercise(theme, l10n);
       },
     );
@@ -765,20 +767,7 @@ class SpeakingViewState extends State<SpeakingView>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Text(
-                '${session.position} / ${session.total}',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const Spacer(),
-              _buildSpeedMenu(l10n),
-            ],
-          ),
-          const SizedBox(height: 8),
-          LinearProgressIndicator(value: session.position / session.total),
+          PracticeProgress(position: session.position, total: session.total),
           const SizedBox(height: 24),
           Text(l10n.speakingPrompt, style: theme.textTheme.titleSmall),
           const SizedBox(height: 12),
@@ -844,56 +833,43 @@ class SpeakingViewState extends State<SpeakingView>
     final recording = _session!.isRecording;
     final replay = _played.contains(item.sentenceIndex);
     final playLabel = replay ? l10n.speakingReplay : l10n.speakingPlay;
+    final colors = theme.newWordsPalette;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        PracticePlayRow(
+          label: playLabel,
+          replay: replay,
+          // Playing into an open microphone would record the reference instead
+          // of the user.
+          onPressed: recording ? null : _playCurrent,
+          isPlaying: widget.audio.isPlaying,
+          rate: widget.audio.rate,
+          onRateChanged: widget.audio.setRate,
+          speedTooltip: l10n.storyPlaybackSpeed,
+        ),
+        const SizedBox(height: 12),
         Wrap(
           spacing: 12,
           runSpacing: 8,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Semantics(
-              button: true,
-              label: playLabel,
-              child: FilledButton.tonalIcon(
-                // Playing into an open microphone would record the reference
-                // instead of the user.
-                onPressed: recording ? null : _playCurrent,
-                icon: Icon(replay ? Icons.replay : Icons.play_arrow),
-                // The Semantics above supplies this node's label; excluding
-                // the Text's own keeps it from being announced twice.
-                label: ExcludeSemantics(child: Text(playLabel)),
-              ),
-            ),
             if (recording)
-              Semantics(
-                button: true,
+              PracticeRoundAction(
                 label: l10n.speakingStop,
-                child: FilledButton.icon(
-                  onPressed: _stopRecording,
-                  icon: const Icon(Icons.stop),
-                  label: ExcludeSemantics(child: Text(l10n.speakingStop)),
-                ),
+                icon: Icons.stop,
+                onPressed: _stopRecording,
+                backgroundColor: colors.danger,
+                foregroundColor: colors.surface,
               )
             else
-              Semantics(
-                button: true,
+              PracticeRoundAction(
                 label: l10n.speakingRecord,
-                child: FilledButton.icon(
-                  onPressed: widget.audio.isPlaying ? null : _startRecording,
-                  icon: const Icon(Icons.mic),
-                  label: ExcludeSemantics(child: Text(l10n.speakingRecord)),
-                ),
-              ),
-            if (widget.audio.isPlaying)
-              SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: theme.colorScheme.primary,
-                ),
+                icon: Icons.mic,
+                onPressed: widget.audio.isPlaying ? null : _startRecording,
+                backgroundColor: colors.accent,
+                foregroundColor: colors.surface,
               ),
           ],
         ),
@@ -916,37 +892,6 @@ class SpeakingViewState extends State<SpeakingView>
     );
   }
 
-  Widget _buildSpeedMenu(AppLocalizations l10n) {
-    return PopupMenuButton<double>(
-      tooltip: l10n.storyPlaybackSpeed,
-      initialValue: widget.audio.rate,
-      onSelected: widget.audio.setRate,
-      itemBuilder:
-          (context) =>
-              StoryAudioController.rateOptions
-                  .map(
-                    (rate) => PopupMenuItem<double>(
-                      value: rate,
-                      child: Text(_formatRate(rate)),
-                    ),
-                  )
-                  .toList(),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        child: Row(
-          children: [
-            const Icon(Icons.speed, size: 20),
-            const SizedBox(width: 4),
-            Text(_formatRate(widget.audio.rate)),
-          ],
-        ),
-      ),
-    );
-  }
-
-  static String _formatRate(double rate) =>
-      '${rate.toStringAsFixed(rate == rate.roundToDouble() ? 1 : 2)}x';
-
   Widget _buildResultPanel(
     ThemeData theme,
     AppLocalizations l10n,
@@ -954,40 +899,41 @@ class SpeakingViewState extends State<SpeakingView>
   ) {
     final colors = theme.newWordsPalette;
     final isLast = _session!.position >= _session!.total;
-    final (String headline, Color color) = switch (score.outcome) {
+    final (String headline, Color headlineColor) = switch (score.outcome) {
       ListeningOutcome.pass => (l10n.speakingOutcomePass, colors.accent),
       ListeningOutcome.nearMiss => (l10n.speakingOutcomeNearMiss, colors.warn),
       ListeningOutcome.fail => (l10n.speakingOutcomeFail, colors.danger),
     };
+    final passed = score.outcome == ListeningOutcome.pass;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Icon(
-              score.isPass ? Icons.check_circle : Icons.info_outline,
-              color: color,
-              size: 20,
-            ),
-            const SizedBox(width: 8),
-            Text(
-              headline,
-              style: theme.textTheme.titleSmall?.copyWith(color: color),
-            ),
-          ],
+        PracticeFeedbackCard(
+          pose: passed ? HedgehogPose.happy : HedgehogPose.saying,
+          headline: headline,
+          headlineColor: headlineColor,
+          backgroundColor: passed ? colors.accentSoft : colors.warnBackground,
+          celebrate: passed,
+          details: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${l10n.speakingAccuracyLabel}: ${(score.ratio * 100).round()}%',
+                style: theme.textTheme.bodyMedium,
+              ),
+              const SizedBox(height: 12),
+              Text(l10n.speakingDiffLabel, style: theme.textTheme.labelLarge),
+              const SizedBox(height: 4),
+              PracticeDiff(diff: score.diff, metric: _session!.metric),
+              const SizedBox(height: 8),
+              PracticeDiffLegend(
+                missingLabel: l10n.speakingDiffMissing,
+                extraLabel: l10n.speakingDiffExtra,
+              ),
+            ],
+          ),
         ),
-        const SizedBox(height: 8),
-        Text(
-          '${l10n.speakingAccuracyLabel}: ${(score.ratio * 100).round()}%',
-          style: theme.textTheme.bodyMedium,
-        ),
-        const SizedBox(height: 12),
-        Text(l10n.speakingDiffLabel, style: theme.textTheme.labelLarge),
-        const SizedBox(height: 4),
-        _buildDiff(theme, score.diff),
-        const SizedBox(height: 8),
-        _buildDiffLegend(theme, l10n),
         const SizedBox(height: 16),
         Wrap(
           spacing: 12,
@@ -1013,99 +959,28 @@ class SpeakingViewState extends State<SpeakingView>
     );
   }
 
-  /// Renders the diff: agreeing runs plain, words the sentence had and the
-  /// attempt missed underlined, words the attempt added struck through.
-  Widget _buildDiff(ThemeData theme, List<DiffSegment> diff) {
-    final colors = theme.newWordsPalette;
-    final separator = _session!.metric == ScoringMetric.character ? '' : ' ';
-    final base = theme.textTheme.bodyLarge;
-
-    return Text.rich(
-      TextSpan(
-        children: [
-          for (final (i, segment) in diff.indexed) ...[
-            if (i > 0 && separator.isNotEmpty) TextSpan(text: separator),
-            TextSpan(
-              text: segment.text,
-              style: switch (segment.kind) {
-                DiffKind.same => base,
-                DiffKind.missing => base?.copyWith(
-                  color: colors.danger,
-                  decoration: TextDecoration.underline,
-                  decorationColor: colors.danger,
-                ),
-                DiffKind.extra => base?.copyWith(
-                  color: colors.muted,
-                  decoration: TextDecoration.lineThrough,
-                ),
-              },
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  /// Legend for the diff, each label carrying the decoration it explains.
-  Widget _buildDiffLegend(ThemeData theme, AppLocalizations l10n) {
-    final colors = theme.newWordsPalette;
-    final small = theme.textTheme.bodySmall;
-    return Wrap(
-      spacing: 16,
-      children: [
-        Text(
-          l10n.speakingDiffMissing,
-          style: small?.copyWith(
-            color: colors.danger,
-            decoration: TextDecoration.underline,
-            decorationColor: colors.danger,
-          ),
-        ),
-        Text(
-          l10n.speakingDiffExtra,
-          style: small?.copyWith(
-            color: theme.colorScheme.outline,
-            decoration: TextDecoration.lineThrough,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSummary(ThemeData theme, AppLocalizations l10n) {
-    final colors = theme.newWordsPalette;
+  Widget _buildSummary(AppLocalizations l10n) {
     final results = _session!.results;
+    final allPassed =
+        results.isNotEmpty && results.every((result) => result.isPass);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(l10n.speakingSummaryTitle, style: theme.textTheme.headlineSmall),
-          const SizedBox(height: 8),
-          Text(
-            '${l10n.speakingSummaryScoreLabel}: '
-            '${_session!.passCount} / ${results.length}',
-            style: theme.textTheme.titleMedium,
+          PracticeSummaryHeader(
+            pose: allPassed ? HedgehogPose.happy : HedgehogPose.idle,
+            title: l10n.speakingSummaryTitle,
+            score:
+                '${l10n.speakingSummaryScoreLabel}: '
+                '${_session!.passCount} / ${results.length}',
           ),
           const SizedBox(height: 24),
           for (final result in results) ...[
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  result.isPass ? Icons.check_circle : Icons.cancel_outlined,
-                  size: 18,
-                  color: result.isPass ? colors.accent : colors.muted,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    result.item.sentence,
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                ),
-              ],
+            PracticeSummaryItem(
+              isPass: result.isPass,
+              text: result.item.sentence,
             ),
             const SizedBox(height: 8),
           ],
