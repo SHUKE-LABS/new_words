@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
@@ -170,6 +172,88 @@ void main() {
     expect(find.textContaining('\$39.99'), findsOneWidget);
     expect(find.textContaining('lifetime'), findsNothing);
     expect(find.text('Restore purchases'), findsOneWidget);
+  });
+
+  testWidgets('disables Subscribe while a purchase is in flight', (
+    tester,
+  ) async {
+    final purchaseCompleter = Completer<void>();
+    when(mockStore.getAvailableProducts()).thenAnswer(
+      (_) async => [_product(SubscriptionTier.monthly.productId, '\$4.99')],
+    );
+    when(
+      mockStore.purchaseSubscription(any),
+    ).thenAnswer((_) => purchaseCompleter.future);
+    final subscription = provider();
+    final purchase = subscription.purchaseSubscription(
+      SubscriptionTier.monthly,
+    );
+
+    await tester.pumpWidget(
+      wrap(
+        ChangeNotifierProvider.value(
+          value: subscription,
+          child: const SubscriptionPaywallScreen(platform: PlatformInfo.ios),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(
+      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+      isNull,
+    );
+
+    purchaseCompleter.complete();
+    await purchase;
+  });
+
+  testWidgets('disables Restore while products are loading', (tester) async {
+    final productsCompleter = Completer<List<ProductDetails>>();
+    when(
+      mockStore.getAvailableProducts(),
+    ).thenAnswer((_) => productsCompleter.future);
+    final subscription = provider();
+    final initialization = subscription.initialize();
+
+    await tester.pumpWidget(
+      wrap(
+        ChangeNotifierProvider.value(
+          value: subscription,
+          child: const SubscriptionPaywallScreen(platform: PlatformInfo.ios),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(
+      tester.widget<OutlinedButton>(find.byType(OutlinedButton)).onPressed,
+      isNull,
+    );
+
+    productsCompleter.complete([]);
+    await initialization;
+  });
+
+  testWidgets('shows unavailable products when no Apple products load', (
+    tester,
+  ) async {
+    final subscription = provider();
+    await subscription.initialize();
+
+    await tester.pumpWidget(
+      wrap(
+        ChangeNotifierProvider.value(
+          value: subscription,
+          child: const SubscriptionPaywallScreen(platform: PlatformInfo.ios),
+        ),
+      ),
+    );
+
+    expect(
+      find.text('Subscription prices are temporarily unavailable.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('renders the mapped purchase error in the danger colour', (
