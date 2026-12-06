@@ -1,0 +1,391 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get_it/get_it.dart';
+import 'package:new_words/apis/vocabulary_api_v2.dart';
+import 'package:new_words/common/widgets/hedgehog.dart';
+import 'package:new_words/entities/explanations_response.dart';
+import 'package:new_words/entities/word_explanation.dart';
+import 'package:new_words/features/add_word/widgets/add_word_fab.dart';
+import 'package:new_words/features/word_detail/presentation/word_detail_screen.dart';
+import 'package:new_words/generated/app_localizations.dart';
+import 'package:new_words/providers/vocabulary_provider.dart';
+import 'package:new_words/services/tts_service.dart';
+import 'package:new_words/services/vocabulary_service_v2.dart';
+import 'package:new_words/theme/new_words_theme.dart';
+import 'package:provider/provider.dart';
+
+class _FakeVocabularyService extends VocabularyServiceV2 {
+  _FakeVocabularyService({required this.response})
+    : super(VocabularyApiV2(Dio()));
+
+  ExplanationsResponse response;
+  Completer<void>? explanationGate;
+  Object? switchFailure;
+  int? switchedExplanationId;
+
+  @override
+  Future<ExplanationsResponse> getExplanationsForWord(
+    int wordCollectionId,
+    String learningLanguage,
+    String explanationLanguage,
+  ) async {
+    final gate = explanationGate;
+    if (gate != null) await gate.future;
+    return response;
+  }
+
+  @override
+  Future<void> switchDefaultExplanation(
+    int wordCollectionId,
+    int explanationId,
+  ) async {
+    final failure = switchFailure;
+    if (failure != null) throw failure;
+    switchedExplanationId = explanationId;
+  }
+}
+
+class _RecordingTtsService extends TtsService {
+  bool supported = true;
+  final List<String> spoken = [];
+  int stopCount = 0;
+
+  @override
+  bool get isSupported => supported;
+
+  @override
+  Future<void> init({String? language}) async {}
+
+  @override
+  Future<List<String>> getLanguages() async => const [];
+
+  @override
+  Future<void> speak(String text, {String? language}) async {
+    spoken.add(text);
+  }
+
+  @override
+  Future<void> stop() async {
+    stopCount++;
+  }
+}
+
+void main() {
+  setUpAll(() {
+    dotenv.testLoad(fileInput: 'API_BASE_URL=https://test.example.com\n');
+  });
+
+  late _RecordingTtsService tts;
+
+  setUp(() async {
+    await GetIt.I.reset();
+    tts = _RecordingTtsService();
+    GetIt.I.registerSingleton<TtsService>(tts);
+  });
+
+  tearDown(() async => GetIt.I.reset());
+
+  WordExplanation explanation({
+    required int id,
+    required String word,
+    required String markdown,
+    String? model,
+  }) {
+    return WordExplanation(
+      id: id,
+      wordCollectionId: 7,
+      wordText: word,
+      learningLanguage: 'en',
+      explanationLanguage: 'zh',
+      markdownExplanation: markdown,
+      createdAt: 1700000000,
+      updatedAt: 1700000000,
+      providerModelName: model,
+    );
+  }
+
+  Widget wrap({
+    required WordExplanation initial,
+    required _FakeVocabularyService service,
+  }) {
+    return ChangeNotifierProvider<VocabularyProvider>(
+      create: (_) => VocabularyProvider(service),
+      child: MaterialApp(
+        theme: newWordsTheme(),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: WordDetailScreen(wordExplanation: initial),
+      ),
+    );
+  }
+
+  Future<void> pumpDetail(
+    WidgetTester tester, {
+    required WordExplanation initial,
+    required _FakeVocabularyService service,
+  }) async {
+    await tester.pumpWidget(wrap(initial: initial, service: service));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets(
+    'shows the passed explanation immediately, then selects default',
+    (tester) async {
+      final initial = explanation(
+        id: 1,
+        word: 'calm',
+        markdown: 'initial explanation body',
+      );
+      final preferred = explanation(
+        id: 2,
+        word: 'calm',
+        markdown: 'preferred explanation body',
+      );
+      final service = _FakeVocabularyService(
+        response: ExplanationsResponse(
+          explanations: [initial, preferred],
+          userDefaultExplanationId: preferred.id,
+        ),
+      )..explanationGate = Completer<void>();
+
+      await tester.pumpWidget(wrap(initial: initial, service: service));
+      await tester.pump();
+
+      expect(find.text('initial explanation body'), findsOneWidget);
+      expect(find.text('preferred explanation body'), findsNothing);
+
+      service.explanationGate!.complete();
+      await tester.pumpAndSettle();
+
+      expect(find.text('preferred explanation body'), findsOneWidget);
+      expect(find.text('2/2'), findsOneWidget);
+    },
+  );
+
+  testWidgets('hides version and preferred controls for a single explanation', (
+    tester,
+  ) async {
+    final only = explanation(
+      id: 1,
+      word: 'single',
+      markdown: 'one explanation',
+    );
+    final service = _FakeVocabularyService(
+      response: ExplanationsResponse(
+        explanations: [only],
+        userDefaultExplanationId: only.id,
+      ),
+    );
+
+    await pumpDetail(tester, initial: only, service: service);
+
+    expect(find.text('1/1'), findsNothing);
+    expect(find.text('Preferred'), findsNothing);
+    expect(find.text('Set as Preferred'), findsNothing);
+  });
+
+  testWidgets(
+    'wraps version navigation and switches the preferred explanation',
+    (tester) async {
+      final first = explanation(
+        id: 1,
+        word: 'river',
+        markdown: 'first explanation',
+      );
+      final second = explanation(
+        id: 2,
+        word: 'river',
+        markdown: 'second explanation',
+      );
+      final service = _FakeVocabularyService(
+        response: ExplanationsResponse(
+          explanations: [first, second],
+          userDefaultExplanationId: first.id,
+        ),
+      );
+
+      await pumpDetail(tester, initial: first, service: service);
+      expect(find.text('1/2'), findsOneWidget);
+      expect(find.text('Preferred'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.chevron_left));
+      await tester.pump();
+      expect(find.text('2/2'), findsOneWidget);
+      expect(find.text('second explanation'), findsOneWidget);
+      expect(find.text('Set as Preferred'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.chevron_right));
+      await tester.pump();
+      expect(find.text('1/2'), findsOneWidget);
+      expect(find.text('first explanation'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.chevron_left));
+      await tester.pump();
+      await tester.tap(find.text('Set as Preferred'));
+      await tester.pumpAndSettle();
+      expect(service.switchedExplanationId, second.id);
+      expect(find.text('Default explanation updated'), findsOneWidget);
+    },
+  );
+
+  testWidgets('reports a preferred explanation update failure', (tester) async {
+    final first = explanation(
+      id: 1,
+      word: 'bright',
+      markdown: 'first explanation',
+    );
+    final second = explanation(
+      id: 2,
+      word: 'bright',
+      markdown: 'second explanation',
+    );
+    final service = _FakeVocabularyService(
+      response: ExplanationsResponse(
+        explanations: [first, second],
+        userDefaultExplanationId: first.id,
+      ),
+    )..switchFailure = StateError('switch unavailable');
+
+    await pumpDetail(tester, initial: first, service: service);
+    await tester.tap(find.byIcon(Icons.chevron_right));
+    await tester.pump();
+    await tester.tap(find.text('Set as Preferred'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Failed to update default'), findsOneWidget);
+  });
+
+  testWidgets('keeps word and sentence TTS inside the selectable card', (
+    tester,
+  ) async {
+    final word = explanation(
+      id: 1,
+      word: 'calm',
+      markdown: 'A definition.\n- **The river is calm today.** — 平静',
+    );
+    final service = _FakeVocabularyService(
+      response: ExplanationsResponse(
+        explanations: [word],
+        userDefaultExplanationId: word.id,
+      ),
+    );
+
+    await pumpDetail(tester, initial: word, service: service);
+
+    expect(find.byKey(const Key('word_detail_card')), findsOneWidget);
+    expect(find.byType(Hedgehog), findsOneWidget);
+    expect(find.byTooltip('Pronounce word'), findsOneWidget);
+    expect(find.byType(SelectableText), findsWidgets);
+    expect(find.byIcon(Icons.volume_up), findsNWidgets(2));
+
+    await tester.tap(find.byTooltip('Pronounce word'));
+    await tester.tap(find.byIcon(Icons.volume_up).last);
+    await tester.pump();
+
+    expect(tts.spoken, contains('calm'));
+    expect(tts.spoken, contains('The river is calm today.'));
+  });
+
+  testWidgets('uses selectable fallback markdown when TTS is unavailable', (
+    tester,
+  ) async {
+    tts.supported = false;
+    final word = explanation(
+      id: 1,
+      word: 'quiet',
+      markdown: 'fallback explanation',
+    );
+    final service = _FakeVocabularyService(
+      response: ExplanationsResponse(
+        explanations: [word],
+        userDefaultExplanationId: word.id,
+      ),
+    );
+
+    await pumpDetail(tester, initial: word, service: service);
+
+    expect(find.byTooltip('Pronounce word'), findsNothing);
+    expect(find.byIcon(Icons.volume_up), findsNothing);
+    expect(find.text('fallback explanation'), findsOneWidget);
+    expect(find.byType(SelectableText), findsWidgets);
+  });
+
+  testWidgets(
+    'renders the generated-by footer and preserves the replacing FAB',
+    (tester) async {
+      final word = explanation(
+        id: 1,
+        word: 'model',
+        markdown: 'model explanation',
+        model: 'test-model',
+      );
+      final service = _FakeVocabularyService(
+        response: ExplanationsResponse(
+          explanations: [word],
+          userDefaultExplanationId: word.id,
+        ),
+      );
+
+      await pumpDetail(tester, initial: word, service: service);
+
+      expect(find.text('Generated by: test-model'), findsOneWidget);
+      final fab = tester.widget<AddWordFab>(find.byType(AddWordFab));
+      expect(fab.replacePage, isTrue);
+    },
+  );
+
+  testWidgets('stops TTS when the detail screen is disposed', (tester) async {
+    final word = explanation(id: 1, word: 'stop', markdown: 'stop explanation');
+    final service = _FakeVocabularyService(
+      response: ExplanationsResponse(
+        explanations: [word],
+        userDefaultExplanationId: word.id,
+      ),
+    );
+
+    await pumpDetail(tester, initial: word, service: service);
+    expect(tts.stopCount, 0);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+
+    expect(tts.stopCount, 1);
+  });
+
+  testWidgets('ellipsizes a long word with the supported speaker at 320px', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    final word = explanation(
+      id: 1,
+      word: 'supercalifragilisticexpialidociousword',
+      markdown: 'long word explanation',
+    );
+    final service = _FakeVocabularyService(
+      response: ExplanationsResponse(
+        explanations: [word],
+        userDefaultExplanationId: word.id,
+      ),
+    );
+
+    await pumpDetail(tester, initial: word, service: service);
+
+    final wordText = tester.widget<Text>(
+      find.byKey(const Key('word_detail_card_word')),
+    );
+    expect(wordText.maxLines, 1);
+    expect(wordText.overflow, TextOverflow.ellipsis);
+    expect(find.byTooltip('Pronounce word'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}

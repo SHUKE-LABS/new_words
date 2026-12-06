@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:provider/provider.dart';
+import 'package:new_words/common/widgets/hedgehog.dart';
 import 'package:new_words/entities/word_explanation.dart';
 import 'package:new_words/features/add_word/widgets/add_word_fab.dart';
 import 'package:new_words/entities/story.dart';
@@ -340,17 +341,29 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
     final isDefault = _currentExplanation.id == _userDefaultExplanationId;
     final colors = context.newWordsPalette;
     final theme = Theme.of(context);
+    final radii = theme.newWordsRadii;
 
     if (isDefault) {
-      return Row(
-        children: [
-          Icon(Icons.star, color: colors.accent, size: 16),
-          const SizedBox(width: 4),
-          Text(
-            AppLocalizations.of(context)!.preferred,
-            style: theme.textTheme.bodySmall?.copyWith(color: colors.muted),
-          ),
-        ],
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: colors.accentSoft,
+          borderRadius: radii.pill,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.star, color: colors.accent, size: 16),
+            const SizedBox(width: 4),
+            Text(
+              AppLocalizations.of(context)!.preferred,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colors.accent,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
       );
     } else {
       return TextButton.icon(
@@ -358,12 +371,142 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
         icon: const Icon(Icons.star_border, size: 16),
         label: Text(AppLocalizations.of(context)!.setAsPreferred),
         style: TextButton.styleFrom(
-          padding: EdgeInsets.zero,
-          minimumSize: const Size(0, 0),
+          foregroundColor: colors.accent,
+          backgroundColor: colors.accentSoft,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          minimumSize: Size.zero,
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          shape: RoundedRectangleBorder(borderRadius: radii.pill),
         ),
       );
     }
+  }
+
+  Widget _buildVersionControls() {
+    if (_allExplanations.length <= 1) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        runSpacing: 8,
+        children: [_buildVersionNavigator(), _buildDefaultIndicator()],
+      ),
+    );
+  }
+
+  MarkdownStyleSheet _buildExplanationStyle(
+    ThemeData theme,
+    NewWordsColors colors,
+  ) {
+    final body = theme.textTheme.bodyMedium!;
+    return MarkdownStyleSheet.fromTheme(theme).copyWith(
+      p: body,
+      listBullet: body,
+      strong: body.copyWith(color: colors.accent, fontWeight: FontWeight.w800),
+    );
+  }
+
+  Widget _buildWordCard(ThemeData theme, NewWordsColors colors) {
+    final cardRadius = theme.newWordsRadii.dialog;
+    final explanationStyle = _buildExplanationStyle(theme, colors);
+    final wordStyle = theme.textTheme.headlineSmall?.copyWith(
+      fontSize: 28,
+      fontWeight: FontWeight.w800,
+      height: 1.1,
+    );
+
+    return Container(
+      key: const Key('word_detail_card'),
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: cardRadius,
+        boxShadow: [
+          BoxShadow(color: colors.line, offset: const Offset(0, 3)),
+          BoxShadow(
+            color: colors.ink.withValues(alpha: 0.08),
+            offset: const Offset(0, 14),
+            blurRadius: 28,
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: cardRadius,
+        child: CustomPaint(
+          painter: _DottedPatternPainter(colors.line),
+          child: Stack(
+            children: [
+              const Positioned(
+                top: 8,
+                right: 10,
+                child: Hedgehog(pose: HedgehogPose.idle, size: 56),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 22, 18, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(right: 56),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              _currentExplanation.wordText,
+                              key: const Key('word_detail_card_word'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: wordStyle,
+                            ),
+                          ),
+                          if (_ttsService.isSupported)
+                            IconButton(
+                              icon: const Icon(Icons.volume_up),
+                              onPressed: _speakWord,
+                              tooltip:
+                                  AppLocalizations.of(context)!.pronounceWord,
+                              visualDensity: VisualDensity.compact,
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(
+                                minWidth: 32,
+                                minHeight: 32,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    if (_ttsService.isSupported)
+                      TtsMarkdownWidget(
+                        explanation: _currentExplanation,
+                        onSpeak: _speakSentence,
+                        styleSheet: explanationStyle,
+                      )
+                    else
+                      MarkdownBody(
+                        data: _currentExplanation.markdownExplanation,
+                        selectable: true,
+                        styleSheet: explanationStyle,
+                      ),
+                    const SizedBox(height: 12),
+                    Text(
+                      '${AppLocalizations.of(context)!.generatedByPrefix} ${_currentExplanation.providerModelName ?? AppLocalizations.of(context)!.unknownModel}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -375,26 +518,13 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
         return Scaffold(
           resizeToAvoidBottomInset: true,
           appBar: AppBar(
-            title: Row(
-              children: [
-                Flexible(
-                  child: Text(
-                    _currentExplanation.wordText,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                if (_ttsService.isSupported)
-                  IconButton(
-                    icon: const Icon(Icons.volume_up),
-                    onPressed: _speakWord,
-                    tooltip: AppLocalizations.of(context)!.pronounceWord,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                  ),
-              ],
+            title: Text(
+              _currentExplanation.wordText,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.titleMedium,
             ),
             actions: [
-              _buildVersionNavigator(),
               IconButton(
                 icon:
                     _resolvingPractice
@@ -429,33 +559,12 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
             ],
           ),
           body: SingleChildScrollView(
-            padding: const EdgeInsets.all(16.0),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                // Default indicator
-                if (_allExplanations.length > 1) ...[
-                  _buildDefaultIndicator(),
-                  const SizedBox(height: 8),
-                ],
-                const Divider(),
-                if (_ttsService.isSupported)
-                  TtsMarkdownWidget(
-                    explanation: _currentExplanation,
-                    onSpeak: _speakSentence,
-                  )
-                else
-                  MarkdownBody(
-                    data: _currentExplanation.markdownExplanation,
-                    selectable: true,
-                  ),
-                const Divider(),
-                Text(
-                  '${AppLocalizations.of(context)!.generatedByPrefix} ${_currentExplanation.providerModelName ?? AppLocalizations.of(context)!.unknownModel}',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.muted,
-                  ),
-                ),
+                _buildWordCard(theme, colors),
+                _buildVersionControls(),
               ],
             ),
           ),
@@ -466,4 +575,24 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
       },
     );
   }
+}
+
+class _DottedPatternPainter extends CustomPainter {
+  const _DottedPatternPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color;
+    for (var y = 6.0; y < size.height; y += 12) {
+      for (var x = 6.0; x < size.width; x += 12) {
+        canvas.drawCircle(Offset(x, y), 1, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DottedPatternPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
