@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:new_words/common/widgets/hedgehog.dart';
 import 'package:new_words/entities/story.dart';
 import 'package:new_words/common/widgets/state_message.dart';
 import 'package:new_words/features/practice/controllers/listening_session_controller.dart';
 import 'package:new_words/features/practice/models/listening_item.dart';
+import 'package:new_words/features/practice/presentation/practice_widgets.dart';
 import 'package:new_words/features/practice/utils/listening_scorer.dart';
 import 'package:new_words/theme/new_words_theme.dart';
 import 'package:new_words/features/stories/controllers/story_audio_controller.dart';
@@ -214,7 +216,7 @@ class ListeningViewState extends State<ListeningView> {
 
         final blocked = _blockedMessage(l10n);
         if (blocked != null) return _buildBlocked(blocked);
-        if (_session.isComplete) return _buildSummary(theme, l10n);
+        if (_session.isComplete) return _buildSummary(l10n);
         return _buildExercise(theme, l10n);
       },
     );
@@ -234,20 +236,7 @@ class ListeningViewState extends State<ListeningView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Text(
-                '${_session.position} / ${_session.total}',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const Spacer(),
-              _buildSpeedMenu(l10n),
-            ],
-          ),
-          const SizedBox(height: 8),
-          LinearProgressIndicator(value: _session.position / _session.total),
+          PracticeProgress(position: _session.position, total: _session.total),
           const SizedBox(height: 24),
           Text(
             item.isCloze
@@ -258,7 +247,7 @@ class ListeningViewState extends State<ListeningView> {
           const SizedBox(height: 12),
           _buildSentencePanel(theme, item, hidden),
           const SizedBox(height: 16),
-          _buildPlayRow(theme, l10n, item),
+          _buildPlayRow(l10n, item),
           const SizedBox(height: 16),
           TextField(
             controller: _input,
@@ -269,10 +258,7 @@ class ListeningViewState extends State<ListeningView> {
             // Scoring happens only here and on the Check button, never in
             // onChanged: an in-flight CJK IME composition must not be scored.
             onSubmitted: hidden ? (_) => _check() : null,
-            decoration: InputDecoration(
-              border: const OutlineInputBorder(),
-              hintText: l10n.listeningInputHint,
-            ),
+            decoration: InputDecoration(hintText: l10n.listeningInputHint),
           ),
           const SizedBox(height: 16),
           _buildActionRow(l10n, hidden),
@@ -338,71 +324,20 @@ class ListeningViewState extends State<ListeningView> {
     );
   }
 
-  Widget _buildPlayRow(
-    ThemeData theme,
-    AppLocalizations l10n,
-    ListeningItem item,
-  ) {
+  Widget _buildPlayRow(AppLocalizations l10n, ListeningItem item) {
     final replay = _played.contains(item.sentenceIndex);
     final label = replay ? l10n.listeningReplay : l10n.listeningPlay;
 
-    return Row(
-      children: [
-        Semantics(
-          button: true,
-          label: label,
-          child: FilledButton.tonalIcon(
-            onPressed: _playCurrent,
-            icon: Icon(replay ? Icons.replay : Icons.play_arrow),
-            // The Semantics above supplies the label for this button's node;
-            // excluding the Text's own keeps it from being announced twice.
-            label: ExcludeSemantics(child: Text(label)),
-          ),
-        ),
-        const SizedBox(width: 16),
-        if (_audio.isPlaying)
-          SizedBox(
-            width: 16,
-            height: 16,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              color: theme.colorScheme.primary,
-            ),
-          ),
-      ],
+    return PracticePlayRow(
+      label: label,
+      replay: replay,
+      onPressed: _playCurrent,
+      isPlaying: _audio.isPlaying,
+      rate: _audio.rate,
+      onRateChanged: _audio.setRate,
+      speedTooltip: l10n.storyPlaybackSpeed,
     );
   }
-
-  Widget _buildSpeedMenu(AppLocalizations l10n) {
-    return PopupMenuButton<double>(
-      tooltip: l10n.storyPlaybackSpeed,
-      initialValue: _audio.rate,
-      onSelected: _audio.setRate,
-      itemBuilder:
-          (context) =>
-              StoryAudioController.rateOptions
-                  .map(
-                    (rate) => PopupMenuItem<double>(
-                      value: rate,
-                      child: Text(_formatRate(rate)),
-                    ),
-                  )
-                  .toList(),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        child: Row(
-          children: [
-            const Icon(Icons.speed, size: 20),
-            const SizedBox(width: 4),
-            Text(_formatRate(_audio.rate)),
-          ],
-        ),
-      ),
-    );
-  }
-
-  static String _formatRate(double rate) =>
-      '${rate.toStringAsFixed(rate == rate.roundToDouble() ? 1 : 2)}x';
 
   Widget _buildActionRow(AppLocalizations l10n, bool hidden) {
     return Wrap(
@@ -417,7 +352,7 @@ class ListeningViewState extends State<ListeningView> {
             child: ExcludeSemantics(child: Text(l10n.listeningCheck)),
           ),
         ),
-        TextButton(
+        OutlinedButton(
           onPressed: hidden ? _session.reveal : null,
           child: Text(l10n.listeningShowAnswer),
         ),
@@ -435,45 +370,50 @@ class ListeningViewState extends State<ListeningView> {
     final revealed = _session.status == ListeningItemStatus.revealed;
     final isLast = _session.position >= _session.total;
 
-    final (String headline, Color color) = switch (score?.outcome) {
+    final (String headline, Color headlineColor) = switch (score?.outcome) {
       ListeningOutcome.pass => (l10n.listeningOutcomePass, colors.accent),
       ListeningOutcome.nearMiss => (l10n.listeningOutcomeNearMiss, colors.warn),
       ListeningOutcome.fail => (l10n.listeningOutcomeFail, colors.danger),
-      null => (l10n.listeningAnswerShown, theme.colorScheme.outline),
+      null => (l10n.listeningAnswerShown, colors.warn),
     };
+    final passed = score?.outcome == ListeningOutcome.pass && !revealed;
+    final reference = item.isCloze ? item.reference : item.sentence;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Icon(
-              score?.isPass == true ? Icons.check_circle : Icons.info_outline,
-              color: color,
-              size: 20,
-            ),
-            const SizedBox(width: 8),
-            Text(
-              headline,
-              style: theme.textTheme.titleSmall?.copyWith(color: color),
-            ),
-          ],
+        PracticeFeedbackCard(
+          pose: passed ? HedgehogPose.happy : HedgehogPose.saying,
+          headline: headline,
+          headlineColor: headlineColor,
+          backgroundColor: passed ? colors.accentSoft : colors.warnBackground,
+          celebrate: passed,
+          details: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.listeningReferenceLabel,
+                style: theme.textTheme.labelLarge,
+              ),
+              const SizedBox(height: 4),
+              Text(reference, style: theme.textTheme.bodyMedium),
+              if (score != null && !revealed) ...[
+                const SizedBox(height: 12),
+                Text(
+                  l10n.listeningDiffLabel,
+                  style: theme.textTheme.labelLarge,
+                ),
+                const SizedBox(height: 4),
+                PracticeDiff(diff: score.diff, metric: _session.metric),
+                const SizedBox(height: 8),
+                PracticeDiffLegend(
+                  missingLabel: l10n.listeningDiffMissing,
+                  extraLabel: l10n.listeningDiffExtra,
+                ),
+              ],
+            ],
+          ),
         ),
-        const SizedBox(height: 12),
-        Text(l10n.listeningReferenceLabel, style: theme.textTheme.labelLarge),
-        const SizedBox(height: 4),
-        Text(
-          item.isCloze ? item.reference : item.sentence,
-          style: theme.textTheme.bodyLarge,
-        ),
-        if (score != null && !revealed) ...[
-          const SizedBox(height: 12),
-          Text(l10n.listeningDiffLabel, style: theme.textTheme.labelLarge),
-          const SizedBox(height: 4),
-          _buildDiff(theme, score.diff),
-          const SizedBox(height: 8),
-          _buildDiffLegend(theme, l10n),
-        ],
         const SizedBox(height: 16),
         Wrap(
           spacing: 12,
@@ -495,104 +435,31 @@ class ListeningViewState extends State<ListeningView> {
     );
   }
 
-  /// Renders the diff: agreeing runs plain, missing runs underlined, invented
-  /// runs struck through.
-  Widget _buildDiff(ThemeData theme, List<DiffSegment> diff) {
-    final colors = theme.newWordsPalette;
-    final separator = _session.metric == ScoringMetric.character ? '' : ' ';
-    final base = theme.textTheme.bodyLarge;
-
-    return Text.rich(
-      TextSpan(
-        children: [
-          for (final (i, segment) in diff.indexed) ...[
-            if (i > 0 && separator.isNotEmpty) TextSpan(text: separator),
-            TextSpan(
-              text: segment.text,
-              style: switch (segment.kind) {
-                DiffKind.same => base,
-                DiffKind.missing => base?.copyWith(
-                  color: colors.danger,
-                  decoration: TextDecoration.underline,
-                  decorationColor: colors.danger,
-                ),
-                DiffKind.extra => base?.copyWith(
-                  color: colors.muted,
-                  decoration: TextDecoration.lineThrough,
-                ),
-              },
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  /// Legend for the diff, each label carrying the decoration it explains.
-  Widget _buildDiffLegend(ThemeData theme, AppLocalizations l10n) {
-    final colors = theme.newWordsPalette;
-    final small = theme.textTheme.bodySmall;
-    return Wrap(
-      spacing: 16,
-      children: [
-        Text(
-          l10n.listeningDiffMissing,
-          style: small?.copyWith(
-            color: colors.danger,
-            decoration: TextDecoration.underline,
-            decorationColor: colors.danger,
-          ),
-        ),
-        Text(
-          l10n.listeningDiffExtra,
-          style: small?.copyWith(
-            color: theme.colorScheme.outline,
-            decoration: TextDecoration.lineThrough,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSummary(ThemeData theme, AppLocalizations l10n) {
-    final colors = theme.newWordsPalette;
+  Widget _buildSummary(AppLocalizations l10n) {
     final results = _session.results;
+    final allPassed =
+        results.isNotEmpty && results.every((result) => result.isPass);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            l10n.listeningSummaryTitle,
-            style: theme.textTheme.headlineSmall,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            '${l10n.listeningSummaryScoreLabel}: '
-            '${_session.passCount} / ${results.length}',
-            style: theme.textTheme.titleMedium,
+          PracticeSummaryHeader(
+            pose: allPassed ? HedgehogPose.happy : HedgehogPose.idle,
+            title: l10n.listeningSummaryTitle,
+            score:
+                '${l10n.listeningSummaryScoreLabel}: '
+                '${_session.passCount} / ${results.length}',
           ),
           const SizedBox(height: 24),
           for (final result in results) ...[
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  result.isPass ? Icons.check_circle : Icons.cancel_outlined,
-                  size: 18,
-                  color: result.isPass ? colors.accent : colors.muted,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    result.item.isCloze
-                        ? result.item.reference
-                        : result.item.sentence,
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                ),
-              ],
+            PracticeSummaryItem(
+              isPass: result.isPass,
+              text:
+                  result.item.isCloze
+                      ? result.item.reference
+                      : result.item.sentence,
             ),
             const SizedBox(height: 8),
           ],
