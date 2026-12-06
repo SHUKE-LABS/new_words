@@ -27,6 +27,7 @@ import 'package:new_words/features/legal/presentation/privacy_policy_screen.dart
 import 'package:new_words/features/subscription/presentation/subscription_paywall_screen.dart';
 import 'package:new_words/common/constants/routes.dart'; // Updated import
 import 'package:new_words/common/navigation/app_navigator.dart';
+import 'package:new_words/common/widgets/hedgehog.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/dependency_injection.dart' as di;
 import 'package:new_words/theme/new_words_theme.dart';
@@ -234,7 +235,14 @@ class AuthWrapper extends StatelessWidget {
     if (!auth.isInitialized) {
       return const Scaffold(
         body: Center(
-          child: CircularProgressIndicator(key: Key('auth_init_loading')),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Hedgehog(pose: HedgehogPose.idle, size: 120),
+              SizedBox(height: 16),
+              CircularProgressIndicator(key: Key('auth_init_loading')),
+            ],
+          ),
         ),
       );
     }

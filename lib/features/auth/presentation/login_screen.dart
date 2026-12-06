@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:new_words/features/auth/controllers/login_controller.dart'; // Import LoginController
 import 'package:new_words/common/constants/routes.dart';
-// Provider is still needed if AuthProvider is used for global state, but not directly for form logic here.
-// import 'package:provider/provider.dart';
-// import 'package:new_words/providers/auth_provider.dart';
+import 'package:new_words/common/widgets/hedgehog.dart';
+import 'package:new_words/features/auth/controllers/login_controller.dart';
+import 'package:new_words/generated/app_localizations.dart';
+import 'package:new_words/theme/new_words_theme.dart';
 
 class LoginScreen extends StatefulWidget {
   static const routeName = '/login';
@@ -44,43 +44,40 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // final auth = Provider.of<AuthProvider>(context); // AuthProvider might still be used for global state like isLoading or error
+    final colors = context.newWordsPalette;
+    final textTheme = Theme.of(context).textTheme;
+    final localizations = AppLocalizations.of(context)!;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Login')),
       body: Center(
-        // Added Center for better layout
         child: SingleChildScrollView(
-          // Added SingleChildScrollView
           padding: const EdgeInsets.all(16.0),
           child: Form(
-            key: _controller.formKey, // Use controller's formKey
+            key: _controller.formKey,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
+                const Hedgehog(pose: HedgehogPose.idle, size: 120),
+                const SizedBox(height: 8),
+                Text(
+                  localizations.newWordsTitle,
+                  style: textTheme.headlineSmall,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 24),
                 TextFormField(
-                  controller:
-                      _controller
-                          .emailController, // Use controller's emailController
-                  decoration: const InputDecoration(
-                    labelText: 'Email',
-                    border: OutlineInputBorder(), // Added border
-                  ),
+                  controller: _controller.emailController,
+                  decoration: const InputDecoration(labelText: 'Email'),
                   keyboardType: TextInputType.emailAddress,
-                  validator:
-                      _controller
-                          .validateUsername, // Use controller's validator
-                  textInputAction:
-                      TextInputAction.next, // Added: Move to next field
+                  validator: _controller.validateUsername,
+                  textInputAction: TextInputAction.next,
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
-                  controller:
-                      _controller
-                          .passwordController, // Use controller's passwordController
+                  controller: _controller.passwordController,
                   decoration: InputDecoration(
                     labelText: 'Password',
-                    border: const OutlineInputBorder(), // Added border
                     suffixIcon: IconButton(
                       icon: Icon(
                         _isPasswordVisible
@@ -95,47 +92,37 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                   obscureText: !_isPasswordVisible,
-                  validator:
-                      _controller
-                          .validatePassword, // Use controller's validator
+                  validator: _controller.validatePassword,
                   onFieldSubmitted: (_) {
-                    // Ensure not submitting already
                     if (!_isSubmittingUI) {
                       _controller.submitForm(context);
                     }
                   },
-                  textInputAction:
-                      TextInputAction.done, // Added: Show 'done' action
+                  textInputAction: TextInputAction.done,
                 ),
                 const SizedBox(height: 20),
-                if (_isSubmittingUI) // Use local UI state for progress indicator
+                if (_isSubmittingUI)
                   const CircularProgressIndicator()
                 else
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      // Added style for better appearance
-                      minimumSize: const Size(double.infinity, 48),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: () => _controller.submitForm(context),
+                      child: const Text('Login'),
                     ),
-                    onPressed: () => _controller.submitForm(context),
-                    child: const Text('Login'),
                   ),
-                // Removed direct error display:
-                // if (auth.error != null && !auth.isLoading)
-                //   Padding(
-                //     padding: const EdgeInsets.only(top: 8.0),
-                //     child: Text(
-                //       auth.error!,
-                //     ),
-                //   ),
                 const SizedBox(height: 20),
                 TextButton(
+                  style: TextButton.styleFrom(foregroundColor: colors.accent),
                   onPressed: () => _navigateToRegister(context),
                   child: const Text('Don\'t have an account? Register'),
                 ),
                 const SizedBox(height: 16),
                 TextButton(
+                  style: TextButton.styleFrom(foregroundColor: colors.accent),
                   onPressed:
-                      () => Navigator.of(context).pushNamed('/privacy-policy'),
+                      () =>
+                          Navigator.of(context).pushNamed(Routes.privacyPolicy),
                   child: const Text('Privacy Policy'),
                 ),
               ],
