@@ -8,7 +8,7 @@ class StoryList extends StatefulWidget {
   final bool isLoading;
   final String? error;
   final bool canLoadMore;
-  final VoidCallback onRefresh;
+  final Future<void> Function() onRefresh;
   final VoidCallback onLoadMore;
   final VoidCallback onClearError;
   final String emptyMessage;
@@ -83,12 +83,11 @@ class _StoryListState extends State<StoryList> {
 
     // Show stories list
     return RefreshIndicator(
-      onRefresh: () async {
-        widget.onRefresh();
-      },
+      onRefresh: widget.onRefresh,
       child: ListView.builder(
         controller: _scrollController,
-        padding: const EdgeInsets.all(16),
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         itemCount:
             widget.stories.length +
             (widget.canLoadMore || widget.isLoading ? 1 : 0),
