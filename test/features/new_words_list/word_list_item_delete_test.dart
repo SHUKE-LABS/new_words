@@ -81,6 +81,7 @@ void main() {
 
       verify(service.deleteWord(1)).called(1);
       expect(find.byType(WordListItem), findsOneWidget);
+      expect(tester.getSize(find.byType(WordListItem)).height, greaterThan(0));
       expect(find.text('Word deleted successfully'), findsNothing);
       expect(find.text('Failed to delete word'), findsNothing);
 
@@ -107,6 +108,7 @@ void main() {
 
       verify(service.deleteWord(1)).called(1);
       expect(find.byType(WordListItem), findsOneWidget);
+      expect(find.text('hedgehog').hitTestable(), findsOneWidget);
       expect(find.text('Failed to delete word'), findsOneWidget);
       expect(find.text('Word deleted successfully'), findsNothing);
     },
