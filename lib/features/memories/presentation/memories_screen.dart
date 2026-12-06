@@ -86,7 +86,7 @@ class _MemoriesScreenState extends State<MemoriesScreen> {
               subtitle: AppLocalizations.of(context)!.startLearningWords,
               action: ElevatedButton(
                 onPressed: _refreshMemories,
-                child: Text(AppLocalizations.of(context)!.refreshButton),
+                child: Text(AppLocalizations.of(context)!.refreshListButton),
               ),
             );
           }

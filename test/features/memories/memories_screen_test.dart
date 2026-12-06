@@ -114,9 +114,9 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('New explanation'), findsOneWidget);
+    expect(find.text('Refresh'), findsOneWidget);
 
-    await tester.tap(find.text('New explanation'));
+    await tester.tap(find.text('Refresh'));
     await tester.pumpAndSettle();
 
     verify(service.getSpacedRepetitionWords()).called(2);

@@ -49,9 +49,9 @@ void main() {
       find.text('No words added yet. Tap + to add your first word!'),
       findsOneWidget,
     );
-    expect(find.text('New explanation'), findsOneWidget);
+    expect(find.text('Refresh'), findsOneWidget);
 
-    await tester.tap(find.text('New explanation'));
+    await tester.tap(find.text('Refresh'));
     await tester.pumpAndSettle();
 
     verify(service.listWords(any, any)).called(2);
