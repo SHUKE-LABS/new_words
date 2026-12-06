@@ -2,7 +2,7 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v1.23.5 … v1.10.6 (2026-12-06)
+## v1.23.6 … v1.10.6 (2026-12-06)
 
 ### Features
 - feat: add NewWords design tokens (#95) (#116)
@@ -22,6 +22,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 ### Fixes
 - fix: preserve add-word dialog confirm label (#111)
 - fix: restore saying hedgehog bubble dimensions (#142)
+- fix: size stories appbar tabs correctly (#143)
 
 ### Refactors
 - refactor: remove dead in-app updater (#132)
@@ -53,6 +54,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - Fix bold TTS markdown rendering (#141)
 - release: v1.23.4
 - release: v1.23.5
+- release: v1.23.6
 
 ## v1.10.5 (2026-12-04)
 
