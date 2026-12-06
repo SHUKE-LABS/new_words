@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:new_words/features/auth/controllers/register_controller.dart'; // Import RegisterController
 import 'package:new_words/common/constants/routes.dart';
+import 'package:new_words/common/widgets/hedgehog.dart';
 import 'package:new_words/entities/language.dart';
-// Provider and AuthProvider might still be used for global state, but not directly for form/language logic here.
-// import 'package:provider/provider.dart';
-// import 'package:new_words/providers/auth_provider.dart';
-// SettingsService and locator are used within the controller
-// Util is used within the controller
+import 'package:new_words/features/auth/controllers/register_controller.dart';
+import 'package:new_words/generated/app_localizations.dart';
+import 'package:new_words/theme/new_words_theme.dart';
 
 class RegisterPage extends StatefulWidget {
   static const routeName = '/register';
@@ -73,10 +71,7 @@ class _RegisterPageState extends State<RegisterPage> {
     required String hintText,
   }) {
     return DropdownButtonFormField<String>(
-      decoration: InputDecoration(
-        labelText: hintText,
-        border: const OutlineInputBorder(), // Added border
-      ),
+      decoration: InputDecoration(labelText: hintText),
       initialValue: currentValue,
       hint: Text(hintText),
       isExpanded: true,
@@ -94,63 +89,52 @@ class _RegisterPageState extends State<RegisterPage> {
 
   @override
   Widget build(BuildContext context) {
-    // final auth = Provider.of<AuthProvider>(context); // May still be used for global auth state
+    final colors = context.newWordsPalette;
+    final textTheme = Theme.of(context).textTheme;
+    final localizations = AppLocalizations.of(context)!;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Register')),
       body: Center(
-        // Added Center
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16.0),
           child: Form(
-            key: _controller.formKey, // Use controller's formKey
+            key: _controller.formKey,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
+                const Hedgehog(pose: HedgehogPose.idle, size: 120),
+                const SizedBox(height: 8),
+                Text(
+                  localizations.newWordsTitle,
+                  style: textTheme.headlineSmall,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 24),
                 TextFormField(
-                  controller:
-                      _controller
-                          .emailController, // Use controller's emailController
-                  decoration: const InputDecoration(
-                    labelText: 'Email',
-                    border: OutlineInputBorder(),
-                  ),
+                  controller: _controller.emailController,
+                  decoration: const InputDecoration(labelText: 'Email'),
                   keyboardType: TextInputType.emailAddress,
-                  validator:
-                      _controller.validateEmail, // Use controller's validator
+                  validator: _controller.validateEmail,
                   textInputAction: TextInputAction.next,
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
-                  controller:
-                      _controller
-                          .passwordController, // Use controller's passwordController
-                  decoration: const InputDecoration(
-                    labelText: 'Password',
-                    border: OutlineInputBorder(),
-                  ),
+                  controller: _controller.passwordController,
+                  decoration: const InputDecoration(labelText: 'Password'),
                   obscureText: true,
-                  validator:
-                      _controller
-                          .validatePassword, // Use controller's validator
+                  validator: _controller.validatePassword,
                   textInputAction: TextInputAction.next,
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
-                  controller:
-                      _controller
-                          .confirmPasswordController, // Use controller's confirmPasswordController
+                  controller: _controller.confirmPasswordController,
                   decoration: const InputDecoration(
                     labelText: 'Confirm Password',
-                    border: OutlineInputBorder(),
                   ),
                   obscureText: true,
-                  validator:
-                      _controller
-                          .validateConfirmPassword, // Use controller's validator
-                  textInputAction:
-                      TextInputAction
-                          .done, // Or .next if wanting to tab to dropdowns
+                  validator: _controller.validateConfirmPassword,
+                  textInputAction: TextInputAction.done,
                   onFieldSubmitted: (_) {
                     if (!_isLoadingLanguagesUI && !_isSubmittingUI) {
                       _controller.submitForm(context);
@@ -185,23 +169,16 @@ class _RegisterPageState extends State<RegisterPage> {
                 else if (_isSubmittingUI)
                   const CircularProgressIndicator()
                 else
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      minimumSize: const Size(double.infinity, 48),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: () => _controller.submitForm(context),
+                      child: const Text('Register'),
                     ),
-                    onPressed: () => _controller.submitForm(context),
-                    child: const Text('Register'),
                   ),
-                // Removed direct error display:
-                // if (auth.error != null && !auth.isLoading)
-                //   Padding(
-                //     padding: const EdgeInsets.only(top: 8.0),
-                //     child: Text(
-                //       auth.error!,
-                //     ),
-                //   ),
                 const SizedBox(height: 20),
                 TextButton(
+                  style: TextButton.styleFrom(foregroundColor: colors.accent),
                   onPressed: () => _navigateToLogin(context),
                   child: const Text('Already have an account? Login'),
                 ),
