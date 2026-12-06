@@ -1,7 +1,6 @@
 class Routes {
   static const String login = '/login';
   static const String register = '/register';
-  static const String home = '/home';
   static const String mainMenu = '/main-menu';
   static const String settings = '/settings';
   static const String deleteAccount = '/account/delete';
