@@ -3,6 +3,7 @@ import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:provider/provider.dart';
 import 'package:new_words/entities/word_explanation.dart';
 import 'package:new_words/features/word_detail/presentation/word_detail_screen.dart';
+import 'package:new_words/common/widgets/state_message.dart';
 import 'package:new_words/providers/memories_provider.dart';
 import 'package:new_words/theme/new_words_theme.dart';
 
@@ -51,58 +52,24 @@ class _DailyWordsScreenState extends State<DailyWordsScreen> {
           }
 
           if (provider.dateError != null) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.error_outline, size: 64, color: colors.muted),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Failed to load words',
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    provider.dateError!,
-                    style: Theme.of(context).textTheme.bodyMedium,
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    onPressed: _refreshWords,
-                    child: const Text('Retry'),
-                  ),
-                ],
+            return StateMessage(
+              title: 'Failed to load words',
+              subtitle: provider.dateError,
+              variant: StateMessageVariant.error,
+              action: ElevatedButton(
+                onPressed: _refreshWords,
+                child: const Text('Retry'),
               ),
             );
           }
 
           if (provider.dateWords.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.event_note_outlined,
-                    size: 64,
-                    color: colors.muted,
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'No words found',
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'No words were learned on this date.',
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    onPressed: _refreshWords,
-                    child: const Text('Refresh'),
-                  ),
-                ],
+            return StateMessage(
+              title: 'No words found',
+              subtitle: 'No words were learned on this date.',
+              action: ElevatedButton(
+                onPressed: _refreshWords,
+                child: const Text('Refresh'),
               ),
             );
           }

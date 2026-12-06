@@ -6,7 +6,7 @@ import 'package:new_words/features/memories/presentation/daily_words_screen.dart
 import 'package:new_words/features/word_detail/presentation/word_detail_screen.dart';
 import 'package:new_words/providers/memories_provider.dart';
 import 'package:new_words/generated/app_localizations.dart';
-import 'package:new_words/theme/new_words_theme.dart';
+import 'package:new_words/common/widgets/state_message.dart';
 
 class MemoriesScreen extends StatefulWidget {
   const MemoriesScreen({super.key});
@@ -59,7 +59,6 @@ class _MemoriesScreenState extends State<MemoriesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.newWordsPalette;
     return Scaffold(
       appBar: AppBar(title: Text(AppLocalizations.of(context)!.memoriesTitle)),
       body: Consumer<MemoriesProvider>(
@@ -69,58 +68,24 @@ class _MemoriesScreenState extends State<MemoriesScreen> {
           }
 
           if (provider.memoriesError != null && provider.memoryWords.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.error_outline, size: 64, color: colors.muted),
-                  const SizedBox(height: 16),
-                  Text(
-                    AppLocalizations.of(context)!.failedToLoadMemories,
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    provider.memoriesError!,
-                    style: Theme.of(context).textTheme.bodyMedium,
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    onPressed: _refreshMemories,
-                    child: Text(AppLocalizations.of(context)!.retryButton),
-                  ),
-                ],
+            return StateMessage(
+              title: AppLocalizations.of(context)!.failedToLoadMemories,
+              subtitle: provider.memoriesError,
+              variant: StateMessageVariant.error,
+              action: ElevatedButton(
+                onPressed: _refreshMemories,
+                child: Text(AppLocalizations.of(context)!.retryButton),
               ),
             );
           }
 
           if (provider.memoryWords.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.psychology_outlined,
-                    size: 64,
-                    color: colors.muted,
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    AppLocalizations.of(context)!.noMemoriesYet,
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    AppLocalizations.of(context)!.startLearningWords,
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    onPressed: _refreshMemories,
-                    child: Text(AppLocalizations.of(context)!.refreshButton),
-                  ),
-                ],
+            return StateMessage(
+              title: AppLocalizations.of(context)!.noMemoriesYet,
+              subtitle: AppLocalizations.of(context)!.startLearningWords,
+              action: ElevatedButton(
+                onPressed: _refreshMemories,
+                child: Text(AppLocalizations.of(context)!.refreshButton),
               ),
             );
           }

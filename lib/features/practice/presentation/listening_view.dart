@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:new_words/entities/story.dart';
+import 'package:new_words/common/widgets/state_message.dart';
 import 'package:new_words/features/practice/controllers/listening_session_controller.dart';
 import 'package:new_words/features/practice/models/listening_item.dart';
 import 'package:new_words/features/practice/utils/listening_scorer.dart';
@@ -212,35 +213,15 @@ class ListeningViewState extends State<ListeningView> {
         }
 
         final blocked = _blockedMessage(l10n);
-        if (blocked != null) return _buildBlocked(theme, blocked);
+        if (blocked != null) return _buildBlocked(blocked);
         if (_session.isComplete) return _buildSummary(theme, l10n);
         return _buildExercise(theme, l10n);
       },
     );
   }
 
-  Widget _buildBlocked(ThemeData theme, String message) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.hearing_disabled,
-              size: 48,
-              color: theme.colorScheme.outline,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyLarge,
-            ),
-          ],
-        ),
-      ),
-    );
+  Widget _buildBlocked(String message) {
+    return StateMessage(title: message);
   }
 
   Widget _buildExercise(ThemeData theme, AppLocalizations l10n) {
