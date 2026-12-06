@@ -82,6 +82,7 @@ dev_dependencies:
   # rules and activating additional ones.
   flutter_lints: ^5.0.0
   build_runner: ^2.4.15 # Add build_runner here
+  image: ^4.7.2 # Generates the unsupported multi-layer ICO/favicon outputs
   mockito: ^5.4.4  # For mocking in tests
   json_annotation: ^4.9.0  # For JSON serialization annotations
 
@@ -157,5 +158,15 @@ flutter_launcher_icons:
   android: true
   ios: true
   remove_alpha_ios: true
-  image_path: "assets/icon/1024.png"  # Path to your icon image
-  adaptive_icon_background: "#FFFFFF"  # For Android adaptive icons (optional)
+  image_path: "assets/icon/1024.png"
+  adaptive_icon_background: "#1FAF6E"
+  adaptive_icon_foreground: "assets/icon/foreground.png"
+  adaptive_icon_foreground_inset: 0
+  web:
+    generate: true
+    image_path: "assets/icon/1024.png"
+    background_color: "#F6F7FB"
+    theme_color: "#1FAF6E"
+  macos:
+    generate: true
+    image_path: "assets/icon/1024.png"
