@@ -83,6 +83,7 @@ dev_dependencies:
   image: ^4.7.2 # Generates the unsupported multi-layer ICO/favicon outputs
   mockito: ^5.4.4  # For mocking in tests
   json_annotation: ^4.9.0  # For JSON serialization annotations
+  xml: ^6.6.1 # Parses SVG source assets in tests
 
 # url_launcher_android 6.3.26+ pulls androidx.core 1.17.0 and browser 1.9.0,
 # which require AGP 8.9.1+. Keep the newest compatible release while this app
