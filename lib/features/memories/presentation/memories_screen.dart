@@ -7,6 +7,7 @@ import 'package:new_words/features/word_detail/presentation/word_detail_screen.d
 import 'package:new_words/providers/memories_provider.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/common/widgets/state_message.dart';
+import 'package:new_words/theme/new_words_theme.dart';
 
 class MemoriesScreen extends StatefulWidget {
   const MemoriesScreen({super.key});
@@ -100,9 +101,24 @@ class _MemoriesScreenState extends State<MemoriesScreen> {
                 final spacedRepetitionText = provider.getSpacedRepetitionText(
                   word,
                 );
+                final theme = Theme.of(context);
+                final colors = context.newWordsPalette;
 
-                return Card(
+                return Container(
                   margin: const EdgeInsets.only(bottom: 16),
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    color: colors.card,
+                    borderRadius: theme.newWordsRadii.card,
+                    boxShadow: [
+                      BoxShadow(color: colors.line, offset: const Offset(0, 2)),
+                      BoxShadow(
+                        color: colors.cardShadow,
+                        offset: const Offset(0, 6),
+                        blurRadius: 14,
+                      ),
+                    ],
+                  ),
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Column(
@@ -116,18 +132,14 @@ class _MemoriesScreenState extends State<MemoriesScreen> {
                               Expanded(
                                 child: Text(
                                   '$spacedRepetitionText - ${word.wordText}',
-                                  style: Theme.of(
-                                    context,
-                                  ).textTheme.titleMedium?.copyWith(
-                                    color:
-                                        Theme.of(context).colorScheme.primary,
-                                    fontWeight: FontWeight.w600,
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    color: colors.accent,
                                   ),
                                 ),
                               ),
                               Icon(
                                 Icons.chevron_right,
-                                color: Theme.of(context).colorScheme.primary,
+                                color: colors.accent,
                                 size: 24,
                               ),
                             ],
@@ -140,7 +152,9 @@ class _MemoriesScreenState extends State<MemoriesScreen> {
                           child: MarkdownBody(
                             data: _truncateMarkdown(word.markdownExplanation),
                             styleSheet: MarkdownStyleSheet(
-                              p: Theme.of(context).textTheme.bodyMedium,
+                              p: theme.textTheme.bodyMedium?.copyWith(
+                                color: colors.muted,
+                              ),
                               textAlign: WrapAlignment.start,
                             ),
                           ),
