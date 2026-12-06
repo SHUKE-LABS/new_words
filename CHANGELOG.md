@@ -2,7 +2,7 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v1.17.0 … v1.10.6 (2026-12-06)
+## v1.17.1 … v1.10.6 (2026-12-06)
 
 ### Features
 - feat: add NewWords design tokens (#95) (#116)
@@ -27,6 +27,8 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - release: v1.15.0
 - release: v1.16.0
 - release: v1.17.0
+- test: cover pending word deletion (#124)
+- release: v1.17.1
 
 ## v1.10.5 (2026-12-04)
 
