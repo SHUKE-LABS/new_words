@@ -2,7 +2,7 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v1.17.1 … v1.10.6 (2026-12-06)
+## v1.18.0 … v1.10.6 (2026-12-06)
 
 ### Features
 - feat: add NewWords design tokens (#95) (#116)
@@ -12,6 +12,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - feat: redesign story detail read view (#121)
 - feat(practice): redesign listening and speaking feedback (#122)
 - feat(stories): redesign stories surface (#101) (#123)
+- feat: redesign navigation and add-word dialog (#125)
 
 ### Fixes
 - fix: preserve add-word dialog confirm label (#111)
@@ -29,6 +30,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - release: v1.17.0
 - test: cover pending word deletion (#124)
 - release: v1.17.1
+- release: v1.18.0
 
 ## v1.10.5 (2026-12-04)
 
