@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:new_words/common/widgets/hedgehog.dart';
 import 'package:new_words/providers/stories_provider.dart';
 import 'package:new_words/theme/new_words_theme.dart';
 
@@ -33,8 +34,8 @@ class _GenerateStoriesDialogState extends State<GenerateStoriesDialog> {
     final colors = context.newWordsPalette;
 
     List<String>? customWords;
-    if (_useCustomWords && _wordsController.text.trim().isNotEmpty) {
-      customWords = _parseCustomWords(_wordsController.text.trim());
+    if (_useCustomWords) {
+      customWords = _parseCustomWords(_wordsController.text);
       if (customWords.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -51,18 +52,28 @@ class _GenerateStoriesDialogState extends State<GenerateStoriesDialog> {
         customWords: customWords,
       );
 
+      if (!mounted) return;
+
       if (newStories != null && newStories.isNotEmpty) {
-        if (mounted) {
-          Navigator.of(context).pop(newStories); // Return the generated stories
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                '${newStories.length} ${newStories.length == 1 ? 'story' : 'stories'} generated successfully!',
-              ),
-              backgroundColor: colors.accent,
+        final messenger = ScaffoldMessenger.of(context);
+        Navigator.of(context).pop(newStories);
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              '${newStories.length} ${newStories.length == 1 ? 'story' : 'stories'} generated successfully!',
             ),
-          );
-        }
+            backgroundColor: colors.accent,
+          ),
+        );
+      } else if (provider.generateError != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Failed to generate stories: ${provider.generateError}',
+            ),
+            backgroundColor: colors.danger,
+          ),
+        );
       }
     } catch (e) {
       if (mounted) {
@@ -86,128 +97,179 @@ class _GenerateStoriesDialogState extends State<GenerateStoriesDialog> {
 
     return Consumer<StoriesProvider>(
       builder: (context, provider, child) {
-        return AlertDialog(
-          title: const Text('Generate Stories'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Create learning stories using vocabulary words in your learning language.',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colors.muted,
-                  ),
+        final isGenerating = provider.isGenerating;
+
+        Widget buildSourceOption({
+          required bool value,
+          required String title,
+          required String subtitle,
+        }) {
+          final selected = _useCustomWords == value;
+          return Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            child: Material(
+              color: selected ? colors.accentSoft : colors.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: radii.input,
+                side: BorderSide(color: selected ? colors.accent : colors.line),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: RadioListTile<bool>(
+                title: Text(title),
+                subtitle: Text(subtitle),
+                value: value,
+                activeColor: colors.accent,
+                enabled: !isGenerating,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 4,
                 ),
-                const SizedBox(height: 20),
+              ),
+            ),
+          );
+        }
 
-                RadioGroup<bool>(
-                  groupValue: _useCustomWords,
-                  onChanged: (value) {
-                    if (value == null) return;
-                    setState(() {
-                      _useCustomWords = value;
-                    });
-                  },
-                  child: Column(
+        return Dialog(
+          backgroundColor: colors.surface,
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 24,
+            vertical: 24,
+          ),
+          shape: RoundedRectangleBorder(borderRadius: radii.dialog),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Option 1: Use recent vocabulary
-                      RadioListTile<bool>(
-                        title: const Text('Use Recent Vocabulary'),
-                        subtitle: const Text(
-                          'Generate stories from your recently added words',
+                      const Hedgehog(pose: HedgehogPose.idle, size: 64),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Generate Stories',
+                              style: theme.textTheme.titleMedium,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Create learning stories using vocabulary words in your learning language.',
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: colors.muted,
+                              ),
+                            ),
+                          ],
                         ),
-                        value: false,
-                        contentPadding: EdgeInsets.zero,
-                      ),
-
-                      // Option 2: Custom words
-                      RadioListTile<bool>(
-                        title: const Text('Custom Words'),
-                        subtitle: const Text(
-                          'Specify your own words for the story',
-                        ),
-                        value: true,
-                        contentPadding: EdgeInsets.zero,
                       ),
                     ],
                   ),
-                ),
-
-                // Custom words input
-                if (_useCustomWords) ...[
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: _wordsController,
-                    decoration: const InputDecoration(
-                      labelText: 'Words (comma-separated)',
-                      hintText: 'adventure, mountain, discover',
-                      border: OutlineInputBorder(),
+                  const SizedBox(height: 20),
+                  RadioGroup<bool>(
+                    groupValue: _useCustomWords,
+                    onChanged: (value) {
+                      if (isGenerating || value == null) return;
+                      setState(() {
+                        _useCustomWords = value;
+                      });
+                    },
+                    child: Column(
+                      children: [
+                        buildSourceOption(
+                          value: false,
+                          title: 'Use Recent Vocabulary',
+                          subtitle:
+                              'Generate stories from your recently added words',
+                        ),
+                        buildSourceOption(
+                          value: true,
+                          title: 'Custom Words',
+                          subtitle: 'Specify your own words for the story',
+                        ),
+                      ],
                     ),
-                    maxLines: 3,
-                    enabled: !provider.isGenerating,
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Tip: Use 1-10 words for best results. More words will create multiple stories.',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colors.muted,
-                    ),
-                  ),
-                ],
-
-                // Error message
-                if (provider.generateError != null) ...[
-                  const SizedBox(height: 16),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: colors.danger.withValues(alpha: 0.1),
-                      borderRadius: radii.input,
-                      border: Border.all(
-                        color: colors.danger.withValues(alpha: 0.3),
+                  if (_useCustomWords) ...[
+                    const SizedBox(height: 4),
+                    TextField(
+                      controller: _wordsController,
+                      decoration: const InputDecoration(
+                        labelText: 'Words (comma-separated)',
+                        hintText: 'adventure, mountain, discover',
                       ),
+                      maxLines: 3,
+                      enabled: !isGenerating,
                     ),
-                    child: Text(
-                      provider.generateError!,
+                    const SizedBox(height: 8),
+                    Text(
+                      'Tip: Use 1-10 words for best results. More words will create multiple stories.',
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: colors.danger,
+                        color: colors.muted,
                       ),
                     ),
+                  ],
+                  if (provider.generateError != null) ...[
+                    const SizedBox(height: 16),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: colors.danger.withValues(alpha: 0.1),
+                        borderRadius: radii.input,
+                        border: Border.all(
+                          color: colors.danger.withValues(alpha: 0.3),
+                        ),
+                      ),
+                      child: Text(
+                        provider.generateError!,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.danger,
+                        ),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      TextButton(
+                        onPressed:
+                            isGenerating
+                                ? null
+                                : () => Navigator.of(context).pop(),
+                        child: const Text('Cancel'),
+                      ),
+                      const SizedBox(width: 8),
+                      FilledButton(
+                        onPressed: isGenerating ? null : _generateStories,
+                        child:
+                            isGenerating
+                                ? Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    const Text('Generating...'),
+                                  ],
+                                )
+                                : const Text('Generate'),
+                      ),
+                    ],
                   ),
                 ],
-              ],
+              ),
             ),
           ),
-          actions: [
-            TextButton(
-              onPressed:
-                  provider.isGenerating
-                      ? null
-                      : () {
-                        Navigator.of(context).pop();
-                      },
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: provider.isGenerating ? null : _generateStories,
-              child:
-                  provider.isGenerating
-                      ? const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          ),
-                          SizedBox(width: 8),
-                          Text('Generating...'),
-                        ],
-                      )
-                      : const Text('Generate'),
-            ),
-          ],
         );
       },
     );

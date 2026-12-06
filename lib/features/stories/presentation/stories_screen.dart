@@ -5,6 +5,7 @@ import 'package:new_words/providers/stories_provider.dart';
 import 'package:new_words/features/stories/presentation/widgets/story_list.dart';
 import 'package:new_words/features/stories/presentation/widgets/generate_stories_dialog.dart';
 import 'package:new_words/generated/app_localizations.dart';
+import 'package:new_words/theme/new_words_theme.dart';
 
 class StoriesScreen extends StatefulWidget {
   const StoriesScreen({super.key});
@@ -112,29 +113,66 @@ class _StoriesScreenState extends State<StoriesScreen>
     }
   }
 
+  PreferredSizeWidget _buildStoryTabs(
+    BuildContext context,
+    AppLocalizations localizations,
+  ) {
+    final theme = Theme.of(context);
+    final colors = context.newWordsPalette;
+    final radii = context.newWordsRadii;
+
+    return PreferredSize(
+      preferredSize: const Size.fromHeight(64),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: colors.tagBackground,
+            borderRadius: radii.pill,
+          ),
+          child: TabBar(
+            controller: _tabController,
+            onTap: _onTabChanged,
+            indicator: BoxDecoration(
+              color: colors.accentSoft,
+              borderRadius: radii.pill,
+            ),
+            indicatorSize: TabBarIndicatorSize.tab,
+            indicatorPadding: const EdgeInsets.all(4),
+            dividerColor: Colors.transparent,
+            labelColor: colors.accent,
+            unselectedLabelColor: colors.muted,
+            labelStyle: theme.textTheme.labelLarge,
+            unselectedLabelStyle: theme.textTheme.labelLarge,
+            overlayColor: WidgetStatePropertyAll(
+              colors.accentSoft.withValues(alpha: 0.5),
+            ),
+            tabs: [
+              Tab(
+                text: localizations.myStoriesTab,
+                icon: const Icon(Icons.book),
+              ),
+              Tab(
+                text: localizations.discoverTab,
+                icon: const Icon(Icons.explore),
+              ),
+              Tab(
+                text: localizations.favoritesTab,
+                icon: const Icon(Icons.favorite),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: Text(AppLocalizations.of(context)!.storiesTitle),
-        bottom: TabBar(
-          controller: _tabController,
-          onTap: _onTabChanged,
-          tabs: [
-            Tab(
-              text: AppLocalizations.of(context)!.myStoriesTab,
-              icon: const Icon(Icons.book),
-            ),
-            Tab(
-              text: AppLocalizations.of(context)!.discoverTab,
-              icon: const Icon(Icons.explore),
-            ),
-            Tab(
-              text: AppLocalizations.of(context)!.favoritesTab,
-              icon: const Icon(Icons.favorite),
-            ),
-          ],
-        ),
+        bottom: _buildStoryTabs(context, AppLocalizations.of(context)!),
         actions: [
           IconButton(
             icon: const Icon(Icons.add),

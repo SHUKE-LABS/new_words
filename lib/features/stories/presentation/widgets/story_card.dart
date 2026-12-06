@@ -26,9 +26,20 @@ class StoryCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = context.newWordsPalette;
     final radii = context.newWordsRadii;
+    final statusColor = story.isRead ? colors.accent : colors.warn;
+    final statusBackground =
+        story.isRead ? colors.accentSoft : colors.warnBackground;
 
     return Card(
-      elevation: 2,
+      margin: EdgeInsets.zero,
+      color: colors.card,
+      elevation: 3,
+      shadowColor: colors.cardShadow,
+      shape: RoundedRectangleBorder(
+        borderRadius: radii.card,
+        side: BorderSide(color: colors.line),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => _navigateToDetail(context),
         borderRadius: radii.card,
@@ -37,27 +48,36 @@ class StoryCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header with read status only
-              Row(
-                children: [
-                  // Read status indicator
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: story.isRead ? colors.accent : colors.warn,
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: statusBackground,
+                  borderRadius: radii.pill,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: statusColor,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    story.isRead ? 'Read' : 'Unread',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: story.isRead ? colors.accent : colors.warn,
-                      fontWeight: FontWeight.w500,
+                    const SizedBox(width: 6),
+                    Text(
+                      story.isRead ? 'Read' : 'Unread',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: statusColor,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
 
               const SizedBox(height: 12),
@@ -85,20 +105,13 @@ class StoryCard extends StatelessWidget {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: theme.colorScheme.primary.withValues(
-                              alpha: 0.1,
-                            ),
+                            color: colors.accentSoft,
                             borderRadius: radii.pill,
-                            border: Border.all(
-                              color: theme.colorScheme.primary.withValues(
-                                alpha: 0.3,
-                              ),
-                            ),
                           ),
                           child: Text(
                             word,
                             style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.primary,
+                              color: colors.accent,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
