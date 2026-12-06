@@ -54,6 +54,13 @@
   "deleteWordTitle": "Wort löschen",
   "deleteWordConfirmation": "Sind Sie sicher, dass Sie dieses Wort löschen möchten?",
   "noWordsYet": "Noch keine Wörter hinzugefügt. Tippen Sie auf +, um Ihr erstes Wort hinzuzufügen!",
+  "wordsDueToday": "{count, plural, =1 {1 Wort heute fällig} other {{count} Wörter heute fällig}}",
+  "@wordsDueToday": {
+    "description": "Die Anzahl der heute zur Wiederholung fälligen Wörter",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "addNewWordTooltip": "Neues Wort hinzufügen",
   "myStoriesTab": "Meine Geschichten",
   "discoverTab": "Entdecken",

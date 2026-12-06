@@ -54,6 +54,13 @@
   "deleteWordTitle": "Eliminar Palabra",
   "deleteWordConfirmation": "¿Estás seguro de que quieres eliminar esta palabra?",
   "noWordsYet": "Aún no hay palabras. ¡Toca + para agregar tu primera palabra!",
+  "wordsDueToday": "{count, plural, =1 {1 palabra pendiente hoy} other {{count} palabras pendientes hoy}}",
+  "@wordsDueToday": {
+    "description": "La cantidad de palabras pendientes de repaso hoy",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "addNewWordTooltip": "Agregar Nueva Palabra",
   "myStoriesTab": "Mis Historias",
   "discoverTab": "Descubrir",

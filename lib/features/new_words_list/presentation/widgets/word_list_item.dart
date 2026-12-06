@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:new_words/entities/word_explanation.dart';
+import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/theme/new_words_theme.dart';
-import 'package:new_words/utils/util.dart';
 
 class WordListItem extends StatelessWidget {
   final WordExplanation word;
   final VoidCallback onTap;
-  final Function(WordExplanation)? onDelete;
-  final String? dateLabel;
+  final Future<bool> Function(WordExplanation)? onDelete;
   final int maxPreviewLength;
 
   const WordListItem({
@@ -16,7 +15,6 @@ class WordListItem extends StatelessWidget {
     required this.word,
     required this.onTap,
     this.onDelete,
-    this.dateLabel,
     this.maxPreviewLength = 80,
   });
 
@@ -26,83 +24,73 @@ class WordListItem extends StatelessWidget {
     final colors = context.newWordsPalette;
     final theme = Theme.of(context);
 
-    Widget child = InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Text(
-                  '- $timeString - ${word.wordText} ',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    fontWeight: FontWeight.w300,
-                    color: colors.accent,
-                    fontSize: 13,
-                  ),
-                ),
-                Expanded(child: Divider(color: colors.line, thickness: 1)),
-                if (dateLabel != null)
-                  Text(
-                    '-$dateLabel-',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontWeight: FontWeight.w300,
-                      color: colors.muted,
-                      fontSize: 12,
+    final card = Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: theme.newWordsRadii.card,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      word.wordText,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleMedium,
                     ),
                   ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            MarkdownBody(
-              data: _truncateMarkdownPreview(word.markdownExplanation),
-              styleSheet: MarkdownStyleSheet(
-                p: Theme.of(context).textTheme.bodyMedium,
+                  const SizedBox(width: 8),
+                  Text(timeString, style: theme.textTheme.bodySmall),
+                ],
               ),
-            ),
-          ],
+              const SizedBox(height: 4),
+              MarkdownBody(
+                data: _truncateMarkdownPreview(word.markdownExplanation),
+                styleSheet: MarkdownStyleSheet(
+                  p: theme.textTheme.bodyMedium?.copyWith(color: colors.muted),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
 
     if (onDelete == null) {
-      return child;
+      return card;
     }
 
     return Dismissible(
-      key: Key(word.id.toString()),
+      key: ValueKey(word.id),
       direction: DismissDirection.endToStart,
       confirmDismiss: (direction) async {
+        final localizations = AppLocalizations.of(context)!;
         final confirmed = await showDialog(
           context: context,
           builder:
-              (context) => AlertDialog(
-                title: const Text('Delete Word'),
-                content: const Text(
-                  'Are you sure you want to delete this word?',
-                ),
+              (dialogContext) => AlertDialog(
+                title: Text(localizations.deleteWordTitle),
+                content: Text(localizations.deleteWordConfirmation),
                 actions: [
                   TextButton(
-                    onPressed: () => Navigator.pop(context, false),
-                    child: const Text('Cancel'),
+                    onPressed: () => Navigator.pop(dialogContext, false),
+                    child: Text(localizations.cancelButton),
                   ),
                   TextButton(
-                    onPressed: () => Navigator.pop(context, true),
-                    child: const Text('Delete'),
+                    onPressed: () => Navigator.pop(dialogContext, true),
+                    child: Text(localizations.deleteButton),
                   ),
                 ],
               ),
         );
-        return confirmed == true;
-      },
-      onDismissed: (direction) {
-        onDelete!(word);
-        Util.showInfo(
-          ScaffoldMessenger.of(context),
-          'Word deleted successfully',
-        );
+        if (confirmed != true) return false;
+        return onDelete!(word);
       },
       background: Container(
         alignment: Alignment.centerRight,
@@ -110,7 +98,7 @@ class WordListItem extends StatelessWidget {
         color: colors.danger,
         child: Icon(Icons.delete, color: colors.surface),
       ),
-      child: child,
+      child: card,
     );
   }
 
