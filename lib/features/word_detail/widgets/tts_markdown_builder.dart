@@ -9,11 +9,13 @@ import 'package:new_words/utils/markdown_parser.dart';
 class TtsMarkdownWidget extends StatefulWidget {
   final WordExplanation explanation;
   final Future<void> Function(String sentence) onSpeak;
+  final MarkdownStyleSheet? styleSheet;
 
   const TtsMarkdownWidget({
     super.key,
     required this.explanation,
     required this.onSpeak,
+    this.styleSheet,
   });
 
   @override
@@ -53,6 +55,7 @@ class _TtsMarkdownWidgetState extends State<TtsMarkdownWidget> {
     return _TtsMarkdownBody(
       data: _processedMarkdown,
       selectable: true,
+      styleSheet: widget.styleSheet,
       sentencesWithTts: _sentencesWithTts,
       onSpeak: widget.onSpeak,
     );
@@ -102,12 +105,14 @@ class _TtsMarkdownWidgetState extends State<TtsMarkdownWidget> {
 class _TtsMarkdownBody extends StatefulWidget {
   final String data;
   final bool selectable;
+  final MarkdownStyleSheet? styleSheet;
   final List<String> sentencesWithTts;
   final Future<void> Function(String sentence) onSpeak;
 
   const _TtsMarkdownBody({
     required this.data,
     required this.selectable,
+    this.styleSheet,
     required this.sentencesWithTts,
     required this.onSpeak,
   });
@@ -127,6 +132,7 @@ class _TtsMarkdownBodyState extends State<_TtsMarkdownBody> {
     return MarkdownBody(
       data: widget.data,
       selectable: widget.selectable,
+      styleSheet: widget.styleSheet,
       builders: {
         'strong': _TtsStrongBuilder(
           sentencesWithTts: widget.sentencesWithTts,
