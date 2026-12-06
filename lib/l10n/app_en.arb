@@ -54,6 +54,13 @@
   "deleteWordTitle": "Delete Word",
   "deleteWordConfirmation": "Are you sure you want to delete this word?",
   "noWordsYet": "No words added yet. Tap + to add your first word!",
+  "wordsDueToday": "{count, plural, =1 {1 word due today} other {{count} words due today}}",
+  "@wordsDueToday": {
+    "description": "The number of words due for spaced repetition today",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "addNewWordTooltip": "Add New Word",
   "myStoriesTab": "My Stories",
   "discoverTab": "Discover",

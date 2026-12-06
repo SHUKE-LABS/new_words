@@ -54,6 +54,13 @@
   "deleteWordTitle": "단어 삭제",
   "deleteWordConfirmation": "이 단어를 삭제하시겠습니까?",
   "noWordsYet": "아직 추가된 단어가 없습니다. +를 눌러 첫 번째 단어를 추가하세요!",
+  "wordsDueToday": "{count, plural, =1 {오늘 복습할 단어 1개} other {오늘 복습할 단어 {count}개}}",
+  "@wordsDueToday": {
+    "description": "오늘 복습할 단어 수",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "addNewWordTooltip": "새 단어 추가",
   "myStoriesTab": "내 스토리",
   "discoverTab": "발견",

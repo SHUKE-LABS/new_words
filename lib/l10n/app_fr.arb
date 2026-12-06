@@ -54,6 +54,13 @@
   "deleteWordTitle": "Supprimer le mot",
   "deleteWordConfirmation": "Êtes-vous sûr de vouloir supprimer ce mot ?",
   "noWordsYet": "Aucun mot ajouté pour le moment. Appuyez sur + pour ajouter votre premier mot !",
+  "wordsDueToday": "{count, plural, =1 {1 mot à revoir aujourd’hui} other {{count} mots à revoir aujourd’hui}}",
+  "@wordsDueToday": {
+    "description": "Le nombre de mots à revoir aujourd’hui",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "addNewWordTooltip": "Ajouter un nouveau mot",
   "myStoriesTab": "Mes histoires",
   "discoverTab": "Découvrir",

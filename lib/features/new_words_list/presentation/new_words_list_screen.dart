@@ -4,14 +4,18 @@ import 'package:provider/provider.dart';
 import 'package:new_words/entities/word_explanation.dart';
 import 'package:new_words/features/word_detail/presentation/word_detail_screen.dart';
 import 'package:new_words/features/new_words_list/presentation/widgets/word_list.dart';
+import 'package:new_words/features/new_words_list/presentation/widgets/word_list_greeting.dart';
 import 'package:new_words/common/widgets/state_message.dart';
-import 'package:new_words/utils/util.dart'; // Import for date formatting
+import 'package:new_words/utils/util.dart';
 import 'package:new_words/generated/app_localizations.dart';
+import 'package:new_words/providers/memories_provider.dart';
 
 class NewWordsListScreen extends StatefulWidget {
-  const NewWordsListScreen({super.key});
+  const NewWordsListScreen({super.key, this.onOpenMemories});
 
   static const routeName = '/new-words-list';
+
+  final VoidCallback? onOpenMemories;
 
   @override
   State<NewWordsListScreen> createState() => _NewWordsListScreenState();
@@ -19,7 +23,8 @@ class NewWordsListScreen extends StatefulWidget {
 
 class _NewWordsListScreenState extends State<NewWordsListScreen> {
   final ScrollController _scrollController = ScrollController();
-  bool _hasLoadedData = false;
+  bool _hasLoadedListData = false;
+  bool _hasRequestedMemories = false;
 
   @override
   void initState() {
@@ -43,17 +48,33 @@ class _NewWordsListScreenState extends State<NewWordsListScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_hasLoadedData) return;
+    if (!_hasLoadedListData) {
+      // Lazy loading: Load data only when this page is first accessed
+      _hasLoadedListData = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final provider = Provider.of<VocabularyProvider>(
+          context,
+          listen: false,
+        );
+        if (provider.words.isEmpty && !provider.isLoadingList) {
+          provider.fetchWords();
+        }
+      });
+    }
 
-    // Lazy loading: Load data only when this page is first accessed
-    _hasLoadedData = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final provider = Provider.of<VocabularyProvider>(context, listen: false);
-      if (provider.words.isEmpty && !provider.isLoadingList) {
-        provider.fetchWords();
-      }
-    });
+    if (!_hasRequestedMemories) {
+      _hasRequestedMemories = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final provider = Provider.of<MemoriesProvider?>(context, listen: false);
+        if (provider != null &&
+            provider.memoryWords.isEmpty &&
+            !provider.isLoadingMemories) {
+          provider.loadSpacedRepetitionWords();
+        }
+      });
+    }
   }
 
   @override
@@ -77,7 +98,7 @@ class _NewWordsListScreenState extends State<NewWordsListScreen> {
     );
   }
 
-  Future<void> _deleteWord(BuildContext context, WordExplanation word) async {
+  Future<bool> _deleteWord(BuildContext context, WordExplanation word) async {
     final provider = Provider.of<VocabularyProvider>(context, listen: false);
     final success = await provider.deleteWord(word.id);
     if (mounted && context.mounted) {
@@ -87,9 +108,13 @@ class _NewWordsListScreenState extends State<NewWordsListScreen> {
           'Word deleted successfully',
         );
       } else {
-        Util.showError(ScaffoldMessenger.of(context), 'Failed to delete word');
+        Util.showError(
+          ScaffoldMessenger.of(context),
+          AppLocalizations.of(context)!.failedToDeleteWord,
+        );
       }
     }
+    return success;
   }
 
   @override
@@ -99,6 +124,8 @@ class _NewWordsListScreenState extends State<NewWordsListScreen> {
       appBar: AppBar(title: Text(AppLocalizations.of(context)!.newWordsTitle)),
       body: Consumer<VocabularyProvider>(
         builder: (ctx, vocabularyProvider, child) {
+          final memoriesProvider = Provider.of<MemoriesProvider?>(ctx);
+
           // Auto-scroll to top when Provider signals
           if (vocabularyProvider.shouldScrollToTop &&
               _scrollController.hasClients) {
@@ -142,9 +169,24 @@ class _NewWordsListScreenState extends State<NewWordsListScreen> {
             isLoading: vocabularyProvider.isLoadingList,
             canLoadMore: vocabularyProvider.canLoadMore,
             scrollController: _scrollController, // Pass scroll controller
+            header: _buildGreeting(memoriesProvider),
           );
         },
       ),
+    );
+  }
+
+  Widget? _buildGreeting(MemoriesProvider? memoriesProvider) {
+    if (memoriesProvider == null ||
+        memoriesProvider.isLoadingMemories ||
+        memoriesProvider.memoriesError != null ||
+        memoriesProvider.memoryWordsCount == 0) {
+      return null;
+    }
+
+    return WordListGreeting(
+      dueCount: memoriesProvider.memoryWordsCount,
+      onTap: widget.onOpenMemories,
     );
   }
 }
