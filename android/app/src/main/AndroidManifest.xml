@@ -2,9 +2,8 @@
     <!-- Required for Google Play billing -->
     <uses-permission android:name="com.android.vending.BILLING" />
 
-    <!-- Required for app updates -->
+    <!-- Required for network access -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- Required for speaking practice (speech recognition) -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />

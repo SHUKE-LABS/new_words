@@ -58,10 +58,6 @@ class AppConfig {
     return !apiBaseUrl.contains('.dev.shukebeta.com');
   }
 
-  static String get githubRepo {
-    return dotenv.env['GITHUB_REPO'] ?? 'shukebeta/new_words';
-  }
-
   // Map to store property access functions
   static final Map<String, dynamic Function()> _propertyAccessors = {
     SettingKeys.apiBaseUrl: () => apiBaseUrl,
@@ -72,7 +68,6 @@ class AppConfig {
     SettingKeys.isIOSWeb: () => isIOSWeb,
     SettingKeys.version: () => version,
     SettingKeys.debugging: () => debugging,
-    SettingKeys.githubRepo: () => githubRepo,
   };
 
   // Method to get property value by name

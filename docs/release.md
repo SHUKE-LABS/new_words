@@ -43,17 +43,9 @@ The APK release is **not** produced by `release.yml` itself. It comes from the `
 
 Pubspec's `X.Y.Z` part is the seed for the next tag's baseline. The resolver picks the higher of the latest tag's version and the current pubspec version. The workflow rewrites pubspec to the new version with a bumped build number *before* cutting the tag, so:
 
-- Every `vX.Y.Z` tag points at a commit whose `pubspec.yaml` reads `version: X.Y.Z+N`. This is what makes the released APK's `versionName` equal its tag, and it is why the in-app updater does not offer a user the build they already run.
+- Every `vX.Y.Z` tag points at a commit whose `pubspec.yaml` reads `version: X.Y.Z+N`. This is what makes the released APK's `versionName` equal its tag.
 - `pubspec.yaml`'s `version: X.Y.Z+N` and the most recent `vX.Y.Z` tag are in lockstep on `master` after the release workflow runs.
 - `.env`'s `VERSION_PLACEHOLDER` is unrelated to this contract. Both `android_release.yml` and `web_release.yml` overwrite it at build time, so the source of truth is **pubspec ↔ tag**, not `.env ↔ tag`.
-
-`UpdateService` reads its current version via `PackageInfo.fromPlatform()`, which returns pubspec's `X.Y.Z`. If pubspec is stale (no release workflow ran after the last merge), the in-app updater sees the same version as the latest GitHub release and reports no update. The release workflow is what keeps pubspec fresh.
-
-## In-app updater boundary
-
-`_isNewerVersion` is a strict-greater semver compare. Pubspec currently ships at `1.0.0+1`. The first auto-release's baseline is pubspec's `1.0.0`; with a `chore:` (or other non-`feat`) merge, the next tag is `v1.0.1` (patch bump). Pubspec gets bumped to `1.0.1+2` in lockstep. The first release is **not** a no-op for the updater — `1.0.0` (installed) vs `1.0.1` (release) is strictly greater and the prompt fires.
-
-If the merge is `feat:`-prefixed, the first release is `v1.1.0` (minor bump) and pubspec becomes `1.1.0+2`; the updater still detects a greater version and prompts. The boundary no-op only matters in a hypothetical future where a contributor manually edits pubspec down to match an existing tag — the resolver would then produce no bump because the baseline and the target align, and the first release would be a no-op. Don't manually edit pubspec to engineer that; it's an edge case the system already handles correctly via its strict-greater compare.
 
 ## Manual escape hatch
 

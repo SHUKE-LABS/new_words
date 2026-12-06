@@ -137,7 +137,7 @@ Foundation ← BaseApi, BaseService, AuthAwareProvider, exception hierarchy
 | `web_release.yml` | release tags | web build deployed |
 | `changelog.yml` | release | `CHANGELOG.md` auto-updated |
 
-Release builds are tagged `v<major>.<minor>.<patch>`. The in-app update feature checks GitHub Releases for a newer APK and prompts the user to install it.
+Release builds are tagged `v<major>.<minor>.<patch>`.
 
 ## Project structure
 
@@ -157,7 +157,6 @@ lib/
 │   ├── settings/      # app settings
 │   ├── main_menu/     # root scaffold and navigation
 │   ├── home/          # home screen
-│   ├── app_update/    # in-app update from GitHub
 │   └── legal/         # terms / privacy
 ├── providers/         # Provider state classes
 ├── services/          # business logic

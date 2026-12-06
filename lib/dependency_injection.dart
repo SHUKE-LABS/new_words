@@ -16,7 +16,6 @@ import 'package:new_words/services/subscription_service.dart';
 import 'package:new_words/services/mic_permission_service.dart';
 import 'package:new_words/services/stt_service.dart';
 import 'package:new_words/services/tts_service.dart';
-import 'package:new_words/services/update_service.dart';
 import 'package:new_words/services/entitlement_service.dart';
 import 'package:new_words/utils/token_utils.dart';
 import 'package:new_words/utils/app_logger_interface.dart';
@@ -80,10 +79,6 @@ void _registerServices() {
       logger: locator<AppLoggerInterface>(),
     ),
   );
-  locator.registerLazySingleton(
-    () => UpdateServiceFactory.getInstance(),
-  );
-
   // Register dependent services last
   locator.registerLazySingleton(
     () => AccountServiceV2(
