@@ -161,7 +161,7 @@ class _TtsStrongBuilder extends MarkdownElementBuilder {
   });
 
   @override
-  Widget visitElementAfterWithContext(
+  Widget? visitElementAfterWithContext(
     BuildContext context,
     md.Element element,
     TextStyle? preferredStyle,
@@ -188,13 +188,12 @@ class _TtsStrongBuilder extends MarkdownElementBuilder {
       }
     }
 
-    final defaultWidget = super.visitElementAfterWithContext(
+    return super.visitElementAfterWithContext(
       context,
       element,
       preferredStyle,
       parentStyle,
     );
-    return defaultWidget ?? const SizedBox.shrink();
   }
 
   /// Get text content from an element
