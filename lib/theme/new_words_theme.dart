@@ -305,7 +305,6 @@ ThemeData newWordsTheme() {
       color: colors.card,
       shadowColor: colors.cardShadow,
       elevation: 3,
-      margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: radii.card,
         side: BorderSide(color: colors.line),
@@ -335,7 +334,6 @@ ThemeData newWordsTheme() {
       backgroundColor: colors.ink,
       contentTextStyle: textTheme.bodyMedium?.copyWith(color: colors.surface),
       shape: RoundedRectangleBorder(borderRadius: radii.input),
-      behavior: SnackBarBehavior.floating,
     ),
     inputDecorationTheme: InputDecorationThemeData(
       filled: true,
