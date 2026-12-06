@@ -37,7 +37,7 @@ void main() {
 
   tearDown(() async => GetIt.I.reset());
 
-  Widget wrap(MemoriesProvider provider) {
+  Widget wrap(MemoriesProvider provider, {Locale locale = const Locale('en')}) {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider.value(value: provider),
@@ -47,6 +47,7 @@ void main() {
       ],
       child: MaterialApp(
         theme: newWordsTheme(),
+        locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: const MemoriesScreen(),
@@ -85,17 +86,22 @@ void main() {
     expect(find.text('No memories yet'), findsOneWidget);
   });
 
-  testWidgets('loads memories only once across rebuilds', (tester) async {
+  testWidgets('loads memories only once across dependency changes', (
+    tester,
+  ) async {
     when(
       service.getSpacedRepetitionWords(),
     ).thenAnswer((_) async => <WordExplanation>[]);
     final provider = MemoriesProvider(service);
 
-    await tester.pumpWidget(wrap(provider));
+    await tester.pumpWidget(wrap(provider, locale: const Locale('en')));
     await tester.pumpAndSettle();
 
-    provider.clearDateData();
-    await tester.pump();
+    await tester.pumpWidget(wrap(provider, locale: const Locale('zh')));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(wrap(provider, locale: const Locale('ja')));
+    await tester.pumpAndSettle();
+
     verify(service.getSpacedRepetitionWords()).called(1);
   });
 

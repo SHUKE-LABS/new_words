@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get_it/get_it.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:new_words/entities/page_data.dart';
@@ -11,9 +12,11 @@ import 'package:new_words/entities/word_explanation.dart';
 import 'package:new_words/features/new_words_list/presentation/new_words_list_screen.dart';
 import 'package:new_words/features/new_words_list/presentation/widgets/word_list_greeting.dart';
 import 'package:new_words/features/new_words_list/presentation/widgets/word_list.dart';
+import 'package:new_words/features/word_detail/presentation/word_detail_screen.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/providers/memories_provider.dart';
 import 'package:new_words/providers/vocabulary_provider.dart';
+import 'package:new_words/services/tts_service.dart';
 import 'package:new_words/theme/new_words_theme.dart';
 import 'package:new_words/user_session.dart';
 import 'package:provider/provider.dart';
@@ -31,10 +34,14 @@ void main() {
     dotenv.testLoad(mergeWith: {'PAGE_SIZE': '20'});
   });
 
-  setUp(() {
+  setUp(() async {
     vocabulary = MockVocabularyProvider();
     memoriesService = MockMemoriesServiceV2();
+    await GetIt.I.reset();
+    GetIt.I.registerSingleton<TtsService>(TtsService());
   });
+
+  tearDown(() async => GetIt.I.reset());
 
   WordExplanation word({
     required int id,
@@ -64,6 +71,7 @@ void main() {
     when(vocabulary.isLoadingList).thenReturn(isLoading);
     when(vocabulary.listError).thenReturn(null);
     when(vocabulary.canLoadMore).thenReturn(canLoadMore);
+    when(vocabulary.isRefreshing).thenReturn(false);
     when(vocabulary.shouldScrollToTop).thenReturn(false);
     when(vocabulary.fetchWords()).thenAnswer((_) async {});
     when(vocabulary.fetchWords(loadMore: true)).thenAnswer((_) async {});
@@ -220,6 +228,24 @@ void main() {
 
     await tester.tap(find.text('word'));
     expect(tapped, [7]);
+  });
+
+  testWidgets('tapping a card navigates to that word detail screen', (
+    tester,
+  ) async {
+    final listWord = word(id: 7, updatedAt: DateTime(2024, 6, 3));
+
+    await tester.pumpWidget(wrap(words: [listWord]));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('word'));
+    await tester.pumpAndSettle();
+
+    final detail = tester.widget<WordDetailScreen>(
+      find.byType(WordDetailScreen),
+    );
+    expect(detail.wordExplanation.id, listWord.id);
+    expect(detail.wordExplanation.wordText, listWord.wordText);
   });
 
   testWidgets('re-adding an existing word scrolls to the top and resets flag', (
