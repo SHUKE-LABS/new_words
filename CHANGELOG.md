@@ -2,7 +2,7 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v1.20.0 … v1.10.6 (2026-12-06)
+## v1.21.0 … v1.10.6 (2026-12-06)
 
 ### Features
 - feat: add NewWords design tokens (#95) (#116)
@@ -15,6 +15,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - feat: redesign navigation and add-word dialog (#125)
 - feat: redesign memories and daily words screens (#126)
 - feat(settings): redesign settings and account flows (#127)
+- feat(subscription): redesign paywall and privacy policy (#107) (#129)
 
 ### Fixes
 - fix: preserve add-word dialog confirm label (#111)
@@ -35,6 +36,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - release: v1.18.0
 - release: v1.19.0
 - release: v1.20.0
+- release: v1.21.0
 
 ## v1.10.5 (2026-12-04)
 
