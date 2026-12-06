@@ -43,6 +43,7 @@
   "saveButton": "Enregistrer",
   "retryButton": "Réessayer",
   "refreshButton": "Nouvelle explication",
+  "dailyWordsRefreshButton": "Actualiser",
   "okButton": "OK",
   "confirmButton": "Confirmer",
   "generateButton": "Générer",
@@ -331,5 +332,78 @@
   "subscriptionUnavailablePlatform": "Les abonnements ne sont pas encore disponibles sur cette plateforme.",
   "subscriptionVerificationFailed": "Impossible de vérifier cet achat. Votre compte n’a pas été mis à niveau.",
   "subscriptionPurchaseFailed": "L’achat n’a pas pu être effectué.",
-  "subscriptionCancelled": "Achat annulé."
+  "subscriptionCancelled": "Achat annulé.",
+  "dontHaveAccountRegister": "Vous n’avez pas de compte ? Inscrivez-vous",
+  "pleaseEnterEmail": "Veuillez saisir votre e-mail",
+  "pleaseConfirmPassword": "Veuillez confirmer votre mot de passe",
+  "emptyLanguageListFallback": "Liste de langues vide reçue, utilisation de la liste de secours.",
+  "registrationSuccessful": "Inscription réussie ! Bienvenue.",
+  "wordDeletedSuccessfully": "Mot supprimé",
+  "readStatus": "Lu",
+  "unreadStatus": "Non lu",
+  "moreWords": "+{count} mots supplémentaires",
+  "@moreWords": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "storiesGeneratedSuccessfully": "{count, plural, =1 {1 histoire générée avec succès !} other {{count} histoires générées avec succès !}}",
+  "@storiesGeneratedSuccessfully": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "generateStoriesDescription": "Créez des histoires d’apprentissage avec des mots de vocabulaire dans votre langue d’apprentissage.",
+  "generateStoriesTip": "Conseil : utilisez 1 à 10 mots pour de meilleurs résultats. Davantage de mots créeront plusieurs histoires.",
+  "vocabularySharePrefix": "Vocabulaire :",
+  "newStoriesGenerated": "{count, plural, =1 {1 nouvelle histoire générée !} other {{count} nouvelles histoires générées !}}",
+  "@newStoriesGenerated": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "addToFavorites": "Ajouter aux favoris",
+  "removeFromFavorites": "Retirer des favoris",
+  "storyVocabularyWords": "Mots de vocabulaire",
+  "createdAt": "Créé le {date}",
+  "@createdAt": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "readAt": "Lu le {date}",
+  "@readAt": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "generatedBy": "Généré par {model}",
+  "@generatedBy": {
+    "placeholders": {
+      "model": { "type": "String" }
+    }
+  },
+  "wordsLearned": "{count, plural, =1 {1 mot appris} other {{count} mots appris}}",
+  "@wordsLearned": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "versionLabel": "Version : {version}",
+  "@versionLabel": {
+    "placeholders": {
+      "version": { "type": "String" }
+    }
+  },
+  "languagesMustDiffer": "La langue maternelle et la langue d’apprentissage doivent être différentes",
+  "pleaseTypeConfirmation": "Saisissez « {text} » pour confirmer la suppression",
+  "@pleaseTypeConfirmation": {
+    "placeholders": {
+      "text": { "type": "String" }
+    }
+  },
+  "deletePermanentlyButton": "SUPPRIMER DÉFINITIVEMENT",
+  "loginRequired": "Connexion requise",
+  "loginRequiredMessage": "Vous devez être connecté pour supprimer votre compte. Connectez-vous d’abord.",
+  "websiteLabel": "Site web :"
 }

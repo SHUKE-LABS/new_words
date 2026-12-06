@@ -43,6 +43,7 @@
   "saveButton": "Speichern",
   "retryButton": "Wiederholen",
   "refreshButton": "Neue Erklärung",
+  "dailyWordsRefreshButton": "Aktualisieren",
   "okButton": "OK",
   "confirmButton": "Bestätigen",
   "generateButton": "Generieren",
@@ -331,5 +332,78 @@
   "subscriptionUnavailablePlatform": "Abonnements sind auf dieser Plattform noch nicht verfügbar.",
   "subscriptionVerificationFailed": "Dieser Kauf konnte nicht verifiziert werden. Ihr Konto wurde nicht hochgestuft.",
   "subscriptionPurchaseFailed": "Der Kauf konnte nicht abgeschlossen werden.",
-  "subscriptionCancelled": "Kauf abgebrochen."
+  "subscriptionCancelled": "Kauf abgebrochen.",
+  "dontHaveAccountRegister": "Noch kein Konto? Registrieren",
+  "pleaseEnterEmail": "Bitte gib deine E-Mail-Adresse ein",
+  "pleaseConfirmPassword": "Bitte bestätige dein Passwort",
+  "emptyLanguageListFallback": "Leere Sprachliste erhalten, Fallback wird verwendet.",
+  "registrationSuccessful": "Registrierung erfolgreich! Willkommen.",
+  "wordDeletedSuccessfully": "Wort erfolgreich gelöscht",
+  "readStatus": "Gelesen",
+  "unreadStatus": "Ungelesen",
+  "moreWords": "+{count} weitere Wörter",
+  "@moreWords": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "storiesGeneratedSuccessfully": "{count, plural, =1 {1 Geschichte erfolgreich erstellt!} other {{count} Geschichten erfolgreich erstellt!}}",
+  "@storiesGeneratedSuccessfully": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "generateStoriesDescription": "Erstelle Lerngeschichten mit Vokabeln in deiner Lernsprache.",
+  "generateStoriesTip": "Tipp: Verwende 1–10 Wörter für beste Ergebnisse. Mehr Wörter erzeugen mehrere Geschichten.",
+  "vocabularySharePrefix": "Vokabeln:",
+  "newStoriesGenerated": "{count, plural, =1 {1 neue Geschichte erstellt!} other {{count} neue Geschichten erstellt!}}",
+  "@newStoriesGenerated": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "addToFavorites": "Zu Favoriten hinzufügen",
+  "removeFromFavorites": "Aus Favoriten entfernen",
+  "storyVocabularyWords": "Vokabeln",
+  "createdAt": "Erstellt {date}",
+  "@createdAt": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "readAt": "Gelesen {date}",
+  "@readAt": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "generatedBy": "Erstellt von {model}",
+  "@generatedBy": {
+    "placeholders": {
+      "model": { "type": "String" }
+    }
+  },
+  "wordsLearned": "{count, plural, =1 {1 Wort gelernt} other {{count} Wörter gelernt}}",
+  "@wordsLearned": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "versionLabel": "Version: {version}",
+  "@versionLabel": {
+    "placeholders": {
+      "version": { "type": "String" }
+    }
+  },
+  "languagesMustDiffer": "Mutter- und Lernsprache müssen unterschiedlich sein",
+  "pleaseTypeConfirmation": "Gib \"{text}\" ein, um das Löschen zu bestätigen",
+  "@pleaseTypeConfirmation": {
+    "placeholders": {
+      "text": { "type": "String" }
+    }
+  },
+  "deletePermanentlyButton": "DAUERHAFT LÖSCHEN",
+  "loginRequired": "Anmeldung erforderlich",
+  "loginRequiredMessage": "Du musst angemeldet sein, um dein Konto zu löschen. Bitte melde dich zuerst an.",
+  "websiteLabel": "Website:"
 }

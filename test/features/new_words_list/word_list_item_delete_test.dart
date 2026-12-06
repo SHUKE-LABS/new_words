@@ -43,11 +43,15 @@ void main() {
     return VocabularyProvider(service);
   }
 
-  Widget wrap(VocabularyProvider provider) {
+  Widget wrap(
+    VocabularyProvider provider, {
+    Locale locale = const Locale('en'),
+  }) {
     return ChangeNotifierProvider<VocabularyProvider>.value(
       value: provider,
       child: MaterialApp(
         theme: newWordsTheme(),
+        locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: const NewWordsListScreen(),
@@ -129,4 +133,24 @@ void main() {
       expect(find.byType(WordListItem), findsOneWidget);
     },
   );
+
+  testWidgets('localizes the word-delete dialog in Chinese', (tester) async {
+    final service = MockVocabularyServiceV2();
+    final provider = providerFor(service);
+    addTearDown(provider.dispose);
+
+    await tester.pumpWidget(wrap(provider, locale: const Locale('zh')));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(Dismissible), const Offset(-500, 0));
+    await tester.pumpAndSettle();
+
+    expect(find.text('删除单词'), findsOneWidget);
+    expect(find.text('确定要删除这个单词吗？'), findsOneWidget);
+    expect(find.text('取消'), findsOneWidget);
+    expect(find.text('Delete Word'), findsNothing);
+    expect(
+      find.text('Are you sure you want to delete this word?'),
+      findsNothing,
+    );
+  });
 }

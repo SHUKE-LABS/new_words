@@ -43,6 +43,7 @@
   "saveButton": "保存",
   "retryButton": "再試行",
   "refreshButton": "新しい説明",
+  "dailyWordsRefreshButton": "更新",
   "okButton": "OK",
   "confirmButton": "確認",
   "generateButton": "生成",
@@ -331,5 +332,78 @@
   "subscriptionUnavailablePlatform": "このプラットフォームではまだサブスクリプションを利用できません。",
   "subscriptionVerificationFailed": "購入を確認できませんでした。プレミアムには変更されていません。",
   "subscriptionPurchaseFailed": "購入を完了できませんでした。",
-  "subscriptionCancelled": "購入をキャンセルしました。"
+  "subscriptionCancelled": "購入をキャンセルしました。",
+  "dontHaveAccountRegister": "アカウントをお持ちでないですか？登録",
+  "pleaseEnterEmail": "メールアドレスを入力してください",
+  "pleaseConfirmPassword": "パスワードを確認してください",
+  "emptyLanguageListFallback": "言語リストが空のため、代替リストを使用します。",
+  "registrationSuccessful": "登録に成功しました！ようこそ。",
+  "wordDeletedSuccessfully": "単語を削除しました",
+  "readStatus": "既読",
+  "unreadStatus": "未読",
+  "moreWords": "+{count}語",
+  "@moreWords": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "storiesGeneratedSuccessfully": "{count, plural, =1 {1件のストーリーを生成しました！} other {{count}件のストーリーを生成しました！}}",
+  "@storiesGeneratedSuccessfully": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "generateStoriesDescription": "学習言語の単語を使って学習ストーリーを作成します。",
+  "generateStoriesTip": "ヒント：最適な結果を得るには1～10語を使用してください。単語が多いと複数のストーリーが作成されます。",
+  "vocabularySharePrefix": "語彙：",
+  "newStoriesGenerated": "{count, plural, =1 {1件の新しいストーリーを生成しました！} other {{count}件の新しいストーリーを生成しました！}}",
+  "@newStoriesGenerated": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "addToFavorites": "お気に入りに追加",
+  "removeFromFavorites": "お気に入りから削除",
+  "storyVocabularyWords": "語彙",
+  "createdAt": "作成日時：{date}",
+  "@createdAt": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "readAt": "既読日時：{date}",
+  "@readAt": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "generatedBy": "生成元：{model}",
+  "@generatedBy": {
+    "placeholders": {
+      "model": { "type": "String" }
+    }
+  },
+  "wordsLearned": "{count, plural, =1 {1語を学習しました} other {{count}語を学習しました}}",
+  "@wordsLearned": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "versionLabel": "バージョン：{version}",
+  "@versionLabel": {
+    "placeholders": {
+      "version": { "type": "String" }
+    }
+  },
+  "languagesMustDiffer": "母語と学習言語は異なる必要があります",
+  "pleaseTypeConfirmation": "削除を確認するには「{text}」と入力してください",
+  "@pleaseTypeConfirmation": {
+    "placeholders": {
+      "text": { "type": "String" }
+    }
+  },
+  "deletePermanentlyButton": "完全に削除",
+  "loginRequired": "ログインが必要です",
+  "loginRequiredMessage": "アカウントを削除するにはログインが必要です。先にログインしてください。",
+  "websiteLabel": "ウェブサイト："
 }

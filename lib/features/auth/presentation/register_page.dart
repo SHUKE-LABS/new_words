@@ -69,6 +69,7 @@ class _RegisterPageState extends State<RegisterPage> {
     required String? currentValue,
     required ValueChanged<String?> onChanged,
     required String hintText,
+    required AppLocalizations localizations,
   }) {
     return DropdownButtonFormField<String>(
       decoration: InputDecoration(labelText: hintText),
@@ -83,7 +84,8 @@ class _RegisterPageState extends State<RegisterPage> {
             );
           }).toList(),
       onChanged: onChanged,
-      validator: (value) => value == null ? 'Please select a language' : null,
+      validator:
+          (value) => value == null ? localizations.pleaseSelectLanguage : null,
     );
   }
 
@@ -94,7 +96,7 @@ class _RegisterPageState extends State<RegisterPage> {
     final localizations = AppLocalizations.of(context)!;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Register')),
+      appBar: AppBar(title: Text(localizations.registerTitle)),
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16.0),
@@ -113,27 +115,39 @@ class _RegisterPageState extends State<RegisterPage> {
                 const SizedBox(height: 24),
                 TextFormField(
                   controller: _controller.emailController,
-                  decoration: const InputDecoration(labelText: 'Email'),
+                  decoration: InputDecoration(
+                    labelText: localizations.emailLabel,
+                  ),
                   keyboardType: TextInputType.emailAddress,
-                  validator: _controller.validateEmail,
+                  validator:
+                      (value) =>
+                          _controller.validateEmail(value, localizations),
                   textInputAction: TextInputAction.next,
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _controller.passwordController,
-                  decoration: const InputDecoration(labelText: 'Password'),
+                  decoration: InputDecoration(
+                    labelText: localizations.passwordLabel,
+                  ),
                   obscureText: true,
-                  validator: _controller.validatePassword,
+                  validator:
+                      (value) =>
+                          _controller.validatePassword(value, localizations),
                   textInputAction: TextInputAction.next,
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _controller.confirmPasswordController,
-                  decoration: const InputDecoration(
-                    labelText: 'Confirm Password',
+                  decoration: InputDecoration(
+                    labelText: localizations.confirmPasswordLabel,
                   ),
                   obscureText: true,
-                  validator: _controller.validateConfirmPassword,
+                  validator:
+                      (value) => _controller.validateConfirmPassword(
+                        value,
+                        localizations,
+                      ),
                   textInputAction: TextInputAction.done,
                   onFieldSubmitted: (_) {
                     if (!_isLoadingLanguagesUI && !_isSubmittingUI) {
@@ -149,7 +163,8 @@ class _RegisterPageState extends State<RegisterPage> {
                       _controller.selectedNativeLanguage = newValue;
                     });
                   },
-                  hintText: 'Which language do you speak?',
+                  hintText: localizations.nativeLanguageHint,
+                  localizations: localizations,
                 ),
                 const SizedBox(height: 12),
                 _buildLanguageDropdown(
@@ -159,12 +174,13 @@ class _RegisterPageState extends State<RegisterPage> {
                       _controller.selectedLearningLanguage = newValue;
                     });
                   },
-                  hintText: 'Which language do you want to learn?',
+                  hintText: localizations.learningLanguageHint,
+                  localizations: localizations,
                 ),
                 const SizedBox(height: 20),
                 if (_isLoadingLanguagesUI)
-                  const CircularProgressIndicator(
-                    semanticsLabel: 'Loading languages...',
+                  CircularProgressIndicator(
+                    semanticsLabel: localizations.loadingLanguagesAccessibility,
                   )
                 else if (_isSubmittingUI)
                   const CircularProgressIndicator()
@@ -173,14 +189,14 @@ class _RegisterPageState extends State<RegisterPage> {
                     width: double.infinity,
                     child: ElevatedButton(
                       onPressed: () => _controller.submitForm(context),
-                      child: const Text('Register'),
+                      child: Text(localizations.registerButton),
                     ),
                   ),
                 const SizedBox(height: 20),
                 TextButton(
                   style: TextButton.styleFrom(foregroundColor: colors.accent),
                   onPressed: () => _navigateToLogin(context),
-                  child: const Text('Already have an account? Login'),
+                  child: Text(localizations.alreadyHaveAccountLogin),
                 ),
               ],
             ),

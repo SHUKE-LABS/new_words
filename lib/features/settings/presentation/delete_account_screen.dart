@@ -44,17 +44,16 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
     final colors = context.newWordsPalette;
     final theme = Theme.of(context);
     final radii = context.newWordsRadii;
+    final localizations = AppLocalizations.of(context)!;
     if (!_isConfirmationValid) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Please type "$_requiredText" to confirm deletion'),
+          content: Text(localizations.pleaseTypeConfirmation(_requiredText)),
           backgroundColor: colors.danger,
         ),
       );
       return;
     }
-
-    final localizations = AppLocalizations.of(context)!;
 
     final confirmed = await showDialog<bool>(
       context: context,
@@ -141,7 +140,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                         padding: const EdgeInsets.symmetric(vertical: 11),
                         shape: RoundedRectangleBorder(borderRadius: radii.pill),
                       ),
-                      child: const Text('DELETE PERMANENTLY'),
+                      child: Text(localizations.deletePermanentlyButton),
                     ),
                   ),
                 ],
@@ -260,7 +259,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                                 ),
                                 const SizedBox(height: 16),
                                 Text(
-                                  'Login Required',
+                                  localizations.loginRequired,
                                   style: Theme.of(context)
                                       .textTheme
                                       .headlineSmall
@@ -268,7 +267,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                                 ),
                                 const SizedBox(height: 8),
                                 Text(
-                                  'You must be logged in to delete your account. Please log in first.',
+                                  localizations.loginRequiredMessage,
                                   style: Theme.of(context).textTheme.bodyMedium
                                       ?.copyWith(color: colors.muted),
                                 ),
@@ -285,7 +284,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                                       borderRadius: radii.pill,
                                     ),
                                   ),
-                                  child: const Text('Login'),
+                                  child: Text(localizations.loginButton),
                                 ),
                               ],
                             ),

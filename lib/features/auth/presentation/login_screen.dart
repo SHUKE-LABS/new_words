@@ -49,7 +49,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final localizations = AppLocalizations.of(context)!;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Login')),
+      appBar: AppBar(title: Text(localizations.loginTitle)),
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16.0),
@@ -68,16 +68,20 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 24),
                 TextFormField(
                   controller: _controller.emailController,
-                  decoration: const InputDecoration(labelText: 'Email'),
+                  decoration: InputDecoration(
+                    labelText: localizations.emailLabel,
+                  ),
                   keyboardType: TextInputType.emailAddress,
-                  validator: _controller.validateUsername,
+                  validator:
+                      (value) =>
+                          _controller.validateUsername(value, localizations),
                   textInputAction: TextInputAction.next,
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _controller.passwordController,
                   decoration: InputDecoration(
-                    labelText: 'Password',
+                    labelText: localizations.passwordLabel,
                     suffixIcon: IconButton(
                       icon: Icon(
                         _isPasswordVisible
@@ -92,7 +96,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                   obscureText: !_isPasswordVisible,
-                  validator: _controller.validatePassword,
+                  validator:
+                      (value) =>
+                          _controller.validatePassword(value, localizations),
                   onFieldSubmitted: (_) {
                     if (!_isSubmittingUI) {
                       _controller.submitForm(context);
@@ -108,14 +114,14 @@ class _LoginScreenState extends State<LoginScreen> {
                     width: double.infinity,
                     child: ElevatedButton(
                       onPressed: () => _controller.submitForm(context),
-                      child: const Text('Login'),
+                      child: Text(localizations.loginButton),
                     ),
                   ),
                 const SizedBox(height: 20),
                 TextButton(
                   style: TextButton.styleFrom(foregroundColor: colors.accent),
                   onPressed: () => _navigateToRegister(context),
-                  child: const Text('Don\'t have an account? Register'),
+                  child: Text(localizations.dontHaveAccountRegister),
                 ),
                 const SizedBox(height: 16),
                 TextButton(
@@ -123,7 +129,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   onPressed:
                       () =>
                           Navigator.of(context).pushNamed(Routes.privacyPolicy),
-                  child: const Text('Privacy Policy'),
+                  child: Text(localizations.privacyPolicy),
                 ),
               ],
             ),

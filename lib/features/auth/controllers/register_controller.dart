@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:new_words/dependency_injection.dart';
 import 'package:new_words/entities/language.dart';
+import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/common/constants/language_constants.dart';
 import 'package:new_words/providers/auth_provider.dart';
 import 'package:new_words/services/settings_service_v2.dart';
@@ -35,6 +36,7 @@ class RegisterController {
     isLoadingLanguages = true;
     onLoadingLanguagesStateChanged?.call(true);
     final scaffoldMessenger = ScaffoldMessenger.of(context);
+    final localizations = AppLocalizations.of(context)!;
 
     try {
       final languages = await _settingsService.getSupportedLanguages();
@@ -44,15 +46,12 @@ class RegisterController {
         supportedLanguages = _fallbackLanguages;
         Util.showInfo(
           scaffoldMessenger,
-          'Empty language list received, using fallback.',
+          localizations.emptyLanguageListFallback,
         );
       }
     } catch (e) {
       supportedLanguages = _fallbackLanguages;
-      Util.showError(
-        scaffoldMessenger,
-        'Could not load languages. Using a default list.',
-      );
+      Util.showError(scaffoldMessenger, localizations.couldNotLoadLanguages);
       debugPrint('Failed to load languages: $e'); // Log for developers
     } finally {
       isLoadingLanguages = false;
@@ -60,38 +59,42 @@ class RegisterController {
     }
   }
 
-  String? validateEmail(String? value) {
+  String? validateEmail(String? value, AppLocalizations localizations) {
     if (value == null || value.isEmpty) {
-      return 'Please enter your email';
+      return localizations.pleaseEnterEmail;
     }
     if (!value.contains('@')) {
-      return 'Please enter a valid email';
+      return localizations.pleaseEnterValidEmail;
     }
     return null;
   }
 
-  String? validatePassword(String? value) {
+  String? validatePassword(String? value, AppLocalizations localizations) {
     if (value == null || value.isEmpty) {
-      return 'Please enter your password';
+      return localizations.pleaseEnterPassword;
     }
     if (value.length < 6) {
-      return 'Password must be at least 6 characters';
+      return localizations.passwordMinLength;
     }
     return null;
   }
 
-  String? validateConfirmPassword(String? value) {
+  String? validateConfirmPassword(
+    String? value,
+    AppLocalizations localizations,
+  ) {
     if (value == null || value.isEmpty) {
-      return 'Please confirm your password';
+      return localizations.pleaseConfirmPassword;
     }
     if (value != passwordController.text) {
-      return 'Passwords do not match';
+      return localizations.passwordsDoNotMatch;
     }
     return null;
   }
 
   Future<void> submitForm(BuildContext context) async {
     if (_isSubmitting) return;
+    final localizations = AppLocalizations.of(context)!;
     if (formKey.currentState!.validate()) {
       final scaffoldMessenger = ScaffoldMessenger.of(
         context,
@@ -99,15 +102,12 @@ class RegisterController {
       if (selectedNativeLanguage == null || selectedLearningLanguage == null) {
         Util.showError(
           scaffoldMessenger,
-          'Please select both native and learning languages.',
+          localizations.pleaseSelectBothLanguages,
         );
         return;
       }
       if (selectedNativeLanguage == selectedLearningLanguage) {
-        Util.showError(
-          scaffoldMessenger,
-          'Native and learning languages cannot be the same.',
-        );
+        Util.showError(scaffoldMessenger, localizations.languagesCannotBeSame);
         return;
       }
 
@@ -129,23 +129,23 @@ class RegisterController {
 
         if (success) {
           // User is auto-logged in by AuthProvider.register.
-          Util.showInfo(scaffoldMessenger, 'Registration successful! Welcome.');
+          Util.showInfo(
+            scaffoldMessenger,
+            localizations.registrationSuccessful,
+          );
 
           // Navigation is handled by AuthWrapper reacting to AuthProvider state changes
         } else {
           if (authProvider.error != null) {
             Util.showError(scaffoldMessenger, authProvider.error!);
           } else {
-            Util.showError(
-              scaffoldMessenger,
-              'Registration failed. Please try again.',
-            );
+            Util.showError(scaffoldMessenger, localizations.registrationFailed);
           }
         }
       } catch (e) {
         Util.showError(
           scaffoldMessenger,
-          'An unexpected error occurred: ${e.toString()}',
+          '${localizations.unexpectedError} ${e.toString()}',
         );
       } finally {
         _isSubmitting = false;

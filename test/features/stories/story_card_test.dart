@@ -57,10 +57,15 @@ Story story({
   isFavorited: isFavorited,
 );
 
-Widget app(Widget child, {StoriesProvider? provider}) {
+Widget app(
+  Widget child, {
+  StoriesProvider? provider,
+  Locale locale = const Locale('en'),
+}) {
   final home = Scaffold(body: child);
   final materialApp = MaterialApp(
     theme: newWordsTheme(),
+    locale: locale,
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     home: home,
@@ -139,5 +144,19 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(StoryDetailScreen), findsOneWidget);
+  });
+
+  testWidgets('localizes card status and overflow in Chinese', (tester) async {
+    await tester.pumpWidget(
+      app(
+        StoryCard(story: story(firstReadAt: null)),
+        locale: const Locale('zh'),
+      ),
+    );
+
+    expect(find.text('未读'), findsOneWidget);
+    expect(find.text('+1 个单词'), findsOneWidget);
+    expect(find.text('Unread'), findsNothing);
+    expect(find.text('+1 more words'), findsNothing);
   });
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/utils/util.dart';
 import 'package:new_words/providers/auth_provider.dart'; // Required for AuthProvider interaction
 import 'package:provider/provider.dart'; // Required for Provider
@@ -14,26 +15,27 @@ class LoginController {
   // Callback to notify UI about submission state changes
   void Function(bool)? onSubmittingStateChanged;
 
-  String? validateUsername(String? value) {
+  String? validateUsername(String? value, AppLocalizations localizations) {
     if (value == null || value.isEmpty) {
-      return 'Please enter your email or username';
+      return localizations.pleaseEnterEmailOrUsername;
     }
     if (!value.contains('@')) {
       // Basic email validation
-      return 'Please enter a valid email';
+      return localizations.pleaseEnterValidEmail;
     }
     return null;
   }
 
-  String? validatePassword(String? value) {
+  String? validatePassword(String? value, AppLocalizations localizations) {
     if (value == null || value.isEmpty) {
-      return 'Please enter your password';
+      return localizations.pleaseEnterPassword;
     }
     return null;
   }
 
   Future<void> submitForm(BuildContext context) async {
     if (_isSubmitting) return;
+    final localizations = AppLocalizations.of(context)!;
     if (formKey.currentState!.validate()) {
       _isSubmitting = true;
       onSubmittingStateChanged?.call(true);
@@ -61,16 +63,13 @@ class LoginController {
           if (authProvider.error != null) {
             Util.showError(scaffoldMessenger, authProvider.error!);
           } else {
-            Util.showError(
-              scaffoldMessenger,
-              'Login failed. Please try again.',
-            );
+            Util.showError(scaffoldMessenger, localizations.loginFailed);
           }
         }
       } catch (e) {
         Util.showError(
           scaffoldMessenger,
-          'An unexpected error occurred: ${e.toString()}',
+          '${localizations.unexpectedError} ${e.toString()}',
         );
       } finally {
         _isSubmitting = false;

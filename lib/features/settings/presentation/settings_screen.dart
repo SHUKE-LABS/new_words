@@ -732,7 +732,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                 child: Center(
                   child: Text(
-                    'Version: ${AppConfig.version}',
+                    localizations.versionLabel(AppConfig.version),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colors.muted,
                     ),

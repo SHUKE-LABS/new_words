@@ -43,6 +43,7 @@
   "saveButton": "저장",
   "retryButton": "다시 시도",
   "refreshButton": "새 설명",
+  "dailyWordsRefreshButton": "새로고침",
   "okButton": "확인",
   "confirmButton": "확인",
   "generateButton": "생성",
@@ -331,5 +332,78 @@
   "subscriptionUnavailablePlatform": "이 플랫폼에서는 아직 구독을 사용할 수 없습니다.",
   "subscriptionVerificationFailed": "구매를 확인할 수 없습니다. 계정이 업그레이드되지 않았습니다.",
   "subscriptionPurchaseFailed": "구매를 완료할 수 없습니다.",
-  "subscriptionCancelled": "구매가 취소되었습니다."
+  "subscriptionCancelled": "구매가 취소되었습니다.",
+  "dontHaveAccountRegister": "계정이 없으신가요? 회원가입",
+  "pleaseEnterEmail": "이메일을 입력하세요",
+  "pleaseConfirmPassword": "비밀번호를 확인하세요",
+  "emptyLanguageListFallback": "언어 목록이 비어 있어 기본 목록을 사용합니다.",
+  "registrationSuccessful": "가입되었습니다! 환영합니다.",
+  "wordDeletedSuccessfully": "단어가 삭제되었습니다",
+  "readStatus": "읽음",
+  "unreadStatus": "읽지 않음",
+  "moreWords": "+{count}개 단어 더",
+  "@moreWords": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "storiesGeneratedSuccessfully": "{count, plural, =1 {스토리 1개가 성공적으로 생성되었습니다!} other {스토리 {count}개가 성공적으로 생성되었습니다!}}",
+  "@storiesGeneratedSuccessfully": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "generateStoriesDescription": "학습 언어의 어휘를 사용해 학습 이야기를 만듭니다.",
+  "generateStoriesTip": "팁: 최상의 결과를 위해 1~10개 단어를 사용하세요. 단어가 많으면 여러 이야기가 만들어집니다.",
+  "vocabularySharePrefix": "어휘:",
+  "newStoriesGenerated": "{count, plural, =1 {새 스토리 1개가 생성되었습니다!} other {새 스토리 {count}개가 생성되었습니다!}}",
+  "@newStoriesGenerated": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "addToFavorites": "즐겨찾기에 추가",
+  "removeFromFavorites": "즐겨찾기에서 삭제",
+  "storyVocabularyWords": "어휘 단어",
+  "createdAt": "생성일 {date}",
+  "@createdAt": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "readAt": "읽은 시간 {date}",
+  "@readAt": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "generatedBy": "{model}에서 생성",
+  "@generatedBy": {
+    "placeholders": {
+      "model": { "type": "String" }
+    }
+  },
+  "wordsLearned": "{count, plural, =1 {단어 1개를 학습했습니다} other {단어 {count}개를 학습했습니다}}",
+  "@wordsLearned": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "versionLabel": "버전: {version}",
+  "@versionLabel": {
+    "placeholders": {
+      "version": { "type": "String" }
+    }
+  },
+  "languagesMustDiffer": "모국어와 학습 언어는 서로 달라야 합니다",
+  "pleaseTypeConfirmation": "삭제를 확인하려면 \"{text}\"를 입력하세요",
+  "@pleaseTypeConfirmation": {
+    "placeholders": {
+      "text": { "type": "String" }
+    }
+  },
+  "deletePermanentlyButton": "영구 삭제",
+  "loginRequired": "로그인이 필요합니다",
+  "loginRequiredMessage": "계정을 삭제하려면 로그인해야 합니다. 먼저 로그인하세요.",
+  "websiteLabel": "웹사이트:"
 }

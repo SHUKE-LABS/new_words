@@ -100,17 +100,18 @@ class _NewWordsListScreenState extends State<NewWordsListScreen> {
 
   Future<bool> _deleteWord(BuildContext context, WordExplanation word) async {
     final provider = Provider.of<VocabularyProvider>(context, listen: false);
+    final localizations = AppLocalizations.of(context)!;
     final success = await provider.deleteWord(word.id);
     if (mounted && context.mounted) {
       if (success) {
         Util.showInfo(
           ScaffoldMessenger.of(context),
-          'Word deleted successfully',
+          localizations.wordDeletedSuccessfully,
         );
       } else {
         Util.showError(
           ScaffoldMessenger.of(context),
-          AppLocalizations.of(context)!.failedToDeleteWord,
+          localizations.failedToDeleteWord,
         );
       }
     }

@@ -43,7 +43,10 @@ void main() {
     });
   }
 
-  Future<void> pumpLogin(WidgetTester tester) async {
+  Future<void> pumpLogin(
+    WidgetTester tester, {
+    Locale locale = const Locale('en'),
+  }) async {
     final authProvider = AuthProvider();
     addTearDown(authProvider.dispose);
 
@@ -52,6 +55,7 @@ void main() {
         value: authProvider,
         child: MaterialApp(
           theme: newWordsTheme(),
+          locale: locale,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           routes: {
@@ -188,5 +192,22 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Exception: bad credentials'), findsOneWidget);
+  });
+
+  testWidgets('renders the login surface in Chinese', (tester) async {
+    useTallView(tester);
+    await pumpLogin(tester, locale: const Locale('zh'));
+
+    expect(find.text('新单词'), findsOneWidget);
+    expect(find.text('登录'), findsWidgets);
+    for (final english in [
+      'Login',
+      'Email',
+      'Password',
+      'Don\'t have an account? Register',
+      'Privacy Policy',
+    ]) {
+      expect(find.text(english), findsNothing);
+    }
   });
 }
