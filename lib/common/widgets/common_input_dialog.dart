@@ -40,6 +40,7 @@ class CommonInputDialog extends StatefulWidget {
             validators: validators,
             onConfirm: onConfirm,
             localizations: l10n,
+            confirmButtonText: confirmButtonText,
             nullResultMessage: nullResultMessage,
           ),
     );
