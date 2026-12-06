@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:new_words/entities/story.dart';
 import 'package:new_words/features/stories/presentation/widgets/story_card.dart';
+import 'package:new_words/theme/new_words_theme.dart';
 
 class StoryList extends StatefulWidget {
   final List<Story> stories;
@@ -54,13 +55,15 @@ class _StoryListState extends State<StoryList> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.newWordsPalette;
+    final theme = Theme.of(context);
     // Show error state
     if (widget.error != null && widget.stories.isEmpty) {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.error_outline, size: 64, color: Colors.grey[400]),
+            Icon(Icons.error_outline, size: 64, color: colors.muted),
             const SizedBox(height: 16),
             Text(
               'Error loading stories',
@@ -69,9 +72,7 @@ class _StoryListState extends State<StoryList> {
             const SizedBox(height: 8),
             Text(
               widget.error!,
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(color: Colors.grey[600]),
+              style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
@@ -93,17 +94,11 @@ class _StoryListState extends State<StoryList> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.library_books_outlined,
-              size: 64,
-              color: Colors.grey[400],
-            ),
+            Icon(Icons.library_books_outlined, size: 64, color: colors.muted),
             const SizedBox(height: 16),
             Text(
               widget.emptyMessage,
-              style: Theme.of(
-                context,
-              ).textTheme.titleMedium?.copyWith(color: Colors.grey[600]),
+              style: theme.textTheme.titleMedium?.copyWith(color: colors.muted),
               textAlign: TextAlign.center,
             ),
           ],

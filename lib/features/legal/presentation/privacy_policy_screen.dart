@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:new_words/generated/app_localizations.dart';
+import 'package:new_words/theme/new_words_theme.dart';
 
 /// Public privacy policy screen accessible without authentication
-/// 
+///
 /// This screen provides the complete privacy policy for the New Words app
 /// and is accessible via direct web URL for compliance with app store policies.
 class PrivacyPolicyScreen extends StatelessWidget {
@@ -13,6 +14,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context)!;
+    final radii = context.newWordsRadii;
 
     return Scaffold(
       appBar: AppBar(
@@ -25,7 +27,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
           // Make it responsive for web
           final isWideScreen = constraints.maxWidth > 800;
           final maxWidth = isWideScreen ? 800.0 : double.infinity;
-          
+
           return Center(
             child: SizedBox(
               width: maxWidth,
@@ -37,9 +39,8 @@ class PrivacyPolicyScreen extends StatelessWidget {
                     // Header section
                     Text(
                       localizations.privacyPolicy,
-                      style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style: Theme.of(context).textTheme.headlineLarge
+                          ?.copyWith(fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 8),
                     Text(
@@ -65,13 +66,34 @@ class PrivacyPolicyScreen extends StatelessWidget {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _buildTocItem(context, '1. ${localizations.informationWeCollect}'),
-                          _buildTocItem(context, '2. ${localizations.howWeUseInformation}'),
-                          _buildTocItem(context, '3. ${localizations.dataStorageAndSecurity}'),
-                          _buildTocItem(context, '4. ${localizations.thirdPartyServices}'),
-                          _buildTocItem(context, '5. ${localizations.yourRights}'),
-                          _buildTocItem(context, '6. ${localizations.contactInformation}'),
-                          _buildTocItem(context, '7. ${localizations.policyUpdates}'),
+                          _buildTocItem(
+                            context,
+                            '1. ${localizations.informationWeCollect}',
+                          ),
+                          _buildTocItem(
+                            context,
+                            '2. ${localizations.howWeUseInformation}',
+                          ),
+                          _buildTocItem(
+                            context,
+                            '3. ${localizations.dataStorageAndSecurity}',
+                          ),
+                          _buildTocItem(
+                            context,
+                            '4. ${localizations.thirdPartyServices}',
+                          ),
+                          _buildTocItem(
+                            context,
+                            '5. ${localizations.yourRights}',
+                          ),
+                          _buildTocItem(
+                            context,
+                            '6. ${localizations.contactInformation}',
+                          ),
+                          _buildTocItem(
+                            context,
+                            '7. ${localizations.policyUpdates}',
+                          ),
                         ],
                       ),
                     ),
@@ -87,26 +109,45 @@ class PrivacyPolicyScreen extends StatelessWidget {
                           const SizedBox(height: 16),
                           Text(
                             localizations.personalInformation,
-                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w600),
                           ),
                           const SizedBox(height: 8),
-                          _buildBulletPoint(context, localizations.emailAddress),
-                          _buildBulletPoint(context, localizations.passwordEncrypted),
-                          _buildBulletPoint(context, localizations.languagePreferences),
+                          _buildBulletPoint(
+                            context,
+                            localizations.emailAddress,
+                          ),
+                          _buildBulletPoint(
+                            context,
+                            localizations.passwordEncrypted,
+                          ),
+                          _buildBulletPoint(
+                            context,
+                            localizations.languagePreferences,
+                          ),
                           const SizedBox(height: 16),
                           Text(
                             localizations.learningData,
-                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w600),
                           ),
                           const SizedBox(height: 8),
-                          _buildBulletPoint(context, localizations.vocabularyWords),
-                          _buildBulletPoint(context, localizations.aiGeneratedExplanations),
-                          _buildBulletPoint(context, localizations.learningProgress),
-                          _buildBulletPoint(context, localizations.storiesAndFavorites),
+                          _buildBulletPoint(
+                            context,
+                            localizations.vocabularyWords,
+                          ),
+                          _buildBulletPoint(
+                            context,
+                            localizations.aiGeneratedExplanations,
+                          ),
+                          _buildBulletPoint(
+                            context,
+                            localizations.learningProgress,
+                          ),
+                          _buildBulletPoint(
+                            context,
+                            localizations.storiesAndFavorites,
+                          ),
                         ],
                       ),
                     ),
@@ -120,11 +161,26 @@ class PrivacyPolicyScreen extends StatelessWidget {
                         children: [
                           Text(localizations.howWeUseInformationDescription),
                           const SizedBox(height: 16),
-                          _buildBulletPoint(context, localizations.provideAppFunctionality),
-                          _buildBulletPoint(context, localizations.generateAIExplanations),
-                          _buildBulletPoint(context, localizations.trackLearningProgress),
-                          _buildBulletPoint(context, localizations.manageUserAccount),
-                          _buildBulletPoint(context, localizations.processSubscriptions),
+                          _buildBulletPoint(
+                            context,
+                            localizations.provideAppFunctionality,
+                          ),
+                          _buildBulletPoint(
+                            context,
+                            localizations.generateAIExplanations,
+                          ),
+                          _buildBulletPoint(
+                            context,
+                            localizations.trackLearningProgress,
+                          ),
+                          _buildBulletPoint(
+                            context,
+                            localizations.manageUserAccount,
+                          ),
+                          _buildBulletPoint(
+                            context,
+                            localizations.processSubscriptions,
+                          ),
                         ],
                       ),
                     ),
@@ -140,25 +196,38 @@ class PrivacyPolicyScreen extends StatelessWidget {
                           const SizedBox(height: 16),
                           Text(
                             localizations.localStorage,
-                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w600),
                           ),
                           const SizedBox(height: 8),
-                          _buildBulletPoint(context, localizations.authenticationTokens),
-                          _buildBulletPoint(context, localizations.userPreferences),
+                          _buildBulletPoint(
+                            context,
+                            localizations.authenticationTokens,
+                          ),
+                          _buildBulletPoint(
+                            context,
+                            localizations.userPreferences,
+                          ),
                           _buildBulletPoint(context, localizations.appSettings),
                           const SizedBox(height: 16),
                           Text(
                             localizations.serverStorage,
-                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w600),
                           ),
                           const SizedBox(height: 8),
-                          _buildBulletPoint(context, localizations.accountInformation),
-                          _buildBulletPoint(context, localizations.vocabularyAndProgress),
-                          _buildBulletPoint(context, localizations.aiGeneratedContent),
+                          _buildBulletPoint(
+                            context,
+                            localizations.accountInformation,
+                          ),
+                          _buildBulletPoint(
+                            context,
+                            localizations.vocabularyAndProgress,
+                          ),
+                          _buildBulletPoint(
+                            context,
+                            localizations.aiGeneratedContent,
+                          ),
                         ],
                       ),
                     ),
@@ -172,7 +241,10 @@ class PrivacyPolicyScreen extends StatelessWidget {
                         children: [
                           Text(localizations.thirdPartyServicesDescription),
                           const SizedBox(height: 16),
-                          _buildBulletPoint(context, localizations.googlePlayBilling),
+                          _buildBulletPoint(
+                            context,
+                            localizations.googlePlayBilling,
+                          ),
                           const SizedBox(height: 16),
                           Text(localizations.noAnalyticsTracking),
                         ],
@@ -188,39 +260,66 @@ class PrivacyPolicyScreen extends StatelessWidget {
                         children: [
                           Text(localizations.yourRightsDescription),
                           const SizedBox(height: 16),
-                          _buildBulletPoint(context, localizations.accessYourData),
-                          _buildBulletPoint(context, localizations.updateYourInformation),
-                          _buildBulletPoint(context, localizations.deleteYourAccount),
+                          _buildBulletPoint(
+                            context,
+                            localizations.accessYourData,
+                          ),
+                          _buildBulletPoint(
+                            context,
+                            localizations.updateYourInformation,
+                          ),
+                          _buildBulletPoint(
+                            context,
+                            localizations.deleteYourAccount,
+                          ),
                           const SizedBox(height: 16),
                           Container(
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
-                              color: Theme.of(context).colorScheme.primaryContainer,
-                              borderRadius: BorderRadius.circular(8),
+                              color:
+                                  Theme.of(
+                                    context,
+                                  ).colorScheme.primaryContainer,
+                              borderRadius: radii.input,
                             ),
                             child: Row(
                               children: [
                                 Icon(
                                   Icons.info,
-                                  color: Theme.of(context).colorScheme.onPrimaryContainer,
+                                  color:
+                                      Theme.of(
+                                        context,
+                                      ).colorScheme.onPrimaryContainer,
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         localizations.accountDeletionAvailable,
-                                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                                          color: Theme.of(context).colorScheme.onPrimaryContainer,
+                                        style: Theme.of(
+                                          context,
+                                        ).textTheme.titleSmall?.copyWith(
+                                          color:
+                                              Theme.of(
+                                                context,
+                                              ).colorScheme.onPrimaryContainer,
                                           fontWeight: FontWeight.w600,
                                         ),
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
-                                        localizations.accountDeletionDescription,
-                                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                          color: Theme.of(context).colorScheme.onPrimaryContainer,
+                                        localizations
+                                            .accountDeletionDescription,
+                                        style: Theme.of(
+                                          context,
+                                        ).textTheme.bodySmall?.copyWith(
+                                          color:
+                                              Theme.of(
+                                                context,
+                                              ).colorScheme.onPrimaryContainer,
                                         ),
                                       ),
                                     ],
@@ -248,16 +347,15 @@ class PrivacyPolicyScreen extends StatelessWidget {
                               border: Border.all(
                                 color: Theme.of(context).colorScheme.outline,
                               ),
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: radii.input,
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
                                   'New Words App',
-                                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                                  style: Theme.of(context).textTheme.titleMedium
+                                      ?.copyWith(fontWeight: FontWeight.bold),
                                 ),
                                 const SizedBox(height: 8),
                                 Text('Email: newwords.via.stories@gmail.com'),
@@ -324,15 +422,9 @@ class PrivacyPolicyScreen extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            '• ',
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
+          Text('• ', style: Theme.of(context).textTheme.bodyMedium),
           Expanded(
-            child: Text(
-              text,
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
+            child: Text(text, style: Theme.of(context).textTheme.bodyMedium),
           ),
         ],
       ),

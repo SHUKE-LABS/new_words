@@ -12,6 +12,7 @@ import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/services/tts_service.dart';
 import 'package:new_words/features/word_detail/widgets/tts_markdown_builder.dart';
 import 'package:new_words/dependency_injection.dart';
+import 'package:new_words/theme/new_words_theme.dart';
 
 class WordDetailScreen extends StatefulWidget {
   final WordExplanation wordExplanation;
@@ -108,6 +109,7 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
   }
 
   Future<void> _setAsPreferred() async {
+    final colors = context.newWordsPalette;
     try {
       final provider = Provider.of<VocabularyProvider>(context, listen: false);
       await provider.switchExplanation(
@@ -126,7 +128,7 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
           content: Text(
             AppLocalizations.of(context)!.defaultExplanationUpdated,
           ),
-          backgroundColor: Colors.green,
+          backgroundColor: colors.accent,
         ),
       );
     } catch (e) {
@@ -136,7 +138,7 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
           content: Text(
             '${AppLocalizations.of(context)!.failedToUpdateDefault}: $e',
           ),
-          backgroundColor: Colors.red,
+          backgroundColor: colors.danger,
         ),
       );
     }
@@ -149,6 +151,7 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
 
   Future<void> _refreshExplanation() async {
     final provider = Provider.of<VocabularyProvider>(context, listen: false);
+    final colors = context.newWordsPalette;
 
     final result = await provider.refreshExplanation(_currentExplanation);
 
@@ -183,15 +186,12 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
             content: Text(
               AppLocalizations.of(context)!.newExplanationGenerated,
             ),
-            backgroundColor: Colors.green,
+            backgroundColor: colors.accent,
           ),
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(result.message),
-            backgroundColor: Colors.orange,
-          ),
+          SnackBar(content: Text(result.message), backgroundColor: colors.warn),
         );
       }
     } else {
@@ -201,7 +201,7 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
       }
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result.message), backgroundColor: Colors.orange),
+        SnackBar(content: Text(result.message), backgroundColor: colors.warn),
       );
     }
   }
@@ -315,6 +315,7 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
 
   Widget _buildVersionNavigator() {
     if (_allExplanations.length <= 1) return const SizedBox.shrink();
+    final theme = Theme.of(context);
 
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -325,7 +326,7 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
         ),
         Text(
           '${_selectedIndex + 1}/${_allExplanations.length}',
-          style: const TextStyle(fontSize: 14),
+          style: theme.textTheme.labelSmall,
         ),
         IconButton(
           icon: const Icon(Icons.chevron_right),
@@ -337,15 +338,17 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
 
   Widget _buildDefaultIndicator() {
     final isDefault = _currentExplanation.id == _userDefaultExplanationId;
+    final colors = context.newWordsPalette;
+    final theme = Theme.of(context);
 
     if (isDefault) {
       return Row(
         children: [
-          const Icon(Icons.star, color: Colors.amber, size: 16),
+          Icon(Icons.star, color: colors.accent, size: 16),
           const SizedBox(width: 4),
           Text(
             AppLocalizations.of(context)!.preferred,
-            style: const TextStyle(fontSize: 12, color: Colors.grey),
+            style: theme.textTheme.bodySmall?.copyWith(color: colors.muted),
           ),
         ],
       );
@@ -365,6 +368,8 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = context.newWordsPalette;
     return Consumer<VocabularyProvider>(
       builder: (context, provider, child) {
         return Scaffold(
@@ -447,7 +452,9 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
                 const Divider(),
                 Text(
                   '${AppLocalizations.of(context)!.generatedByPrefix} ${_currentExplanation.providerModelName ?? AppLocalizations.of(context)!.unknownModel}',
-                  style: const TextStyle(fontSize: 12, color: Colors.grey),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.muted,
+                  ),
                 ),
               ],
             ),

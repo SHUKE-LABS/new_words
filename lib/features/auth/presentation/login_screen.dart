@@ -125,7 +125,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 //     padding: const EdgeInsets.only(top: 8.0),
                 //     child: Text(
                 //       auth.error!,
-                //       style: const TextStyle(color: Colors.red),
                 //     ),
                 //   ),
                 const SizedBox(height: 20),
@@ -135,7 +134,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 const SizedBox(height: 16),
                 TextButton(
-                  onPressed: () => Navigator.of(context).pushNamed('/privacy-policy'),
+                  onPressed:
+                      () => Navigator.of(context).pushNamed('/privacy-policy'),
                   child: const Text('Privacy Policy'),
                 ),
               ],

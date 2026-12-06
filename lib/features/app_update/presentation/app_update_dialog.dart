@@ -4,6 +4,7 @@ import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:new_words/providers/update_provider.dart';
 import 'package:new_words/generated/app_localizations.dart';
+import 'package:new_words/theme/new_words_theme.dart';
 
 /// Dialog showing available app update with download and install options
 class AppUpdateDialog extends StatefulWidget {
@@ -39,6 +40,7 @@ class _AppUpdateDialogState extends State<AppUpdateDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
+    final radii = context.newWordsRadii;
 
     return Consumer<UpdateProvider>(
       builder: (context, provider, child) {
@@ -51,14 +53,9 @@ class _AppUpdateDialogState extends State<AppUpdateDialog> {
         return AlertDialog(
           title: Row(
             children: [
-              Icon(
-                Icons.system_update_alt,
-                color: theme.colorScheme.primary,
-              ),
+              Icon(Icons.system_update_alt, color: theme.colorScheme.primary),
               const SizedBox(width: 12),
-              Expanded(
-                child: Text(l10n.appUpdateAvailable),
-              ),
+              Expanded(child: Text(l10n.appUpdateAvailable)),
             ],
           ),
           content: SingleChildScrollView(
@@ -71,7 +68,7 @@ class _AppUpdateDialogState extends State<AppUpdateDialog> {
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: theme.colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: radii.input,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -98,24 +95,17 @@ class _AppUpdateDialogState extends State<AppUpdateDialog> {
 
                 // Release notes
                 if (release.body != null && release.body!.isNotEmpty) ...[
-                  Text(
-                    l10n.releaseNotes,
-                    style: theme.textTheme.titleSmall,
-                  ),
+                  Text(l10n.releaseNotes, style: theme.textTheme.titleSmall),
                   const SizedBox(height: 8),
                   Container(
                     constraints: const BoxConstraints(maxHeight: 200),
                     decoration: BoxDecoration(
-                      border: Border.all(
-                        color: theme.dividerColor,
-                      ),
-                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: theme.dividerColor),
+                      borderRadius: radii.input,
                     ),
                     child: SingleChildScrollView(
                       padding: const EdgeInsets.all(12),
-                      child: MarkdownBody(
-                        data: release.body!,
-                      ),
+                      child: MarkdownBody(data: release.body!),
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -123,9 +113,7 @@ class _AppUpdateDialogState extends State<AppUpdateDialog> {
 
                 // Download progress
                 if (provider.isDownloading) ...[
-                  LinearProgressIndicator(
-                    value: provider.downloadProgress,
-                  ),
+                  LinearProgressIndicator(value: provider.downloadProgress),
                   const SizedBox(height: 8),
                   Text(
                     '${l10n.downloadProgress} ${(provider.downloadProgress * 100).toInt()}%',
@@ -159,7 +147,7 @@ class _AppUpdateDialogState extends State<AppUpdateDialog> {
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: theme.colorScheme.errorContainer,
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: radii.input,
                     ),
                     child: Row(
                       children: [
@@ -198,9 +186,10 @@ class _AppUpdateDialogState extends State<AppUpdateDialog> {
             // Update/Download button
             if (!provider.isDownloading && !provider.isInstalling)
               ElevatedButton(
-                onPressed: provider.downloadedApkPath != null
-                    ? () => provider.installUpdate()
-                    : () => provider.downloadAndInstall(),
+                onPressed:
+                    provider.downloadedApkPath != null
+                        ? () => provider.installUpdate()
+                        : () => provider.downloadAndInstall(),
                 child: Text(
                   provider.downloadedApkPath != null
                       ? l10n.installingUpdate

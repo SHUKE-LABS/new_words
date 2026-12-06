@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:new_words/entities/story.dart';
 import 'package:new_words/features/stories/presentation/story_detail_screen.dart';
 import 'package:new_words/features/stories/utils/story_utils.dart';
+import 'package:new_words/theme/new_words_theme.dart';
 import 'package:new_words/utils/util.dart';
 
 class StoryCard extends StatelessWidget {
@@ -23,12 +24,14 @@ class StoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = context.newWordsPalette;
+    final radii = context.newWordsRadii;
 
     return Card(
       elevation: 2,
       child: InkWell(
         onTap: () => _navigateToDetail(context),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: radii.card,
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -43,14 +46,14 @@ class StoryCard extends StatelessWidget {
                     height: 8,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: story.isRead ? Colors.green : Colors.orange,
+                      color: story.isRead ? colors.accent : colors.warn,
                     ),
                   ),
                   const SizedBox(width: 8),
                   Text(
                     story.isRead ? 'Read' : 'Unread',
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: story.isRead ? Colors.green : Colors.orange,
+                      color: story.isRead ? colors.accent : colors.warn,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -85,7 +88,7 @@ class StoryCard extends StatelessWidget {
                             color: theme.colorScheme.primary.withValues(
                               alpha: 0.1,
                             ),
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: radii.pill,
                             border: Border.all(
                               color: theme.colorScheme.primary.withValues(
                                 alpha: 0.3,
@@ -108,7 +111,7 @@ class StoryCard extends StatelessWidget {
                     child: Text(
                       '+${story.vocabularyWords.length - 5} more words',
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: Colors.grey[600],
+                        color: colors.muted,
                       ),
                     ),
                   ),
@@ -118,7 +121,7 @@ class StoryCard extends StatelessWidget {
               // Footer with metadata
               Row(
                 children: [
-                  Icon(Icons.schedule, size: 16, color: Colors.grey[600]),
+                  Icon(Icons.schedule, size: 16, color: colors.muted),
                   const SizedBox(width: 4),
                   Text(
                     Util.formatUnixTimestampToLocalDate(
@@ -126,7 +129,7 @@ class StoryCard extends StatelessWidget {
                       'MMM d, yyyy',
                     ),
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: Colors.grey[600],
+                      color: colors.muted,
                     ),
                   ),
                   const Spacer(),
@@ -137,7 +140,7 @@ class StoryCard extends StatelessWidget {
                           ? Icons.favorite
                           : Icons.favorite_outline,
                       size: 16,
-                      color: story.isFavorited ? Colors.red : Colors.grey[600],
+                      color: story.isFavorited ? colors.danger : colors.muted,
                     ),
                     if (story.favoriteCount > 0) ...[
                       const SizedBox(width: 4),
@@ -145,7 +148,7 @@ class StoryCard extends StatelessWidget {
                         '${story.favoriteCount}',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color:
-                              story.isFavorited ? Colors.red : Colors.grey[600],
+                              story.isFavorited ? colors.danger : colors.muted,
                         ),
                       ),
                     ],

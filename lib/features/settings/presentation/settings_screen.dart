@@ -14,6 +14,7 @@ import 'package:new_words/services/tts_service.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/providers/subscription_provider.dart';
 import 'package:new_words/common/constants/routes.dart';
+import 'package:new_words/theme/new_words_theme.dart';
 import 'package:provider/provider.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -181,6 +182,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _showUILanguageSelectionDialog(BuildContext context) async {
     final localeProvider = Provider.of<LocaleProvider>(context, listen: false);
     final localizations = AppLocalizations.of(context)!;
+    final colors = context.newWordsPalette;
 
     await showDialog<void>(
       context: context,
@@ -200,7 +202,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(localizations.languageResetToAutoDetect),
-                        backgroundColor: Colors.blue,
+                        backgroundColor: colors.ink,
                       ),
                     );
                   }
@@ -212,7 +214,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       content: Text(
                         localizations.uiLanguageUpdatedSuccessfully,
                       ),
-                      backgroundColor: Colors.green,
+                      backgroundColor: colors.accent,
                     ),
                   );
                 }
@@ -258,6 +260,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _showDeleteAccountConfirmation(BuildContext context) async {
     final localizations = AppLocalizations.of(context)!;
+    final colors = context.newWordsPalette;
 
     final confirmed = await showDialog<bool>(
       context: context,
@@ -286,8 +289,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const SizedBox(height: 16),
                 Text(
                   localizations.deleteAccountFinalWarning,
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.error,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: colors.danger,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -317,6 +320,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _deleteAccount(BuildContext context) async {
     final localizations = AppLocalizations.of(context)!;
+    final colors = context.newWordsPalette;
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final accountService = locator<AccountServiceV2>();
 
@@ -352,7 +356,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(localizations.accountDeletedSuccessfully),
-            backgroundColor: Colors.green,
+            backgroundColor: colors.accent,
           ),
         );
       }
@@ -372,6 +376,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _showLanguageSelectionDialog(BuildContext context) async {
     final userSession = UserSession();
+    final colors = context.newWordsPalette;
     await showDialog<void>(
       context: context,
       builder:
@@ -389,7 +394,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(localizations.languagesUpdatedSuccessfully),
-                    backgroundColor: Colors.green,
+                    backgroundColor: colors.accent,
                   ),
                 );
                 // Refresh the UI to show updated language names, and put the
@@ -406,6 +411,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context)!;
+    final colors = context.newWordsPalette;
+    final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(title: Text(localizations.settingsTitle)),
@@ -509,7 +516,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 title: Text(
                   localizations.logoutButton,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    color: colors.danger,
+                  ),
                 ),
                 onTap: () => _logout(context),
               ),
@@ -520,7 +529,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 title: Text(
                   localizations.deleteAccount,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    color: colors.danger,
+                  ),
                 ),
                 subtitle: Text(localizations.deleteAccountSubtitle),
                 onTap: () => _showDeleteAccountConfirmation(context),
@@ -537,7 +548,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               Center(
                 child: Text(
                   'Version: ${AppConfig.version}',
-                  style: const TextStyle(fontSize: 16, color: Colors.grey),
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    color: colors.muted,
+                  ),
                 ),
               ),
               const SizedBox(height: 32),

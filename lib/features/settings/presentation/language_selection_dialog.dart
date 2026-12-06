@@ -3,6 +3,7 @@ import 'package:new_words/common/constants/language_constants.dart';
 import 'package:new_words/entities/language.dart';
 import 'package:new_words/services/settings_service_v2.dart';
 import 'package:new_words/dependency_injection.dart';
+import 'package:new_words/theme/new_words_theme.dart';
 
 class LanguageSelectionDialog extends StatefulWidget {
   final String? currentNativeLanguage;
@@ -104,6 +105,8 @@ class _LanguageSelectionDialogState extends State<LanguageSelectionDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.newWordsPalette;
+    final theme = Theme.of(context);
     return AlertDialog(
       title: const Text('Change Languages'),
       content:
@@ -169,11 +172,14 @@ class _LanguageSelectionDialogState extends State<LanguageSelectionDialog> {
                             },
                   ),
                   if (!_isValidSelection())
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.only(top: 8.0),
                       child: Text(
                         'Native language and learning language must be different',
-                        style: TextStyle(color: Colors.red, fontSize: 12),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.danger,
+                          fontSize: 12,
+                        ),
                       ),
                     ),
                 ],
@@ -210,7 +216,7 @@ class _LanguageSelectionDialogState extends State<LanguageSelectionDialog> {
                             content: Text(
                               'Failed to update languages: ${e.toString()}',
                             ),
-                            backgroundColor: Colors.red,
+                            backgroundColor: colors.danger,
                           ),
                         );
                       }

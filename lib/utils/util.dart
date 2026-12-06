@@ -4,14 +4,16 @@ import 'package:intl/intl.dart';
 
 import '../app_config.dart';
 import '../generated/app_localizations.dart';
+import '../theme/new_words_theme.dart';
 
 class Util {
   static void showError(
     ScaffoldMessengerState scaffoldMessengerState,
     String errorMessage,
   ) {
+    final colors = scaffoldMessengerState.context.newWordsPalette;
     scaffoldMessengerState.showSnackBar(
-      SnackBar(content: Text(errorMessage), backgroundColor: Colors.orange),
+      SnackBar(content: Text(errorMessage), backgroundColor: colors.warn),
     );
   }
 
@@ -39,13 +41,9 @@ class Util {
     ScaffoldMessengerState scaffoldMessengerState,
     String message,
   ) {
+    final colors = scaffoldMessengerState.context.newWordsPalette;
     scaffoldMessengerState.showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor:
-            Colors
-                .blue, // Optional: Set a different background color for info messages
-      ),
+      SnackBar(content: Text(message), backgroundColor: colors.ink),
     );
   }
 
