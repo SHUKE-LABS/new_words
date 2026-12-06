@@ -17,7 +17,6 @@ import 'package:new_words/providers/subscription_provider.dart'; // Import Subsc
 import 'package:new_words/providers/app_state_provider.dart'; // Import AppStateProvider
 import 'package:new_words/features/auth/presentation/login_screen.dart';
 import 'package:new_words/features/auth/presentation/register_page.dart';
-import 'package:new_words/features/home/presentation/home_screen.dart';
 import 'package:new_words/features/main_menu/presentation/main_menu_screen.dart';
 import 'package:new_words/features/new_words_list/presentation/new_words_list_screen.dart';
 import 'package:new_words/features/settings/presentation/delete_account_screen.dart';
@@ -157,7 +156,6 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
             // Define routes for explicit navigation
             Routes.login: (context) => const LoginScreen(),
             Routes.register: (context) => const RegisterPage(),
-            Routes.home: (context) => const HomeScreen(),
             Routes.newWordsList: (context) => const NewWordsListScreen(),
             Routes.deleteAccount: (context) => const DeleteAccountScreen(),
             Routes.privacyPolicy: (context) => const PrivacyPolicyScreen(),
@@ -241,7 +239,7 @@ class AuthWrapper extends StatelessWidget {
       );
     }
 
-    // Once initialized, show HomeScreen if authenticated, otherwise LoginScreen
+    // Once initialized, show MainMenuScreen if authenticated, otherwise LoginScreen
     if (auth.isAuthenticated) {
       return authenticatedBuilder?.call(context) ?? const MainMenuScreen();
     } else {
