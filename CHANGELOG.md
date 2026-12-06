@@ -2,13 +2,14 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v1.14.0 … v1.10.6 (2026-12-06)
+## v1.15.0 … v1.10.6 (2026-12-06)
 
 ### Features
 - feat: add NewWords design tokens (#95) (#116)
 - feat: add hedgehog state messages (#117)
 - feat: redesign new words list (#97) (#119)
 - feat: redesign word detail as a card (#98) (#120)
+- feat: redesign story detail read view (#121)
 
 ### Fixes
 - fix: preserve add-word dialog confirm label (#111)
@@ -21,6 +22,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - release: v1.12.1
 - release: v1.13.0
 - release: v1.14.0
+- release: v1.15.0
 
 ## v1.10.5 (2026-12-04)
 
