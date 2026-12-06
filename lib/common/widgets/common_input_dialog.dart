@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app_config.dart';
 import '../../generated/app_localizations.dart';
+import '../../theme/new_words_theme.dart';
 
 class CommonInputDialog extends StatefulWidget {
   final String title;
@@ -115,7 +116,9 @@ class _CommonInputDialogState extends State<CommonInputDialog> {
               const SizedBox(height: 12),
               Text(
                 _errorMessage!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: context.newWordsPalette.danger,
+                ),
               ),
             ],
           ],

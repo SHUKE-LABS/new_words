@@ -29,16 +29,17 @@ import 'package:new_words/common/constants/routes.dart'; // Updated import
 import 'package:new_words/common/navigation/app_navigator.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/dependency_injection.dart' as di;
+import 'package:new_words/theme/new_words_theme.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  
+
   // Configure URL strategy for web
   if (kIsWeb) {
     usePathUrlStrategy();
   }
-  
+
   await dotenv.load(fileName: ".env");
   di.init();
 
@@ -57,9 +58,7 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (_) => MemoriesProvider(di.locator<MemoriesServiceV2>()),
         ),
-        ChangeNotifierProvider(
-          create: (_) => SubscriptionProvider(),
-        ),
+        ChangeNotifierProvider(create: (_) => SubscriptionProvider()),
         ChangeNotifierProvider(
           create: (_) => UpdateProvider(di.locator<UpdateService>()),
         ),
@@ -148,10 +147,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           // Lets session expiry unwind pushed routes from outside the tree.
           navigatorKey: AppNavigator.key,
           title: 'New Words',
-          theme: ThemeData(
-            colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-            useMaterial3: true, // Recommended for new apps
-          ),
+          theme: newWordsTheme(),
           locale: localeProvider.locale,
           localizationsDelegates: const [
             AppLocalizations.delegate,
@@ -160,7 +156,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
             GlobalCupertinoLocalizations.delegate,
           ],
           supportedLocales: LocaleProvider.supportedLocales,
-          home: const AuthWrapper(), // Use AuthWrapper for initial screen decision
+          home:
+              const AuthWrapper(), // Use AuthWrapper for initial screen decision
           routes: {
             // Define routes for explicit navigation
             Routes.login: (context) => const LoginScreen(),
@@ -169,8 +166,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
             Routes.newWordsList: (context) => const NewWordsListScreen(),
             Routes.deleteAccount: (context) => const DeleteAccountScreen(),
             Routes.privacyPolicy: (context) => const PrivacyPolicyScreen(),
-            Routes.subscriptionPaywall: (context) =>
-                const SubscriptionPaywallScreen(),
+            Routes.subscriptionPaywall:
+                (context) => const SubscriptionPaywallScreen(),
             // AuthWrapper handles MainMenuScreen navigation based on auth state
             // WordDetailScreen requires arguments, so it's handled via Navigator.pushNamed with arguments
           },

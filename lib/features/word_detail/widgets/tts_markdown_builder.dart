@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:markdown/markdown.dart' as md;
 import 'package:new_words/entities/word_explanation.dart';
+import 'package:new_words/theme/new_words_theme.dart';
 import 'package:new_words/utils/markdown_parser.dart';
 
 /// Widget that displays markdown with inline TTS buttons for sample sentences
@@ -69,7 +70,10 @@ class _TtsMarkdownWidgetState extends State<TtsMarkdownWidget> {
     for (final line in lines) {
       // Check if this is a list item (unordered or ordered)
       if (_isListItem(line)) {
-        final sentence = MarkdownParser.extractLearningLanguageSentence(line, learningLanguage);
+        final sentence = MarkdownParser.extractLearningLanguageSentence(
+          line,
+          learningLanguage,
+        );
         if (sentence.isNotEmpty) {
           sentencesWithTts.add(sentence);
           // Add a bold emoji marker at the end
@@ -166,12 +170,12 @@ class _TtsStrongBuilder extends MarkdownElementBuilder {
 
         return GestureDetector(
           onTap: () => onSpeak(sentence),
-          child: const Padding(
-            padding: EdgeInsets.only(left:4, right:4),
+          child: Padding(
+            padding: const EdgeInsets.only(left: 4, right: 4),
             child: Icon(
               Icons.volume_up,
               size: 16,
-              color: Colors.blue,
+              color: context.newWordsPalette.accent,
             ),
           ),
         );

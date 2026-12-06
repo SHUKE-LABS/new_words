@@ -6,6 +6,7 @@ import 'package:new_words/entities/story.dart';
 import 'package:new_words/features/practice/controllers/speaking_session_controller.dart';
 import 'package:new_words/features/practice/models/listening_item.dart';
 import 'package:new_words/features/practice/utils/listening_scorer.dart';
+import 'package:new_words/theme/new_words_theme.dart';
 import 'package:new_words/features/stories/controllers/story_audio_controller.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/services/mic_permission_service.dart';
@@ -852,12 +853,13 @@ class SpeakingViewState extends State<SpeakingView>
 
   /// The sentence to say. Always visible: this is shadowing, not dictation.
   Widget _buildSentencePanel(ThemeData theme, ListeningItem item) {
+    final radii = theme.extension<NewWordsRadii>() ?? NewWordsRadii.light;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: radii.card,
       ),
       child: Text(
         item.sentence,
@@ -982,17 +984,12 @@ class SpeakingViewState extends State<SpeakingView>
     AppLocalizations l10n,
     ListeningScore score,
   ) {
+    final colors = theme.newWordsPalette;
     final isLast = _session!.position >= _session!.total;
     final (String headline, Color color) = switch (score.outcome) {
-      ListeningOutcome.pass => (l10n.speakingOutcomePass, Colors.green),
-      ListeningOutcome.nearMiss => (
-        l10n.speakingOutcomeNearMiss,
-        Colors.orange,
-      ),
-      ListeningOutcome.fail => (
-        l10n.speakingOutcomeFail,
-        theme.colorScheme.error,
-      ),
+      ListeningOutcome.pass => (l10n.speakingOutcomePass, colors.accent),
+      ListeningOutcome.nearMiss => (l10n.speakingOutcomeNearMiss, colors.warn),
+      ListeningOutcome.fail => (l10n.speakingOutcomeFail, colors.danger),
     };
 
     return Column(
@@ -1051,6 +1048,7 @@ class SpeakingViewState extends State<SpeakingView>
   /// Renders the diff: agreeing runs plain, words the sentence had and the
   /// attempt missed underlined, words the attempt added struck through.
   Widget _buildDiff(ThemeData theme, List<DiffSegment> diff) {
+    final colors = theme.newWordsPalette;
     final separator = _session!.metric == ScoringMetric.character ? '' : ' ';
     final base = theme.textTheme.bodyLarge;
 
@@ -1064,12 +1062,12 @@ class SpeakingViewState extends State<SpeakingView>
               style: switch (segment.kind) {
                 DiffKind.same => base,
                 DiffKind.missing => base?.copyWith(
-                  color: theme.colorScheme.error,
+                  color: colors.danger,
                   decoration: TextDecoration.underline,
-                  decorationColor: theme.colorScheme.error,
+                  decorationColor: colors.danger,
                 ),
                 DiffKind.extra => base?.copyWith(
-                  color: theme.colorScheme.outline,
+                  color: colors.muted,
                   decoration: TextDecoration.lineThrough,
                 ),
               },
@@ -1082,6 +1080,7 @@ class SpeakingViewState extends State<SpeakingView>
 
   /// Legend for the diff, each label carrying the decoration it explains.
   Widget _buildDiffLegend(ThemeData theme, AppLocalizations l10n) {
+    final colors = theme.newWordsPalette;
     final small = theme.textTheme.bodySmall;
     return Wrap(
       spacing: 16,
@@ -1089,9 +1088,9 @@ class SpeakingViewState extends State<SpeakingView>
         Text(
           l10n.speakingDiffMissing,
           style: small?.copyWith(
-            color: theme.colorScheme.error,
+            color: colors.danger,
             decoration: TextDecoration.underline,
-            decorationColor: theme.colorScheme.error,
+            decorationColor: colors.danger,
           ),
         ),
         Text(
@@ -1106,6 +1105,7 @@ class SpeakingViewState extends State<SpeakingView>
   }
 
   Widget _buildSummary(ThemeData theme, AppLocalizations l10n) {
+    final colors = theme.newWordsPalette;
     final results = _session!.results;
 
     return SingleChildScrollView(
@@ -1128,8 +1128,7 @@ class SpeakingViewState extends State<SpeakingView>
                 Icon(
                   result.isPass ? Icons.check_circle : Icons.cancel_outlined,
                   size: 18,
-                  color:
-                      result.isPass ? Colors.green : theme.colorScheme.outline,
+                  color: result.isPass ? colors.accent : colors.muted,
                 ),
                 const SizedBox(width: 8),
                 Expanded(

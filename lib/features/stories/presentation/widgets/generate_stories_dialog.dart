@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:new_words/providers/stories_provider.dart';
+import 'package:new_words/theme/new_words_theme.dart';
 
 class GenerateStoriesDialog extends StatefulWidget {
   const GenerateStoriesDialog({super.key});
@@ -29,15 +30,16 @@ class _GenerateStoriesDialogState extends State<GenerateStoriesDialog> {
 
   Future<void> _generateStories() async {
     final provider = Provider.of<StoriesProvider>(context, listen: false);
+    final colors = context.newWordsPalette;
 
     List<String>? customWords;
     if (_useCustomWords && _wordsController.text.trim().isNotEmpty) {
       customWords = _parseCustomWords(_wordsController.text.trim());
       if (customWords.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text('Please enter at least one word'),
-            backgroundColor: Colors.orange,
+            backgroundColor: colors.warn,
           ),
         );
         return;
@@ -57,7 +59,7 @@ class _GenerateStoriesDialogState extends State<GenerateStoriesDialog> {
               content: Text(
                 '${newStories.length} ${newStories.length == 1 ? 'story' : 'stories'} generated successfully!',
               ),
-              backgroundColor: Colors.green,
+              backgroundColor: colors.accent,
             ),
           );
         }
@@ -69,7 +71,7 @@ class _GenerateStoriesDialogState extends State<GenerateStoriesDialog> {
             content: Text(
               'Failed to generate stories: ${provider.generateError ?? e.toString()}',
             ),
-            backgroundColor: Colors.red,
+            backgroundColor: colors.danger,
           ),
         );
       }
@@ -79,6 +81,8 @@ class _GenerateStoriesDialogState extends State<GenerateStoriesDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = context.newWordsPalette;
+    final radii = context.newWordsRadii;
 
     return Consumer<StoriesProvider>(
       builder: (context, provider, child) {
@@ -92,7 +96,7 @@ class _GenerateStoriesDialogState extends State<GenerateStoriesDialog> {
                 Text(
                   'Create learning stories using vocabulary words in your learning language.',
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: Colors.grey[600],
+                    color: colors.muted,
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -147,7 +151,7 @@ class _GenerateStoriesDialogState extends State<GenerateStoriesDialog> {
                   Text(
                     'Tip: Use 1-10 words for best results. More words will create multiple stories.',
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: Colors.grey[600],
+                      color: colors.muted,
                     ),
                   ),
                 ],
@@ -158,16 +162,16 @@ class _GenerateStoriesDialogState extends State<GenerateStoriesDialog> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.red.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(8),
+                      color: colors.danger.withValues(alpha: 0.1),
+                      borderRadius: radii.input,
                       border: Border.all(
-                        color: Colors.red.withValues(alpha: 0.3),
+                        color: colors.danger.withValues(alpha: 0.3),
                       ),
                     ),
                     child: Text(
                       provider.generateError!,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: Colors.red[700],
+                        color: colors.danger,
                       ),
                     ),
                   ),

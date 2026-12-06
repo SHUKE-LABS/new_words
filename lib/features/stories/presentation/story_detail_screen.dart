@@ -19,6 +19,7 @@ import 'package:new_words/providers/stories_provider.dart';
 import 'package:new_words/services/mic_permission_service.dart';
 import 'package:new_words/services/stt_service.dart';
 import 'package:new_words/services/tts_service.dart';
+import 'package:new_words/theme/new_words_theme.dart';
 import 'package:new_words/utils/platform_info.dart';
 import 'package:new_words/utils/util.dart';
 
@@ -271,6 +272,7 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
   }
 
   void _regenerateStory() async {
+    final colors = context.newWordsPalette;
     final provider = Provider.of<StoriesProvider>(context, listen: false);
     final story = getCurrentStory(provider);
 
@@ -337,7 +339,7 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
               content: Text(
                 '${newStories.length} new ${newStories.length == 1 ? 'story' : 'stories'} generated!',
               ),
-              backgroundColor: Colors.green,
+              backgroundColor: colors.accent,
             ),
           );
         }
@@ -348,7 +350,7 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
               content: Text(
                 'Failed to regenerate stories: ${provider.generateError ?? e.toString()}',
               ),
-              backgroundColor: Colors.red,
+              backgroundColor: colors.danger,
             ),
           );
         }
@@ -622,6 +624,7 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = context.newWordsPalette;
 
     return Consumer<StoriesProvider>(
       builder: (context, provider, child) {
@@ -640,7 +643,7 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
               IconButton(
                 icon: Icon(
                   story.isFavorited ? Icons.favorite : Icons.favorite_border,
-                  color: story.isFavorited ? Colors.red : null,
+                  color: story.isFavorited ? colors.danger : null,
                 ),
                 onPressed: _toggleFavorite,
                 tooltip:
@@ -713,6 +716,8 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
   /// Read mode: the story itself, its vocabulary and its metadata.
   Widget _buildReadMode(ThemeData theme, Story story) {
     final l10n = AppLocalizations.of(context)!;
+    final colors = theme.newWordsPalette;
+    final radii = theme.extension<NewWordsRadii>() ?? NewWordsRadii.light;
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -739,7 +744,7 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                       ),
                       decoration: BoxDecoration(
                         color: theme.colorScheme.primary.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: radii.pill,
                         border: Border.all(
                           color: theme.colorScheme.primary.withValues(
                             alpha: 0.3,
@@ -773,7 +778,7 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: theme.colorScheme.surface,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: radii.card,
               border: Border.all(
                 color: theme.colorScheme.outline.withValues(alpha: 0.2),
               ),
@@ -788,7 +793,7 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: theme.colorScheme.surface,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: radii.card,
               border: Border.all(
                 color: theme.colorScheme.outline.withValues(alpha: 0.2),
               ),
@@ -803,25 +808,25 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                       height: 12,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: story.isRead ? Colors.green : Colors.orange,
+                        color: story.isRead ? colors.accent : colors.warn,
                       ),
                     ),
                     const SizedBox(width: 8),
                     Text(
                       story.isRead ? 'Read' : 'Unread',
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: story.isRead ? Colors.green : Colors.orange,
+                        color: story.isRead ? colors.accent : colors.warn,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                     const Spacer(),
                     if (story.favoriteCount > 0) ...[
-                      Icon(Icons.favorite, size: 16, color: Colors.grey[600]),
+                      Icon(Icons.favorite, size: 16, color: colors.muted),
                       const SizedBox(width: 4),
                       Text(
                         '${story.favoriteCount}',
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: Colors.grey[600],
+                          color: colors.muted,
                         ),
                       ),
                     ],
@@ -830,12 +835,12 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    Icon(Icons.schedule, size: 16, color: Colors.grey[600]),
+                    Icon(Icons.schedule, size: 16, color: colors.muted),
                     const SizedBox(width: 4),
                     Text(
                       'Created ${Util.formatUnixTimestampToLocalDate(story.createdAt, 'MMM d, yyyy \'at\' h:mm a')}',
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: Colors.grey[600],
+                        color: colors.muted,
                       ),
                     ),
                   ],
@@ -844,12 +849,12 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      Icon(Icons.visibility, size: 16, color: Colors.grey[600]),
+                      Icon(Icons.visibility, size: 16, color: colors.muted),
                       const SizedBox(width: 4),
                       Text(
                         'Read ${Util.formatUnixTimestampToLocalDate(story.firstReadAt!, 'MMM d, yyyy \'at\' h:mm a')}',
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: Colors.grey[600],
+                          color: colors.muted,
                         ),
                       ),
                     ],
@@ -859,12 +864,12 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      Icon(Icons.smart_toy, size: 16, color: Colors.grey[600]),
+                      Icon(Icons.smart_toy, size: 16, color: colors.muted),
                       const SizedBox(width: 4),
                       Text(
                         'Generated by ${story.providerModelName}',
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: Colors.grey[600],
+                          color: colors.muted,
                         ),
                       ),
                     ],

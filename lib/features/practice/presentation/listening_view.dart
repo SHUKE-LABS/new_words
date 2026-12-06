@@ -3,6 +3,7 @@ import 'package:new_words/entities/story.dart';
 import 'package:new_words/features/practice/controllers/listening_session_controller.dart';
 import 'package:new_words/features/practice/models/listening_item.dart';
 import 'package:new_words/features/practice/utils/listening_scorer.dart';
+import 'package:new_words/theme/new_words_theme.dart';
 import 'package:new_words/features/stories/controllers/story_audio_controller.dart';
 import 'package:new_words/generated/app_localizations.dart';
 
@@ -305,9 +306,10 @@ class ListeningViewState extends State<ListeningView> {
 
   /// The sentence under practice: hidden, blanked, or fully shown.
   Widget _buildSentencePanel(ThemeData theme, ListeningItem item, bool hidden) {
+    final radii = theme.extension<NewWordsRadii>() ?? NewWordsRadii.light;
     final boxed = BoxDecoration(
       color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: radii.card,
     );
     final body = theme.textTheme.bodyLarge?.copyWith(height: 1.6, fontSize: 16);
 
@@ -448,19 +450,14 @@ class ListeningViewState extends State<ListeningView> {
     ListeningItem item,
     ListeningScore? score,
   ) {
+    final colors = theme.newWordsPalette;
     final revealed = _session.status == ListeningItemStatus.revealed;
     final isLast = _session.position >= _session.total;
 
     final (String headline, Color color) = switch (score?.outcome) {
-      ListeningOutcome.pass => (l10n.listeningOutcomePass, Colors.green),
-      ListeningOutcome.nearMiss => (
-        l10n.listeningOutcomeNearMiss,
-        Colors.orange,
-      ),
-      ListeningOutcome.fail => (
-        l10n.listeningOutcomeFail,
-        theme.colorScheme.error,
-      ),
+      ListeningOutcome.pass => (l10n.listeningOutcomePass, colors.accent),
+      ListeningOutcome.nearMiss => (l10n.listeningOutcomeNearMiss, colors.warn),
+      ListeningOutcome.fail => (l10n.listeningOutcomeFail, colors.danger),
       null => (l10n.listeningAnswerShown, theme.colorScheme.outline),
     };
 
@@ -520,6 +517,7 @@ class ListeningViewState extends State<ListeningView> {
   /// Renders the diff: agreeing runs plain, missing runs underlined, invented
   /// runs struck through.
   Widget _buildDiff(ThemeData theme, List<DiffSegment> diff) {
+    final colors = theme.newWordsPalette;
     final separator = _session.metric == ScoringMetric.character ? '' : ' ';
     final base = theme.textTheme.bodyLarge;
 
@@ -533,12 +531,12 @@ class ListeningViewState extends State<ListeningView> {
               style: switch (segment.kind) {
                 DiffKind.same => base,
                 DiffKind.missing => base?.copyWith(
-                  color: theme.colorScheme.error,
+                  color: colors.danger,
                   decoration: TextDecoration.underline,
-                  decorationColor: theme.colorScheme.error,
+                  decorationColor: colors.danger,
                 ),
                 DiffKind.extra => base?.copyWith(
-                  color: theme.colorScheme.outline,
+                  color: colors.muted,
                   decoration: TextDecoration.lineThrough,
                 ),
               },
@@ -551,6 +549,7 @@ class ListeningViewState extends State<ListeningView> {
 
   /// Legend for the diff, each label carrying the decoration it explains.
   Widget _buildDiffLegend(ThemeData theme, AppLocalizations l10n) {
+    final colors = theme.newWordsPalette;
     final small = theme.textTheme.bodySmall;
     return Wrap(
       spacing: 16,
@@ -558,9 +557,9 @@ class ListeningViewState extends State<ListeningView> {
         Text(
           l10n.listeningDiffMissing,
           style: small?.copyWith(
-            color: theme.colorScheme.error,
+            color: colors.danger,
             decoration: TextDecoration.underline,
-            decorationColor: theme.colorScheme.error,
+            decorationColor: colors.danger,
           ),
         ),
         Text(
@@ -575,6 +574,7 @@ class ListeningViewState extends State<ListeningView> {
   }
 
   Widget _buildSummary(ThemeData theme, AppLocalizations l10n) {
+    final colors = theme.newWordsPalette;
     final results = _session.results;
 
     return SingleChildScrollView(
@@ -600,8 +600,7 @@ class ListeningViewState extends State<ListeningView> {
                 Icon(
                   result.isPass ? Icons.check_circle : Icons.cancel_outlined,
                   size: 18,
-                  color:
-                      result.isPass ? Colors.green : theme.colorScheme.outline,
+                  color: result.isPass ? colors.accent : colors.muted,
                 ),
                 const SizedBox(width: 8),
                 Expanded(

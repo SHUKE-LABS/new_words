@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:new_words/entities/word_explanation.dart';
+import 'package:new_words/theme/new_words_theme.dart';
 import 'package:new_words/utils/util.dart';
 
 class WordListItem extends StatelessWidget {
@@ -22,6 +23,8 @@ class WordListItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final timeString = _formatTime(word.updatedAt);
+    final colors = context.newWordsPalette;
+    final theme = Theme.of(context);
 
     Widget child = InkWell(
       onTap: onTap,
@@ -34,21 +37,19 @@ class WordListItem extends StatelessWidget {
               children: [
                 Text(
                   '- $timeString - ${word.wordText} ',
-                  style: const TextStyle(
+                  style: theme.textTheme.bodySmall?.copyWith(
                     fontWeight: FontWeight.w300,
-                    color: Colors.blue,
+                    color: colors.accent,
                     fontSize: 13,
                   ),
                 ),
-                Expanded(
-                  child: Divider(color: Colors.grey.shade300, thickness: 1),
-                ),
+                Expanded(child: Divider(color: colors.line, thickness: 1)),
                 if (dateLabel != null)
                   Text(
                     '-$dateLabel-',
-                    style: TextStyle(
+                    style: theme.textTheme.bodySmall?.copyWith(
                       fontWeight: FontWeight.w300,
-                      color: Colors.grey.shade500,
+                      color: colors.muted,
                       fontSize: 12,
                     ),
                   ),
@@ -106,8 +107,8 @@ class WordListItem extends StatelessWidget {
       background: Container(
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 20.0),
-        color: Colors.red,
-        child: const Icon(Icons.delete, color: Colors.white),
+        color: colors.danger,
+        child: Icon(Icons.delete, color: colors.surface),
       ),
       child: child,
     );

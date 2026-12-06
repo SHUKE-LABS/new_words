@@ -6,6 +6,7 @@ import 'package:new_words/features/memories/presentation/daily_words_screen.dart
 import 'package:new_words/features/word_detail/presentation/word_detail_screen.dart';
 import 'package:new_words/providers/memories_provider.dart';
 import 'package:new_words/generated/app_localizations.dart';
+import 'package:new_words/theme/new_words_theme.dart';
 
 class MemoriesScreen extends StatefulWidget {
   const MemoriesScreen({super.key});
@@ -58,6 +59,7 @@ class _MemoriesScreenState extends State<MemoriesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.newWordsPalette;
     return Scaffold(
       appBar: AppBar(title: Text(AppLocalizations.of(context)!.memoriesTitle)),
       body: Consumer<MemoriesProvider>(
@@ -71,7 +73,7 @@ class _MemoriesScreenState extends State<MemoriesScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.error_outline, size: 64, color: Colors.grey),
+                  Icon(Icons.error_outline, size: 64, color: colors.muted),
                   const SizedBox(height: 16),
                   Text(
                     AppLocalizations.of(context)!.failedToLoadMemories,
@@ -98,10 +100,10 @@ class _MemoriesScreenState extends State<MemoriesScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.psychology_outlined,
                     size: 64,
-                    color: Colors.grey,
+                    color: colors.muted,
                   ),
                   const SizedBox(height: 16),
                   Text(

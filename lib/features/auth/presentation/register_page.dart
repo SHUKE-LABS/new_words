@@ -198,7 +198,6 @@ class _RegisterPageState extends State<RegisterPage> {
                 //     padding: const EdgeInsets.only(top: 8.0),
                 //     child: Text(
                 //       auth.error!,
-                //       style: const TextStyle(color: Colors.red),
                 //     ),
                 //   ),
                 const SizedBox(height: 20),

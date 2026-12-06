@@ -7,6 +7,7 @@ import '../../../entities/subscription_tier.dart';
 import '../../../generated/app_localizations.dart';
 import '../../../providers/subscription_provider.dart';
 import '../../../services/legal_link_launcher.dart';
+import '../../../theme/new_words_theme.dart';
 import '../../../utils/platform_info.dart';
 
 class SubscriptionPaywallScreen extends StatelessWidget {
@@ -98,7 +99,9 @@ class SubscriptionPaywallScreen extends StatelessWidget {
         ..add(
           Text(
             error,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: context.newWordsPalette.danger,
+            ),
           ),
         );
     }
@@ -132,9 +135,10 @@ class SubscriptionPaywallScreen extends StatelessWidget {
               '${product.price} · ${tier == SubscriptionTier.monthly ? localizations.subscriptionMonthly : localizations.subscriptionYearly}',
             ),
             trailing: FilledButton(
-              onPressed: provider.isPurchasing
-                  ? null
-                  : () => provider.purchaseSubscription(tier),
+              onPressed:
+                  provider.isPurchasing
+                      ? null
+                      : () => provider.purchaseSubscription(tier),
               child: Text(localizations.subscribeButton),
             ),
           ),
@@ -151,9 +155,8 @@ class SubscriptionPaywallScreen extends StatelessWidget {
       Align(
         alignment: Alignment.center,
         child: TextButton.icon(
-          onPressed: provider.isLoading
-              ? null
-              : () => provider.restorePurchases(),
+          onPressed:
+              provider.isLoading ? null : () => provider.restorePurchases(),
           icon: const Icon(Icons.restore),
           label: Text(localizations.restorePurchases),
         ),
@@ -207,7 +210,8 @@ class SubscriptionPaywallScreen extends StatelessWidget {
           child: Text(localizations.termsOfUse),
         ),
         TextButton(
-          onPressed: () => Navigator.of(context).pushNamed(Routes.privacyPolicy),
+          onPressed:
+              () => Navigator.of(context).pushNamed(Routes.privacyPolicy),
           child: Text(localizations.privacyPolicy),
         ),
       ],

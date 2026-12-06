@@ -4,6 +4,7 @@ import 'package:new_words/providers/auth_provider.dart';
 import 'package:new_words/services/account_service_v2.dart';
 import 'package:new_words/dependency_injection.dart';
 import 'package:new_words/generated/app_localizations.dart';
+import 'package:new_words/theme/new_words_theme.dart';
 
 /// Dedicated screen for account deletion accessible via deep link
 class DeleteAccountScreen extends StatefulWidget {
@@ -40,11 +41,13 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
   }
 
   Future<void> _proceedWithDeletion(BuildContext context) async {
+    final colors = context.newWordsPalette;
+    final theme = Theme.of(context);
     if (!_isConfirmationValid) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Please type "$_requiredText" to confirm deletion'),
-          backgroundColor: Theme.of(context).colorScheme.error,
+          backgroundColor: colors.danger,
         ),
       );
       return;
@@ -62,16 +65,12 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(
-                  Icons.warning_amber,
-                  size: 48,
-                  color: Theme.of(context).colorScheme.error,
-                ),
+                Icon(Icons.warning_amber, size: 48, color: colors.danger),
                 const SizedBox(height: 16),
                 Text(
                   localizations.finalWarningTitle,
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.error,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: colors.danger,
                     fontWeight: FontWeight.bold,
                     fontSize: 18,
                   ),
@@ -90,8 +89,8 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
               ElevatedButton(
                 onPressed: () => Navigator.of(context).pop(true),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Theme.of(context).colorScheme.error,
-                  foregroundColor: Theme.of(context).colorScheme.onError,
+                  backgroundColor: colors.danger,
+                  foregroundColor: colors.surface,
                 ),
                 child: Text('DELETE PERMANENTLY'),
               ),
@@ -106,6 +105,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
 
   Future<void> _deleteAccount(BuildContext context) async {
     final localizations = AppLocalizations.of(context)!;
+    final colors = context.newWordsPalette;
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final accountService = locator<AccountServiceV2>();
 
@@ -130,7 +130,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(localizations.accountDeletedSuccessfully),
-            backgroundColor: Colors.green,
+            backgroundColor: colors.accent,
           ),
         );
 
@@ -157,6 +157,9 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context)!;
     final authProvider = Provider.of<AuthProvider>(context);
+    final colors = context.newWordsPalette;
+    final theme = Theme.of(context);
+    final radii = context.newWordsRadii;
 
     return Scaffold(
       appBar: AppBar(
@@ -263,10 +266,9 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                         const SizedBox(height: 24),
                         Text(
                           localizations.deleteAccountFinalWarning,
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.error,
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            color: colors.danger,
                             fontWeight: FontWeight.bold,
-                            fontSize: 16,
                           ),
                         ),
                         const SizedBox(height: 32),
@@ -280,7 +282,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                               ).colorScheme.error.withValues(alpha: 0.5),
                               width: 2,
                             ),
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: radii.card,
                             color: Theme.of(
                               context,
                             ).colorScheme.errorContainer.withValues(alpha: 0.1),
@@ -299,10 +301,10 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                                 decoration: InputDecoration(
                                   hintText: localizations.typeIAgreeHere,
                                   border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(8),
+                                    borderRadius: radii.input,
                                   ),
                                   errorBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(8),
+                                    borderRadius: radii.input,
                                     borderSide: BorderSide(
                                       color:
                                           Theme.of(context).colorScheme.error,
@@ -310,11 +312,11 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                                     ),
                                   ),
                                   focusedBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(8),
+                                    borderRadius: radii.input,
                                     borderSide: BorderSide(
                                       color:
                                           _isConfirmationValid
-                                              ? Colors.green
+                                              ? colors.accent
                                               : Theme.of(
                                                 context,
                                               ).colorScheme.primary,
@@ -327,23 +329,24 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                                         : Icons.error,
                                     color:
                                         _isConfirmationValid
-                                            ? Colors.green
+                                            ? colors.accent
                                             : Theme.of(
                                               context,
                                             ).colorScheme.error,
                                   ),
                                   suffixText: _isConfirmationValid ? '✓' : '',
-                                  suffixStyle: const TextStyle(
-                                    color: Colors.green,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 18,
-                                  ),
+                                  suffixStyle: theme.textTheme.titleSmall
+                                      ?.copyWith(
+                                        color: colors.accent,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 18,
+                                      ),
                                 ),
-                                style: TextStyle(
+                                style: theme.textTheme.bodyMedium?.copyWith(
                                   fontWeight: FontWeight.bold,
                                   color:
                                       _isConfirmationValid
-                                          ? Colors.green
+                                          ? colors.accent
                                           : Theme.of(
                                             context,
                                           ).colorScheme.onSurface,
@@ -356,7 +359,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                                     : _isConfirmationValid
                                     ? localizations.confirmationTextMatches
                                     : localizations.textMustMatchExactly,
-                                style: TextStyle(
+                                style: theme.textTheme.bodySmall?.copyWith(
                                   fontSize: 12,
                                   color:
                                       _confirmationController.text.isEmpty
@@ -365,8 +368,8 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                                               .onSurface
                                               .withValues(alpha: 0.6)
                                           : _isConfirmationValid
-                                          ? Colors.green
-                                          : Theme.of(context).colorScheme.error,
+                                          ? colors.accent
+                                          : colors.danger,
                                   fontWeight:
                                       _isConfirmationValid
                                           ? FontWeight.w500
@@ -384,10 +387,8 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                                           ? null
                                           : () => _proceedWithDeletion(context),
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor:
-                                        Theme.of(context).colorScheme.error,
-                                    foregroundColor:
-                                        Theme.of(context).colorScheme.onError,
+                                    backgroundColor: colors.danger,
+                                    foregroundColor: colors.surface,
                                     padding: const EdgeInsets.symmetric(
                                       vertical: 16,
                                     ),
@@ -401,13 +402,13 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                                           ? Row(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
-                                              const SizedBox(
+                                              SizedBox(
                                                 width: 16,
                                                 height: 16,
                                                 child:
                                                     CircularProgressIndicator(
                                                       strokeWidth: 2,
-                                                      color: Colors.white,
+                                                      color: colors.surface,
                                                     ),
                                               ),
                                               const SizedBox(width: 8),
@@ -422,10 +423,11 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                                                     .deleteAccountPermanently
                                                 : localizations
                                                     .typeIAgreeToEnable,
-                                            style: const TextStyle(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.bold,
-                                            ),
+                                            style: theme.textTheme.labelLarge
+                                                ?.copyWith(
+                                                  fontSize: 16,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
                                           ),
                                 ),
                               ),
