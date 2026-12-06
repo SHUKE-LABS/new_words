@@ -1,0 +1,116 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_markdown/flutter_markdown.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:new_words/entities/word_explanation.dart';
+import 'package:new_words/features/word_detail/widgets/tts_markdown_builder.dart';
+import 'package:new_words/theme/new_words_theme.dart';
+
+void main() {
+  WordExplanation explanation(String markdown) {
+    return WordExplanation(
+      id: 1,
+      wordCollectionId: 1,
+      wordText: 'test',
+      learningLanguage: 'en',
+      explanationLanguage: 'zh',
+      markdownExplanation: markdown,
+      createdAt: 0,
+      updatedAt: 0,
+    );
+  }
+
+  Widget wrap({
+    required WordExplanation wordExplanation,
+    required Future<void> Function(String sentence) onSpeak,
+    MarkdownStyleSheet? styleSheet,
+  }) {
+    return MaterialApp(
+      theme: newWordsTheme(),
+      home: Scaffold(
+        body: TtsMarkdownWidget(
+          explanation: wordExplanation,
+          onSpeak: onSpeak,
+          styleSheet: styleSheet,
+        ),
+      ),
+    );
+  }
+
+  TextSpan? findTextSpan(InlineSpan span, String text) {
+    if (span is! TextSpan) return null;
+    if (span.text == text) return span;
+
+    for (final child in span.children ?? const <InlineSpan>[]) {
+      final match = findTextSpan(child, text);
+      if (match != null) return match;
+    }
+    return null;
+  }
+
+  testWidgets('keeps ordinary bold text and its stylesheet style', (
+    tester,
+  ) async {
+    const strongStyle = TextStyle(
+      color: Colors.deepPurple,
+      fontWeight: FontWeight.w900,
+    );
+    final styleSheet = MarkdownStyleSheet.fromTheme(
+      newWordsTheme(),
+    ).copyWith(strong: strongStyle);
+
+    await tester.pumpWidget(
+      wrap(
+        wordExplanation: explanation('Meaning: **BOLDWORD** here.'),
+        onSpeak: (_) async {},
+        styleSheet: styleSheet,
+      ),
+    );
+
+    final boldFinder = find.textContaining('BOLDWORD', findRichText: true);
+    expect(boldFinder, findsOneWidget);
+    final selectableFinder = find.ancestor(
+      of: boldFinder,
+      matching: find.byType(SelectableText),
+    );
+    expect(selectableFinder, findsOneWidget);
+    final selectableText = tester.widget<SelectableText>(selectableFinder);
+    final boldSpan = findTextSpan(selectableText.textSpan!, 'BOLDWORD');
+
+    expect(boldSpan, isNotNull);
+    expect(boldSpan!.style?.color, strongStyle.color);
+    expect(boldSpan.style?.fontWeight, strongStyle.fontWeight);
+  });
+
+  testWidgets('keeps two speaker buttons and speaks their matching sentences', (
+    tester,
+  ) async {
+    final spoken = <String>[];
+
+    await tester.pumpWidget(
+      wrap(
+        wordExplanation: explanation(
+          '- **First sentence.** — 第一句\n'
+          '- **Second sentence.** — 第二句',
+        ),
+        onSpeak: (sentence) async => spoken.add(sentence),
+      ),
+    );
+
+    expect(find.byIcon(Icons.volume_up), findsNWidgets(2));
+    expect(
+      find.textContaining('First sentence.', findRichText: true),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('Second sentence.', findRichText: true),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byIcon(Icons.volume_up).at(0));
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.volume_up).at(1));
+    await tester.pump();
+
+    expect(spoken, ['First sentence.', 'Second sentence.']);
+  });
+}
