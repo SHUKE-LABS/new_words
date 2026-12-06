@@ -120,4 +120,30 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
     expect(loadMoreCount, 1);
   });
+
+  testWidgets('shows a trailing spinner while loading more stories', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      wrap(
+        StoryList(
+          stories: List<Story>.generate(30, story),
+          isLoading: true,
+          canLoadMore: false,
+          onRefresh: () async {},
+          onLoadMore: () {},
+          onClearError: () {},
+          emptyMessage: 'No stories yet.',
+        ),
+      ),
+    );
+
+    await tester.scrollUntilVisible(
+      find.byType(CircularProgressIndicator),
+      500,
+      scrollable: find.byType(Scrollable),
+    );
+
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+  });
 }

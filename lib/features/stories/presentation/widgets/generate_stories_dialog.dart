@@ -107,20 +107,23 @@ class _GenerateStoriesDialogState extends State<GenerateStoriesDialog> {
           final selected = _useCustomWords == value;
           return Container(
             margin: const EdgeInsets.only(bottom: 12),
-            decoration: BoxDecoration(
+            child: Material(
               color: selected ? colors.accentSoft : colors.surface,
-              borderRadius: radii.input,
-              border: Border.all(color: selected ? colors.accent : colors.line),
-            ),
-            child: RadioListTile<bool>(
-              title: Text(title),
-              subtitle: Text(subtitle),
-              value: value,
-              activeColor: colors.accent,
-              enabled: !isGenerating,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 4,
+              shape: RoundedRectangleBorder(
+                borderRadius: radii.input,
+                side: BorderSide(color: selected ? colors.accent : colors.line),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: RadioListTile<bool>(
+                title: Text(title),
+                subtitle: Text(subtitle),
+                value: value,
+                activeColor: colors.accent,
+                enabled: !isGenerating,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 4,
+                ),
               ),
             ),
           );

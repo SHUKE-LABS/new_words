@@ -12,6 +12,7 @@ import 'package:new_words/providers/stories_provider.dart';
 import 'package:new_words/services/stories_service_v2.dart';
 import 'package:new_words/services/tts_service.dart';
 import 'package:new_words/theme/new_words_theme.dart';
+import 'package:new_words/utils/util.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:provider/provider.dart';
 
@@ -99,6 +100,10 @@ void main() {
     expect(find.text('epsilon'), findsOneWidget);
     expect(find.text('zeta'), findsNothing);
     expect(find.text('+1 more words'), findsOneWidget);
+    expect(
+      find.text(Util.formatUnixTimestampToLocalDate(1700000000, 'MMM d, yyyy')),
+      findsOneWidget,
+    );
     expect(find.byIcon(Icons.favorite), findsNothing);
     expect(find.byIcon(Icons.favorite_outline), findsNothing);
   });
@@ -111,6 +116,18 @@ void main() {
     expect(find.text('Read'), findsOneWidget);
     expect(find.byIcon(Icons.favorite), findsOneWidget);
     expect(find.text('3'), findsOneWidget);
+  });
+
+  testWidgets('card shows outline heart and count for public favorites', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      app(StoryCard(story: story(favoriteCount: 2, isFavorited: false))),
+    );
+
+    expect(find.byIcon(Icons.favorite_outline), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
+    expect(find.byIcon(Icons.favorite), findsNothing);
   });
 
   testWidgets('tapping a card opens StoryDetailScreen', (tester) async {
