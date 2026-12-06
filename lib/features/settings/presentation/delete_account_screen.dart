@@ -43,6 +43,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
   Future<void> _proceedWithDeletion(BuildContext context) async {
     final colors = context.newWordsPalette;
     final theme = Theme.of(context);
+    final radii = context.newWordsRadii;
     if (!_isConfirmationValid) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -58,41 +59,92 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
+      barrierColor: colors.ink.withValues(alpha: 0.28),
       builder:
           (context) => AlertDialog(
-            title: Text(localizations.deleteAccount),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
+            backgroundColor: colors.surface,
+            surfaceTintColor: Colors.transparent,
+            elevation: 18,
+            shape: RoundedRectangleBorder(borderRadius: radii.dialog),
+            titlePadding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            title: Row(
               children: [
-                Icon(Icons.warning_amber, size: 48, color: colors.danger),
-                const SizedBox(height: 16),
-                Text(
-                  localizations.finalWarningTitle,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: colors.danger,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 18,
+                Icon(Icons.warning_amber, color: colors.danger, size: 24),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    localizations.deleteAccount,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: colors.ink,
+                      fontFamily: 'Baloo 2',
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 16),
-                Text(localizations.deleteAccountFinalWarning),
-                const SizedBox(height: 16),
-                Text(localizations.finalConfirmationQuestion),
               ],
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(false),
-                child: Text(localizations.cancelButton),
+            contentPadding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+            content: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    localizations.finalWarningTitle,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: colors.danger,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 18,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(localizations.deleteAccountFinalWarning),
+                  const SizedBox(height: 16),
+                  Text(localizations.finalConfirmationQuestion),
+                ],
               ),
-              ElevatedButton(
-                onPressed: () => Navigator.of(context).pop(true),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: colors.danger,
-                  foregroundColor: colors.surface,
-                ),
-                child: Text('DELETE PERMANENTLY'),
+            ),
+            actionsPadding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+            actions: [
+              Row(
+                children: [
+                  Expanded(
+                    child: TextButton(
+                      onPressed: () => Navigator.of(context).pop(false),
+                      style: TextButton.styleFrom(
+                        foregroundColor: colors.accent,
+                        textStyle: theme.textTheme.labelLarge?.copyWith(
+                          fontFamily: 'Nunito',
+                          fontWeight: FontWeight.w800,
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 11),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: radii.pill,
+                          side: BorderSide(color: colors.accent, width: 2),
+                        ),
+                      ),
+                      child: Text(localizations.cancelButton),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () => Navigator.of(context).pop(true),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: colors.danger,
+                        foregroundColor: colors.surface,
+                        textStyle: theme.textTheme.labelLarge?.copyWith(
+                          fontFamily: 'Nunito',
+                          fontWeight: FontWeight.w800,
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 11),
+                        shape: RoundedRectangleBorder(borderRadius: radii.pill),
+                      ),
+                      child: const Text('DELETE PERMANENTLY'),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -146,7 +198,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('${localizations.accountDeletionFailed}: $e'),
-            backgroundColor: Theme.of(context).colorScheme.error,
+            backgroundColor: colors.danger,
           ),
         );
       }
@@ -164,8 +216,8 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(localizations.deleteAccount),
-        backgroundColor: Theme.of(context).colorScheme.errorContainer,
-        foregroundColor: Theme.of(context).colorScheme.onErrorContainer,
+        backgroundColor: colors.surface,
+        foregroundColor: colors.ink,
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
@@ -189,7 +241,13 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                       // Check if user is authenticated
                       if (!authProvider.isAuthenticated) ...[
                         Card(
-                          color: Theme.of(context).colorScheme.errorContainer,
+                          color: colors.card,
+                          elevation: 3,
+                          shadowColor: colors.cardShadow,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: radii.card,
+                            side: BorderSide(color: colors.line),
+                          ),
                           child: Padding(
                             padding: const EdgeInsets.all(16.0),
                             child: Column(
@@ -198,34 +256,21 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                                 Icon(
                                   Icons.login,
                                   size: 48,
-                                  color:
-                                      Theme.of(
-                                        context,
-                                      ).colorScheme.onErrorContainer,
+                                  color: colors.accent,
                                 ),
                                 const SizedBox(height: 16),
                                 Text(
                                   'Login Required',
-                                  style: Theme.of(
-                                    context,
-                                  ).textTheme.headlineSmall?.copyWith(
-                                    color:
-                                        Theme.of(
-                                          context,
-                                        ).colorScheme.onErrorContainer,
-                                  ),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .headlineSmall
+                                      ?.copyWith(color: colors.ink),
                                 ),
                                 const SizedBox(height: 8),
                                 Text(
                                   'You must be logged in to delete your account. Please log in first.',
-                                  style: Theme.of(
-                                    context,
-                                  ).textTheme.bodyMedium?.copyWith(
-                                    color:
-                                        Theme.of(
-                                          context,
-                                        ).colorScheme.onErrorContainer,
-                                  ),
+                                  style: Theme.of(context).textTheme.bodyMedium
+                                      ?.copyWith(color: colors.muted),
                                 ),
                                 const SizedBox(height: 16),
                                 ElevatedButton(
@@ -233,6 +278,13 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                                       () => Navigator.of(
                                         context,
                                       ).pushReplacementNamed('/login'),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: colors.accent,
+                                    foregroundColor: colors.surface,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: radii.pill,
+                                    ),
+                                  ),
                                   child: const Text('Login'),
                                 ),
                               ],
@@ -240,216 +292,312 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                           ),
                         ),
                       ] else ...[
-                        // User is authenticated, show deletion UI
-                        Text(
-                          localizations.deleteAccountSubtitle,
-                          style: Theme.of(context).textTheme.bodyLarge
-                              ?.copyWith(fontWeight: FontWeight.bold),
-                        ),
-                        const SizedBox(height: 24),
-                        Text(
-                          localizations.deleteAccountWarning,
-                          style: Theme.of(context).textTheme.bodyLarge,
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          localizations.deleteAccountDataList,
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(fontWeight: FontWeight.w600),
-                        ),
-                        const SizedBox(height: 8),
-                        Text('• ${localizations.deleteAccountData}'),
-                        Text('• ${localizations.deleteSettingsData}'),
-                        Text('• ${localizations.deleteVocabularyData}'),
-                        Text('• ${localizations.deleteStoriesData}'),
-                        Text('• ${localizations.deleteLearningProgressData}'),
-                        const SizedBox(height: 24),
-                        Text(
-                          localizations.deleteAccountFinalWarning,
-                          style: theme.textTheme.bodyLarge?.copyWith(
-                            color: colors.danger,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 32),
-                        // Confirmation input section
-                        Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            border: Border.all(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.error.withValues(alpha: 0.5),
-                              width: 2,
-                            ),
-                            borderRadius: radii.card,
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.errorContainer.withValues(alpha: 0.1),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                localizations.typeToConfirm,
-                                style: Theme.of(context).textTheme.bodyMedium
-                                    ?.copyWith(fontWeight: FontWeight.w600),
-                              ),
-                              const SizedBox(height: 12),
-                              TextField(
-                                controller: _confirmationController,
-                                decoration: InputDecoration(
-                                  hintText: localizations.typeIAgreeHere,
-                                  border: OutlineInputBorder(
-                                    borderRadius: radii.input,
-                                  ),
-                                  errorBorder: OutlineInputBorder(
-                                    borderRadius: radii.input,
-                                    borderSide: BorderSide(
-                                      color:
-                                          Theme.of(context).colorScheme.error,
-                                      width: 2,
-                                    ),
-                                  ),
-                                  focusedBorder: OutlineInputBorder(
-                                    borderRadius: radii.input,
-                                    borderSide: BorderSide(
-                                      color:
-                                          _isConfirmationValid
-                                              ? colors.accent
-                                              : Theme.of(
-                                                context,
-                                              ).colorScheme.primary,
-                                      width: 2,
-                                    ),
-                                  ),
-                                  prefixIcon: Icon(
-                                    _isConfirmationValid
-                                        ? Icons.check_circle
-                                        : Icons.error,
-                                    color:
-                                        _isConfirmationValid
-                                            ? colors.accent
-                                            : Theme.of(
-                                              context,
-                                            ).colorScheme.error,
-                                  ),
-                                  suffixText: _isConfirmationValid ? '✓' : '',
-                                  suffixStyle: theme.textTheme.titleSmall
-                                      ?.copyWith(
-                                        color: colors.accent,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 18,
-                                      ),
-                                ),
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color:
-                                      _isConfirmationValid
-                                          ? colors.accent
-                                          : Theme.of(
-                                            context,
-                                          ).colorScheme.onSurface,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                _confirmationController.text.isEmpty
-                                    ? localizations.pleaseTypeExactText
-                                    : _isConfirmationValid
-                                    ? localizations.confirmationTextMatches
-                                    : localizations.textMustMatchExactly,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  fontSize: 12,
-                                  color:
-                                      _confirmationController.text.isEmpty
-                                          ? Theme.of(context)
-                                              .colorScheme
-                                              .onSurface
-                                              .withValues(alpha: 0.6)
-                                          : _isConfirmationValid
-                                          ? colors.accent
-                                          : colors.danger,
-                                  fontWeight:
-                                      _isConfirmationValid
-                                          ? FontWeight.w500
-                                          : FontWeight.normal,
-                                ),
-                              ),
-                              const SizedBox(
-                                height: 16,
-                              ), // Space between input and button
-                              SizedBox(
-                                width: double.infinity,
-                                child: ElevatedButton(
-                                  onPressed:
-                                      (_isDeleting || !_isConfirmationValid)
-                                          ? null
-                                          : () => _proceedWithDeletion(context),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: colors.danger,
-                                    foregroundColor: colors.surface,
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 16,
-                                    ),
-                                    disabledBackgroundColor: Theme.of(context)
-                                        .colorScheme
-                                        .onSurface
-                                        .withValues(alpha: 0.12),
-                                  ),
-                                  child:
-                                      _isDeleting
-                                          ? Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              SizedBox(
-                                                width: 16,
-                                                height: 16,
-                                                child:
-                                                    CircularProgressIndicator(
-                                                      strokeWidth: 2,
-                                                      color: colors.surface,
-                                                    ),
-                                              ),
-                                              const SizedBox(width: 8),
-                                              Text(
-                                                localizations.deletingAccount,
-                                              ),
-                                            ],
-                                          )
-                                          : Text(
-                                            _isConfirmationValid
-                                                ? localizations
-                                                    .deleteAccountPermanently
-                                                : localizations
-                                                    .typeIAgreeToEnable,
-                                            style: theme.textTheme.labelLarge
-                                                ?.copyWith(
-                                                  fontSize: 16,
-                                                  fontWeight: FontWeight.bold,
-                                                ),
-                                          ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(
-                          height: 24,
-                        ), // Space before cancel button
                         SizedBox(
                           width: double.infinity,
-                          child: OutlinedButton(
-                            onPressed:
-                                _isDeleting
-                                    ? null
-                                    : () => Navigator.of(context).pop(),
-                            child: Text(localizations.cancelButton),
+                          child: Card(
+                            margin: EdgeInsets.zero,
+                            color: colors.card,
+                            elevation: 3,
+                            shadowColor: colors.cardShadow,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: radii.card,
+                              side: BorderSide(color: colors.line),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.all(20),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  // User is authenticated, show deletion UI
+                                  Text(
+                                    localizations.deleteAccountSubtitle,
+                                    style: theme.textTheme.bodyLarge?.copyWith(
+                                      color: colors.ink,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 24),
+                                  Text(
+                                    localizations.deleteAccountWarning,
+                                    style: theme.textTheme.bodyLarge?.copyWith(
+                                      color: colors.ink,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  Text(
+                                    localizations.deleteAccountDataList,
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      color: colors.ink,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    '• ${localizations.deleteAccountData}',
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      color: colors.muted,
+                                    ),
+                                  ),
+                                  Text(
+                                    '• ${localizations.deleteSettingsData}',
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      color: colors.muted,
+                                    ),
+                                  ),
+                                  Text(
+                                    '• ${localizations.deleteVocabularyData}',
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      color: colors.muted,
+                                    ),
+                                  ),
+                                  Text(
+                                    '• ${localizations.deleteStoriesData}',
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      color: colors.muted,
+                                    ),
+                                  ),
+                                  Text(
+                                    '• ${localizations.deleteLearningProgressData}',
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      color: colors.muted,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 24),
+                                  Text(
+                                    localizations.deleteAccountFinalWarning,
+                                    style: theme.textTheme.bodyLarge?.copyWith(
+                                      color: colors.danger,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 32),
+                                  // Confirmation input section
+                                  Container(
+                                    padding: const EdgeInsets.all(16),
+                                    decoration: BoxDecoration(
+                                      border: Border.all(
+                                        color: colors.danger.withValues(
+                                          alpha: 0.45,
+                                        ),
+                                        width: 1.5,
+                                      ),
+                                      borderRadius: radii.card,
+                                      color: colors.danger.withValues(
+                                        alpha: 0.06,
+                                      ),
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          localizations.typeToConfirm,
+                                          style: Theme.of(
+                                            context,
+                                          ).textTheme.bodyMedium?.copyWith(
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 12),
+                                        TextField(
+                                          controller: _confirmationController,
+                                          decoration: InputDecoration(
+                                            hintText:
+                                                localizations.typeIAgreeHere,
+                                            filled: true,
+                                            fillColor: colors.surface,
+                                            enabledBorder: OutlineInputBorder(
+                                              borderRadius: radii.input,
+                                              borderSide: BorderSide(
+                                                color: colors.line,
+                                              ),
+                                            ),
+                                            border: OutlineInputBorder(
+                                              borderRadius: radii.input,
+                                              borderSide: BorderSide(
+                                                color: colors.line,
+                                              ),
+                                            ),
+                                            errorBorder: OutlineInputBorder(
+                                              borderRadius: radii.input,
+                                              borderSide: BorderSide(
+                                                color: colors.danger,
+                                                width: 2,
+                                              ),
+                                            ),
+                                            focusedBorder: OutlineInputBorder(
+                                              borderRadius: radii.input,
+                                              borderSide: BorderSide(
+                                                color:
+                                                    _isConfirmationValid
+                                                        ? colors.accent
+                                                        : colors.danger,
+                                                width: 2,
+                                              ),
+                                            ),
+                                            prefixIcon: Icon(
+                                              _isConfirmationValid
+                                                  ? Icons.check_circle
+                                                  : Icons.error,
+                                              color:
+                                                  _isConfirmationValid
+                                                      ? colors.accent
+                                                      : colors.danger,
+                                            ),
+                                            suffixText:
+                                                _isConfirmationValid ? '✓' : '',
+                                            suffixStyle: theme
+                                                .textTheme
+                                                .titleSmall
+                                                ?.copyWith(
+                                                  color: colors.accent,
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 18,
+                                                ),
+                                          ),
+                                          style: theme.textTheme.bodyMedium
+                                              ?.copyWith(
+                                                fontWeight: FontWeight.bold,
+                                                color:
+                                                    _isConfirmationValid
+                                                        ? colors.accent
+                                                        : colors.ink,
+                                              ),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          _confirmationController.text.isEmpty
+                                              ? localizations
+                                                  .pleaseTypeExactText
+                                              : _isConfirmationValid
+                                              ? localizations
+                                                  .confirmationTextMatches
+                                              : localizations
+                                                  .textMustMatchExactly,
+                                          style: theme.textTheme.bodySmall
+                                              ?.copyWith(
+                                                fontSize: 12,
+                                                color:
+                                                    _confirmationController
+                                                            .text
+                                                            .isEmpty
+                                                        ? colors.muted
+                                                        : _isConfirmationValid
+                                                        ? colors.accent
+                                                        : colors.danger,
+                                                fontWeight:
+                                                    _isConfirmationValid
+                                                        ? FontWeight.w500
+                                                        : FontWeight.normal,
+                                              ),
+                                        ),
+                                        const SizedBox(
+                                          height: 16,
+                                        ), // Space between input and button
+                                        SizedBox(
+                                          width: double.infinity,
+                                          child: ElevatedButton(
+                                            onPressed:
+                                                (_isDeleting ||
+                                                        !_isConfirmationValid)
+                                                    ? null
+                                                    : () =>
+                                                        _proceedWithDeletion(
+                                                          context,
+                                                        ),
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor: colors.danger,
+                                              foregroundColor: colors.surface,
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius: radii.pill,
+                                              ),
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    vertical: 16,
+                                                  ),
+                                              disabledBackgroundColor:
+                                                  colors.line,
+                                              disabledForegroundColor:
+                                                  colors.muted,
+                                            ),
+                                            child:
+                                                _isDeleting
+                                                    ? Row(
+                                                      mainAxisSize:
+                                                          MainAxisSize.min,
+                                                      children: [
+                                                        SizedBox(
+                                                          width: 16,
+                                                          height: 16,
+                                                          child:
+                                                              CircularProgressIndicator(
+                                                                strokeWidth: 2,
+                                                                color:
+                                                                    colors
+                                                                        .surface,
+                                                              ),
+                                                        ),
+                                                        const SizedBox(
+                                                          width: 8,
+                                                        ),
+                                                        Text(
+                                                          localizations
+                                                              .deletingAccount,
+                                                        ),
+                                                      ],
+                                                    )
+                                                    : Text(
+                                                      _isConfirmationValid
+                                                          ? localizations
+                                                              .deleteAccountPermanently
+                                                          : localizations
+                                                              .typeIAgreeToEnable,
+                                                      style: theme
+                                                          .textTheme
+                                                          .labelLarge
+                                                          ?.copyWith(
+                                                            fontSize: 16,
+                                                            fontWeight:
+                                                                FontWeight.bold,
+                                                          ),
+                                                    ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(
+                                    height: 24,
+                                  ), // Space before cancel button
+                                  SizedBox(
+                                    width: double.infinity,
+                                    child: OutlinedButton(
+                                      onPressed:
+                                          _isDeleting
+                                              ? null
+                                              : () =>
+                                                  Navigator.of(context).pop(),
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: colors.accent,
+                                        side: BorderSide(
+                                          color: colors.accent,
+                                          width: 2,
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: radii.pill,
+                                        ),
+                                      ),
+                                      child: Text(localizations.cancelButton),
+                                    ),
+                                  ),
+                                  const SizedBox(
+                                    height: 32,
+                                  ), // Extra bottom padding for web
+                                ],
+                              ),
+                            ),
                           ),
                         ),
-                        const SizedBox(
-                          height: 32,
-                        ), // Extra bottom padding for web
                       ],
                     ],
                   ),

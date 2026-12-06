@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/services/tts_service.dart';
+import 'package:new_words/theme/new_words_theme.dart';
 
 /// Lets the learner pick the voice their stories are read in.
 ///
@@ -29,8 +30,10 @@ class TtsVoiceSelectionDialog extends StatelessWidget {
     required List<TtsVoice> voices,
     required TtsVoice? selected,
   }) {
+    final colors = context.newWordsPalette;
     return showDialog<TtsVoiceChoice>(
       context: context,
+      barrierColor: colors.ink.withValues(alpha: 0.28),
       builder:
           (_) => TtsVoiceSelectionDialog(voices: voices, selected: selected),
     );
@@ -39,33 +42,64 @@ class TtsVoiceSelectionDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context)!;
+    final colors = context.newWordsPalette;
+    final radii = context.newWordsRadii;
+    final theme = Theme.of(context);
 
     return AlertDialog(
-      title: Text(localizations.readAloudVoice),
-      content: SizedBox(
-        width: double.maxFinite,
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            _option(
-              context,
-              label: localizations.readAloudVoiceAutomatic,
-              detail: null,
-              isSelected: selected == null,
-              choice: const TtsVoiceChoice(null),
+      backgroundColor: colors.surface,
+      surfaceTintColor: Colors.transparent,
+      elevation: 18,
+      shape: RoundedRectangleBorder(borderRadius: radii.dialog),
+      titlePadding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      title: Row(
+        children: [
+          Icon(Icons.record_voice_over, color: colors.accent, size: 24),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              localizations.readAloudVoice,
+              style: theme.textTheme.titleMedium?.copyWith(
+                color: colors.ink,
+                fontFamily: 'Baloo 2',
+                fontWeight: FontWeight.w800,
+              ),
             ),
-            for (final voice in voices)
+          ),
+        ],
+      ),
+      contentPadding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+      content: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: 420,
+          maxHeight: MediaQuery.sizeOf(context).height * 0.55,
+        ),
+        child: SizedBox(
+          width: double.maxFinite,
+          child: ListView(
+            shrinkWrap: true,
+            padding: EdgeInsets.zero,
+            children: [
               _option(
                 context,
-                label: voice.name,
-                detail:
-                    voice.networkRequired
-                        ? localizations.readAloudVoiceNeedsConnection
-                        : null,
-                isSelected: selected == voice,
-                choice: TtsVoiceChoice(voice),
+                label: localizations.readAloudVoiceAutomatic,
+                detail: null,
+                isSelected: selected == null,
+                choice: const TtsVoiceChoice(null),
               ),
-          ],
+              for (final voice in voices)
+                _option(
+                  context,
+                  label: voice.name,
+                  detail:
+                      voice.networkRequired
+                          ? localizations.readAloudVoiceNeedsConnection
+                          : null,
+                  isSelected: selected == voice,
+                  choice: TtsVoiceChoice(voice),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -80,13 +114,16 @@ class TtsVoiceSelectionDialog extends StatelessWidget {
     required bool isSelected,
     required TtsVoiceChoice choice,
   }) {
+    final colors = context.newWordsPalette;
+    final radii = context.newWordsRadii;
+
     return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      selectedTileColor: colors.accentSoft,
+      shape: RoundedRectangleBorder(borderRadius: radii.input),
       title: Text(label),
       subtitle: detail == null ? null : Text(detail),
-      trailing:
-          isSelected
-              ? Icon(Icons.check, color: Theme.of(context).colorScheme.primary)
-              : null,
+      trailing: isSelected ? Icon(Icons.check, color: colors.accent) : null,
       selected: isSelected,
       onTap: () => Navigator.of(context).pop(choice),
     );

@@ -107,135 +107,216 @@ class _LanguageSelectionDialogState extends State<LanguageSelectionDialog> {
   Widget build(BuildContext context) {
     final colors = context.newWordsPalette;
     final theme = Theme.of(context);
+    final radii = context.newWordsRadii;
+
+    InputDecoration dropdownDecoration(String label) {
+      return InputDecoration(
+        labelText: label,
+        filled: true,
+        fillColor: colors.background,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 10,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: radii.input,
+          borderSide: BorderSide(color: colors.line),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: radii.input,
+          borderSide: BorderSide(color: colors.line),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: radii.input,
+          borderSide: BorderSide(color: colors.accent, width: 2),
+        ),
+      );
+    }
+
     return AlertDialog(
-      title: const Text('Change Languages'),
-      content:
-          _isLoadingLanguages
-              ? const Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  CircularProgressIndicator(),
-                  SizedBox(height: 16),
-                  Text('Loading languages...'),
-                ],
-              )
-              : Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  DropdownButtonFormField<String>(
-                    initialValue: _selectedNativeLanguage,
-                    decoration: const InputDecoration(
-                      labelText: 'Native Language',
-                      border: OutlineInputBorder(),
+      backgroundColor: colors.surface,
+      surfaceTintColor: Colors.transparent,
+      elevation: 18,
+      shape: RoundedRectangleBorder(borderRadius: radii.dialog),
+      titlePadding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      title: Row(
+        children: [
+          Icon(Icons.language, color: colors.accent, size: 24),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              'Change Languages',
+              style: theme.textTheme.titleMedium?.copyWith(
+                color: colors.ink,
+                fontFamily: 'Baloo 2',
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ],
+      ),
+      contentPadding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 440),
+        child:
+            _isLoadingLanguages
+                ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    CircularProgressIndicator(color: colors.accent),
+                    const SizedBox(height: 16),
+                    const Text('Loading languages...'),
+                  ],
+                )
+                : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    DropdownButtonFormField<String>(
+                      initialValue: _selectedNativeLanguage,
+                      decoration: dropdownDecoration('Native Language'),
+                      items:
+                          _availableLanguages.map((language) {
+                            return DropdownMenuItem<String>(
+                              value: language.code,
+                              child: Text(language.name),
+                            );
+                          }).toList(),
+                      onChanged:
+                          _isLoading || _isLoadingLanguages
+                              ? null
+                              : (String? newValue) {
+                                if (newValue != null) {
+                                  setState(() {
+                                    _selectedNativeLanguage = newValue;
+                                  });
+                                }
+                              },
                     ),
-                    items:
-                        _availableLanguages.map((language) {
-                          return DropdownMenuItem<String>(
-                            value: language.code,
-                            child: Text(language.name),
-                          );
-                        }).toList(),
-                    onChanged:
-                        _isLoading || _isLoadingLanguages
-                            ? null
-                            : (String? newValue) {
-                              if (newValue != null) {
-                                setState(() {
-                                  _selectedNativeLanguage = newValue;
-                                });
-                              }
-                            },
-                  ),
-                  const SizedBox(height: 16),
-                  DropdownButtonFormField<String>(
-                    initialValue: _selectedLearningLanguage,
-                    decoration: const InputDecoration(
-                      labelText: 'Learning Language',
-                      border: OutlineInputBorder(),
+                    const SizedBox(height: 16),
+                    DropdownButtonFormField<String>(
+                      initialValue: _selectedLearningLanguage,
+                      decoration: dropdownDecoration('Learning Language'),
+                      items:
+                          _availableLanguages.map((language) {
+                            return DropdownMenuItem<String>(
+                              value: language.code,
+                              child: Text(language.name),
+                            );
+                          }).toList(),
+                      onChanged:
+                          _isLoading || _isLoadingLanguages
+                              ? null
+                              : (String? newValue) {
+                                if (newValue != null) {
+                                  setState(() {
+                                    _selectedLearningLanguage = newValue;
+                                  });
+                                }
+                              },
                     ),
-                    items:
-                        _availableLanguages.map((language) {
-                          return DropdownMenuItem<String>(
-                            value: language.code,
-                            child: Text(language.name),
-                          );
-                        }).toList(),
-                    onChanged:
-                        _isLoading || _isLoadingLanguages
-                            ? null
-                            : (String? newValue) {
-                              if (newValue != null) {
-                                setState(() {
-                                  _selectedLearningLanguage = newValue;
-                                });
-                              }
-                            },
-                  ),
-                  if (!_isValidSelection())
-                    Padding(
-                      padding: EdgeInsets.only(top: 8.0),
-                      child: Text(
-                        'Native language and learning language must be different',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colors.danger,
-                          fontSize: 12,
+                    if (!_isValidSelection())
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Text(
+                          'Native language and learning language must be different',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colors.danger,
+                            fontSize: 12,
+                          ),
                         ),
                       ),
-                    ),
-                ],
-              ),
+                  ],
+                ),
+      ),
+      actionsPadding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
       actions: [
-        TextButton(
-          onPressed:
-              _isLoading || _isLoadingLanguages
-                  ? null
-                  : () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        ElevatedButton(
-          onPressed:
-              _isLoading || _isLoadingLanguages || !_isValidSelection()
-                  ? null
-                  : () async {
-                    setState(() {
-                      _isLoading = true;
-                    });
+        Row(
+          children: [
+            Expanded(
+              child: TextButton(
+                onPressed:
+                    _isLoading || _isLoadingLanguages
+                        ? null
+                        : () => Navigator.of(context).pop(),
+                style: TextButton.styleFrom(
+                  foregroundColor: colors.accent,
+                  textStyle: theme.textTheme.labelLarge?.copyWith(
+                    fontFamily: 'Nunito',
+                    fontWeight: FontWeight.w800,
+                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 11),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: radii.pill,
+                    side: BorderSide(color: colors.accent, width: 2),
+                  ),
+                ),
+                child: const Text('Cancel'),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: ElevatedButton(
+                onPressed:
+                    _isLoading || _isLoadingLanguages || !_isValidSelection()
+                        ? null
+                        : () async {
+                          setState(() {
+                            _isLoading = true;
+                          });
 
-                    try {
-                      await widget.onLanguagesSelected(
-                        _selectedNativeLanguage,
-                        _selectedLearningLanguage,
-                      );
-                      if (context.mounted) {
-                        Navigator.of(context).pop();
-                      }
-                    } catch (e) {
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              'Failed to update languages: ${e.toString()}',
-                            ),
-                            backgroundColor: colors.danger,
+                          try {
+                            await widget.onLanguagesSelected(
+                              _selectedNativeLanguage,
+                              _selectedLearningLanguage,
+                            );
+                            if (context.mounted) {
+                              Navigator.of(context).pop();
+                            }
+                          } catch (e) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    'Failed to update languages: ${e.toString()}',
+                                  ),
+                                  backgroundColor: colors.danger,
+                                ),
+                              );
+                            }
+                          } finally {
+                            if (mounted) {
+                              setState(() {
+                                _isLoading = false;
+                              });
+                            }
+                          }
+                        },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: colors.accent,
+                  foregroundColor: colors.surface,
+                  disabledBackgroundColor: colors.accent.withValues(alpha: .45),
+                  disabledForegroundColor: colors.surface,
+                  textStyle: theme.textTheme.labelLarge?.copyWith(
+                    fontFamily: 'Nunito',
+                    fontWeight: FontWeight.w800,
+                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 11),
+                  shape: RoundedRectangleBorder(borderRadius: radii.pill),
+                ),
+                child:
+                    _isLoading
+                        ? SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: colors.surface,
                           ),
-                        );
-                      }
-                    } finally {
-                      if (mounted) {
-                        setState(() {
-                          _isLoading = false;
-                        });
-                      }
-                    }
-                  },
-          child:
-              _isLoading
-                  ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                  : const Text('Save'),
+                        )
+                        : const Text('Save'),
+              ),
+            ),
+          ],
         ),
       ],
     );
