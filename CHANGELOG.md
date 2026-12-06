@@ -2,13 +2,17 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v1.10.6 (2026-12-06)
+## v1.11.0 … v1.10.6 (2026-12-06)
+
+### Features
+- feat: add NewWords design tokens (#95) (#116)
 
 ### Fixes
 - fix: preserve add-word dialog confirm label (#111)
 
 ### Other Changes
 - release: v1.10.6
+- release: v1.11.0
 
 ## v1.10.5 (2026-12-04)
 
