@@ -733,7 +733,12 @@ void main() {
 
         harness.stt.emitPartial('the morning air');
         await tester.pump();
+        expect(find.text('What was heard'), findsOneWidget);
         expect(find.text('the morning air'), findsOneWidget);
+        expect(
+          find.text('Scores the words you said, not your pronunciation.'),
+          findsOneWidget,
+        );
 
         harness.stt.emitFinal('the morning air was cold and clean');
         await settle(tester);

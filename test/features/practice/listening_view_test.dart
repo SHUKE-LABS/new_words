@@ -185,6 +185,28 @@ void main() {
       expect(find.text('Retry'), findsOneWidget);
     });
 
+    testWidgets('Check and Show answer are only enabled while hidden', (
+      tester,
+    ) async {
+      final tts = _FakeTtsService();
+      await pumpScreen(tester, storyWith(dictationStory), tts);
+
+      final check = find.widgetWithText(FilledButton, 'Check');
+      final showAnswer = find.widgetWithText(OutlinedButton, 'Show answer');
+      expect(tester.widget<FilledButton>(check).onPressed, isNotNull);
+      expect(tester.widget<OutlinedButton>(showAnswer).onPressed, isNotNull);
+
+      await tester.enterText(find.byType(TextField), 'nothing like that');
+      await tapButton(tester, 'Check');
+      expect(tester.widget<FilledButton>(check).onPressed, isNull);
+      expect(tester.widget<OutlinedButton>(showAnswer).onPressed, isNull);
+
+      await tapButton(tester, 'Retry');
+      await tapButton(tester, 'Show answer');
+      expect(tester.widget<FilledButton>(check).onPressed, isNull);
+      expect(tester.widget<OutlinedButton>(showAnswer).onPressed, isNull);
+    });
+
     testWidgets('a wrong answer reports a failure and can be retried', (
       tester,
     ) async {
@@ -194,6 +216,21 @@ void main() {
       await tester.enterText(find.byType(TextField), 'nothing like that');
       await tapButton(tester, 'Check');
       expect(find.text('Not quite'), findsOneWidget);
+      expect(
+        tester.widget<Hedgehog>(find.byType(Hedgehog)).pose,
+        HedgehogPose.saying,
+      );
+      final card = tester.widget<DecoratedBox>(
+        find.byKey(const ValueKey('practice_feedback_card')),
+      );
+      expect(
+        (card.decoration as BoxDecoration).color,
+        NewWordsColors.light.warnBackground,
+      );
+      expect(
+        tester.widget<Text>(find.text('Not quite')).style?.color,
+        NewWordsColors.light.danger,
+      );
       final missing = tester.widget<Text>(find.text('Missing'));
       final extra = tester.widget<Text>(find.text('Extra'));
       expect(missing.style?.color, NewWordsColors.light.ink);

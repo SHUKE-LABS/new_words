@@ -98,7 +98,6 @@ class PracticePlayRow extends StatelessWidget {
               enabled: onPressed != null,
               label: label,
               child: IconButton(
-                tooltip: label,
                 onPressed: onPressed,
                 style: IconButton.styleFrom(
                   backgroundColor: colors.accent,
@@ -303,7 +302,7 @@ class PracticeFeedbackCard extends StatefulWidget {
 }
 
 class _PracticeFeedbackCardState extends State<PracticeFeedbackCard>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   AnimationController? _hop;
 
   @override
