@@ -2,7 +2,7 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v1.23.3 … v1.10.6 (2026-12-06)
+## v1.23.4 … v1.10.6 (2026-12-06)
 
 ### Features
 - feat: add NewWords design tokens (#95) (#116)
@@ -49,6 +49,8 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - release: v1.23.2
 - Localize feature UI surfaces (#134)
 - release: v1.23.3
+- Fix bold TTS markdown rendering (#141)
+- release: v1.23.4
 
 ## v1.10.5 (2026-12-04)
 
