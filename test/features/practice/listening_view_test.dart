@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:new_words/common/widgets/state_message.dart';
 import 'package:new_words/common/widgets/hedgehog.dart';
 import 'package:new_words/entities/story.dart';
 import 'package:new_words/features/practice/presentation/listening_view.dart';
@@ -33,6 +34,8 @@ class _FakeTtsService extends TtsService {
   bool hold = false;
   final List<Completer<TtsSpeakOutcome>> pending = [];
 
+  bool throwOnGetLanguages = false;
+
   @override
   bool get isSupported => supported;
 
@@ -40,7 +43,10 @@ class _FakeTtsService extends TtsService {
   Future<void> init({String? language}) async {}
 
   @override
-  Future<List<String>> getLanguages() async => availableLanguages;
+  Future<List<String>> getLanguages() async {
+    if (throwOnGetLanguages) throw StateError('language probe failed');
+    return availableLanguages;
+  }
 
   @override
   Future<bool> isLanguageAvailable(String languageCode) async =>
@@ -102,13 +108,14 @@ void main() {
     /// forever, so pumpAndSettle would never return.
     bool settle = true,
     bool disableAnimations = false,
+    bool prepareAudio = true,
   }) async {
     final audio = StoryAudioController.forContent(
       ttsService: tts,
       languageCode: story.learningLanguage,
       content: story.content,
     );
-    await audio.prepare();
+    if (prepareAudio) await audio.prepare();
     addTearDown(audio.dispose);
 
     await tester.pumpWidget(
@@ -452,6 +459,23 @@ void main() {
   });
 
   group('unavailable', () {
+    testWidgets('shows a loading spinner without a mascot before preparation', (
+      tester,
+    ) async {
+      final tts = _FakeTtsService();
+      await pumpScreen(
+        tester,
+        storyWith(dictationStory),
+        tts,
+        settle: false,
+        prepareAudio: false,
+      );
+
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(Hedgehog), findsNothing);
+      expect(find.byType(StateMessage), findsNothing);
+    });
+
     testWidgets('explains an unsupported platform and speaks nothing', (
       tester,
     ) async {
@@ -459,6 +483,13 @@ void main() {
       await pumpScreen(tester, storyWith(dictationStory), tts);
 
       expect(find.textContaining('does not support'), findsOneWidget);
+      expect(find.byType(StateMessage), findsOneWidget);
+      expect(
+        tester.widget<StateMessage>(find.byType(StateMessage)).action,
+        isNull,
+      );
+      expect(find.byType(Hedgehog), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
       expect(tts.spoken, isEmpty);
     });
 
@@ -470,6 +501,28 @@ void main() {
         find.textContaining('No text-to-speech voice is installed'),
         findsOneWidget,
       );
+      expect(find.byType(StateMessage), findsOneWidget);
+      expect(
+        tester.widget<StateMessage>(find.byType(StateMessage)).action,
+        isNull,
+      );
+      expect(find.byType(Hedgehog), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(tts.spoken, isEmpty);
+    });
+
+    testWidgets('explains a failed audio probe', (tester) async {
+      final tts = _FakeTtsService()..throwOnGetLanguages = true;
+      await pumpScreen(tester, storyWith(dictationStory), tts);
+
+      expect(find.text('Audio preparation failed. Try again.'), findsOneWidget);
+      expect(find.byType(StateMessage), findsOneWidget);
+      expect(
+        tester.widget<StateMessage>(find.byType(StateMessage)).action,
+        isNull,
+      );
+      expect(find.byType(Hedgehog), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
       expect(tts.spoken, isEmpty);
     });
 
@@ -483,6 +536,13 @@ void main() {
         find.textContaining("No voice is installed for this story's language"),
         findsOneWidget,
       );
+      expect(find.byType(StateMessage), findsOneWidget);
+      expect(
+        tester.widget<StateMessage>(find.byType(StateMessage)).action,
+        isNull,
+      );
+      expect(find.byType(Hedgehog), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
       expect(tts.spoken, isEmpty);
     });
 
@@ -493,6 +553,13 @@ void main() {
       await pumpScreen(tester, storyWith('Go now.'), tts);
 
       expect(find.textContaining('no sentence long enough'), findsOneWidget);
+      expect(find.byType(StateMessage), findsOneWidget);
+      expect(
+        tester.widget<StateMessage>(find.byType(StateMessage)).action,
+        isNull,
+      );
+      expect(find.byType(Hedgehog), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
       expect(tts.spoken, isEmpty);
     });
   });
