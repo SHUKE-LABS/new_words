@@ -41,6 +41,18 @@ class _HedgehogColorMapper extends ColorMapper {
   final NewWordsColors colors;
 
   @override
+  bool operator ==(Object other) {
+    return other is _HedgehogColorMapper &&
+        other.colors.surface == colors.surface &&
+        other.colors.accent == colors.accent &&
+        other.colors.accentSoft == colors.accentSoft;
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(colors.surface, colors.accent, colors.accentSoft);
+
+  @override
   Color substitute(
     String? id,
     String elementName,

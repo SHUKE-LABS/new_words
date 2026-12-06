@@ -23,6 +23,11 @@ List<File> _svgFilesIn(String directoryPath) {
 }
 
 void main() {
+  setUp(() {
+    svg.cache.clear();
+    svg.cache.maximumSize = 100;
+  });
+
   test('SVG source assets keep valid rectangles and mascot viewBoxes', () {
     for (final directoryPath in _svgDirectories) {
       for (final file in _svgFilesIn(directoryPath)) {
@@ -130,4 +135,89 @@ void main() {
     expect(find.bySemanticsLabel('Hedgehog'), findsNothing);
     semanticsHandle.dispose();
   });
+
+  testWidgets('color mapper equality follows the substituted palette', (
+    tester,
+  ) async {
+    final changedAccentTheme = newWordsTheme().copyWith(
+      extensions: [
+        NewWordsColors.light.copyWith(accent: const Color(0xFF1565C0)),
+        NewWordsRadii.light,
+      ],
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Column(
+          children: [
+            Theme(
+              data: newWordsTheme(),
+              child: Hedgehog(pose: HedgehogPose.idle, size: 96),
+            ),
+            Theme(
+              data: newWordsTheme(),
+              child: Hedgehog(pose: HedgehogPose.idle, size: 96),
+            ),
+            Theme(
+              data: changedAccentTheme,
+              child: Hedgehog(pose: HedgehogPose.idle, size: 96),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    final mappers =
+        tester
+            .widgetList<SvgPicture>(find.byType(SvgPicture))
+            .map(_mapperFromPicture)
+            .toList();
+    final firstMapper = mappers[0];
+    final equalMapper = mappers[1];
+    expect(equalMapper, equals(firstMapper));
+    expect(equalMapper.hashCode, equals(firstMapper.hashCode));
+
+    final differentMapper = mappers[2];
+    expect(differentMapper, isNot(equals(firstMapper)));
+  });
+
+  testWidgets('reuses the SVG cache when a parent rebuilds Hedgehog', (
+    tester,
+  ) async {
+    late StateSetter rebuild;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: newWordsTheme(),
+        home: StatefulBuilder(
+          builder: (context, setState) {
+            rebuild = setState;
+            return Hedgehog(pose: HedgehogPose.idle, size: 96);
+          },
+        ),
+      ),
+    );
+    await _finishSvgLoad(tester);
+
+    final initialCacheCount = svg.cache.count;
+    expect(initialCacheCount, 1);
+
+    for (var index = 0; index < 3; index++) {
+      rebuild(() {});
+      await tester.pump();
+      await _finishSvgLoad(tester);
+      expect(svg.cache.count, initialCacheCount);
+    }
+  });
+}
+
+ColorMapper _mapperFromPicture(SvgPicture picture) {
+  final loader = picture.bytesLoader as SvgAssetLoader;
+  return loader.colorMapper!;
+}
+
+Future<void> _finishSvgLoad(WidgetTester tester) async {
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 100)),
+  );
+  await tester.pumpAndSettle();
 }
