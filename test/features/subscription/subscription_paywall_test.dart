@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
@@ -9,6 +11,8 @@ import 'package:new_words/features/subscription/presentation/subscription_paywal
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/providers/subscription_provider.dart';
 import 'package:new_words/services/legal_link_launcher.dart';
+import 'package:new_words/services/subscription_service.dart';
+import 'package:new_words/theme/new_words_theme.dart';
 import 'package:new_words/utils/platform_info.dart';
 import 'package:provider/provider.dart';
 
@@ -22,6 +26,13 @@ class _RecordingLegalLinkLauncher implements LegalLinkLauncher {
     opened = uri;
     return true;
   }
+}
+
+class _FailingLegalLinkLauncher implements LegalLinkLauncher {
+  const _FailingLegalLinkLauncher();
+
+  @override
+  Future<bool> open(Uri uri) async => false;
 }
 
 ProductDetails _product(String id, String price) => ProductDetails(
@@ -55,6 +66,7 @@ void main() {
   }
 
   Widget wrap(Widget child) => MaterialApp(
+    theme: newWordsTheme(),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     routes: {
@@ -85,6 +97,31 @@ void main() {
 
     expect(find.text('501 words · upgrade for unlimited'), findsOneWidget);
     expect(find.text('501/500 words'), findsNothing);
+  });
+
+  testWidgets('renders the premium plan and expiry date', (tester) async {
+    final subscription = provider();
+    when(mockEntitlement.getStatus()).thenAnswer(
+      (_) async => EntitlementStatus.premium(
+        savedWordCount: 0,
+        wordCap: 0,
+        premiumExpiresAt: DateTime.utc(2025, 1, 2),
+      ),
+    );
+    await subscription.loadSubscriptionStatus();
+
+    await tester.pumpWidget(
+      wrap(
+        ChangeNotifierProvider.value(
+          value: subscription,
+          child: const SubscriptionPaywallScreen(platform: PlatformInfo.ios),
+        ),
+      ),
+    );
+
+    expect(find.text('Premium plan'), findsOneWidget);
+    expect(find.text('Unlimited vocabulary'), findsOneWidget);
+    expect(find.textContaining('Expires on'), findsOneWidget);
   });
 
   testWidgets('renders the backend cap for a free user below the cap', (
@@ -135,6 +172,117 @@ void main() {
     expect(find.textContaining('\$39.99'), findsOneWidget);
     expect(find.textContaining('lifetime'), findsNothing);
     expect(find.text('Restore purchases'), findsOneWidget);
+  });
+
+  testWidgets('disables Subscribe while a purchase is in flight', (
+    tester,
+  ) async {
+    final purchaseCompleter = Completer<void>();
+    when(mockStore.getAvailableProducts()).thenAnswer(
+      (_) async => [_product(SubscriptionTier.monthly.productId, '\$4.99')],
+    );
+    when(
+      mockStore.purchaseSubscription(any),
+    ).thenAnswer((_) => purchaseCompleter.future);
+    final subscription = provider();
+    final purchase = subscription.purchaseSubscription(
+      SubscriptionTier.monthly,
+    );
+
+    await tester.pumpWidget(
+      wrap(
+        ChangeNotifierProvider.value(
+          value: subscription,
+          child: const SubscriptionPaywallScreen(platform: PlatformInfo.ios),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(
+      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+      isNull,
+    );
+
+    purchaseCompleter.complete();
+    await purchase;
+  });
+
+  testWidgets('disables Restore while products are loading', (tester) async {
+    final productsCompleter = Completer<List<ProductDetails>>();
+    when(
+      mockStore.getAvailableProducts(),
+    ).thenAnswer((_) => productsCompleter.future);
+    final subscription = provider();
+    final initialization = subscription.initialize();
+
+    await tester.pumpWidget(
+      wrap(
+        ChangeNotifierProvider.value(
+          value: subscription,
+          child: const SubscriptionPaywallScreen(platform: PlatformInfo.ios),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(
+      tester.widget<OutlinedButton>(find.byType(OutlinedButton)).onPressed,
+      isNull,
+    );
+
+    productsCompleter.complete([]);
+    await initialization;
+  });
+
+  testWidgets('shows unavailable products when no Apple products load', (
+    tester,
+  ) async {
+    final subscription = provider();
+    await subscription.initialize();
+
+    await tester.pumpWidget(
+      wrap(
+        ChangeNotifierProvider.value(
+          value: subscription,
+          child: const SubscriptionPaywallScreen(platform: PlatformInfo.ios),
+        ),
+      ),
+    );
+
+    expect(
+      find.text('Subscription prices are temporarily unavailable.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('renders the mapped purchase error in the danger colour', (
+    tester,
+  ) async {
+    when(mockStore.purchaseSubscription(any)).thenThrow(
+      const SubscriptionStoreException(
+        SubscriptionStoreErrorKind.purchaseFailed,
+        'raw store error',
+      ),
+    );
+    final subscription = provider();
+    await subscription.purchaseSubscription(SubscriptionTier.monthly);
+
+    await tester.pumpWidget(
+      wrap(
+        ChangeNotifierProvider.value(
+          value: subscription,
+          child: const SubscriptionPaywallScreen(platform: PlatformInfo.ios),
+        ),
+      ),
+    );
+
+    final error = find.text('The purchase could not be completed.');
+    expect(error, findsOneWidget);
+    expect(
+      tester.widget<Text>(error).style?.color,
+      NewWordsColors.light.danger,
+    );
   });
 
   testWidgets('hides Apple purchase controls on non-Apple platforms', (
@@ -189,5 +337,27 @@ void main() {
     await tester.tap(find.text('Privacy Policy'));
     await tester.pumpAndSettle();
     expect(find.text('privacy destination'), findsOneWidget);
+  });
+
+  testWidgets('shows a snackbar when the Apple EULA cannot be opened', (
+    tester,
+  ) async {
+    final subscription = provider();
+
+    await tester.pumpWidget(
+      wrap(
+        ChangeNotifierProvider.value(
+          value: subscription,
+          child: const SubscriptionPaywallScreen(
+            platform: PlatformInfo.ios,
+            legalLinkLauncher: _FailingLegalLinkLauncher(),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Terms of Use'));
+    await tester.pump();
+    expect(find.text('Could not open the legal link.'), findsOneWidget);
   });
 }

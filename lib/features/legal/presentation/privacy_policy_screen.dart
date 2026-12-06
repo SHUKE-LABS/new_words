@@ -14,13 +14,14 @@ class PrivacyPolicyScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context)!;
+    final colors = context.newWordsPalette;
     final radii = context.newWordsRadii;
 
     return Scaffold(
       appBar: AppBar(
         title: Text(localizations.privacyPolicy),
-        backgroundColor: Theme.of(context).colorScheme.surface,
-        elevation: 1,
+        backgroundColor: colors.surface,
+        elevation: 0,
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
@@ -45,15 +46,15 @@ class PrivacyPolicyScreen extends StatelessWidget {
                     const SizedBox(height: 8),
                     Text(
                       localizations.privacyPolicySubtitle,
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
+                      style: Theme.of(
+                        context,
+                      ).textTheme.bodyLarge?.copyWith(color: colors.muted),
                     ),
                     const SizedBox(height: 8),
                     Text(
                       '${localizations.lastUpdated}: December 15, 2024',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        color: colors.muted,
                         fontStyle: FontStyle.italic,
                       ),
                     ),
@@ -386,20 +387,27 @@ class PrivacyPolicyScreen extends StatelessWidget {
   }
 
   Widget _buildSection(BuildContext context, String title, Widget content) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.bold,
-            color: Theme.of(context).colorScheme.primary,
-          ),
+    final colors = context.newWordsPalette;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: _buildNoteCard(
+        context,
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: colors.accent,
+              ),
+            ),
+            const SizedBox(height: 16),
+            content,
+          ],
         ),
-        const SizedBox(height: 16),
-        content,
-        const SizedBox(height: 32),
-      ],
+      ),
     );
   }
 
@@ -409,7 +417,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
       child: Text(
         text,
         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-          color: Theme.of(context).colorScheme.primary,
+          color: context.newWordsPalette.accent,
           decoration: TextDecoration.underline,
         ),
       ),
@@ -430,4 +438,25 @@ class PrivacyPolicyScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+Widget _buildNoteCard(
+  BuildContext context,
+  Widget child, {
+  EdgeInsetsGeometry padding = const EdgeInsets.all(16),
+}) {
+  final colors = context.newWordsPalette;
+  final radii = context.newWordsRadii;
+
+  return Card(
+    margin: EdgeInsets.zero,
+    color: colors.card,
+    elevation: 3,
+    shadowColor: colors.cardShadow,
+    shape: RoundedRectangleBorder(
+      borderRadius: radii.card,
+      side: BorderSide(color: colors.line),
+    ),
+    child: Padding(padding: padding, child: child),
+  );
 }

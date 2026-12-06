@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../../common/constants/routes.dart';
+import '../../../common/widgets/hedgehog.dart';
 import '../../../entities/subscription_tier.dart';
 import '../../../generated/app_localizations.dart';
 import '../../../providers/subscription_provider.dart';
@@ -37,7 +38,7 @@ class SubscriptionPaywallScreen extends StatelessWidget {
               if (_isApplePlatform)
                 _buildAppleProducts(context, provider, localizations)
               else
-                _buildUnsupportedPlatform(localizations),
+                _buildUnsupportedPlatform(context, localizations),
               const SizedBox(height: 20),
               _buildDisclosure(context, localizations),
               const SizedBox(height: 12),
@@ -54,13 +55,15 @@ class SubscriptionPaywallScreen extends StatelessWidget {
     SubscriptionProvider provider,
     AppLocalizations localizations,
   ) {
+    final theme = Theme.of(context);
+    final colors = context.newWordsPalette;
     final status = provider.subscriptionStatus;
     final children = <Widget>[
       Text(
         status.isPremium
             ? localizations.subscriptionPremiumPlan
             : localizations.subscriptionFreePlan,
-        style: Theme.of(context).textTheme.headlineSmall,
+        style: theme.textTheme.titleLarge?.copyWith(color: colors.ink),
       ),
       const SizedBox(height: 8),
     ];
@@ -99,20 +102,28 @@ class SubscriptionPaywallScreen extends StatelessWidget {
         ..add(
           Text(
             error,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: context.newWordsPalette.danger,
-            ),
+            style: theme.textTheme.bodyMedium?.copyWith(color: colors.danger),
           ),
         );
     }
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: children,
-        ),
+    return _buildNoteCard(
+      context,
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Hedgehog(
+            pose: status.isPremium ? HedgehogPose.happy : HedgehogPose.idle,
+            size: 88,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: children,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -128,35 +139,65 @@ class SubscriptionPaywallScreen extends StatelessWidget {
       final product = provider.getProductDetails(tier);
       if (product == null) continue;
       cards.add(
-        Card(
-          child: ListTile(
-            title: Text(product.title),
-            subtitle: Text(
-              '${product.price} · ${tier == SubscriptionTier.monthly ? localizations.subscriptionMonthly : localizations.subscriptionYearly}',
-            ),
-            trailing: FilledButton(
-              onPressed:
-                  provider.isPurchasing
-                      ? null
-                      : () => provider.purchaseSubscription(tier),
-              child: Text(localizations.subscribeButton),
-            ),
+        _buildNoteCard(
+          context,
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      product.title,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${product.price} · ${tier == SubscriptionTier.monthly ? localizations.subscriptionMonthly : localizations.subscriptionYearly}',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              FilledButton(
+                onPressed:
+                    provider.isPurchasing
+                        ? null
+                        : () => provider.purchaseSubscription(tier),
+                child: Text(localizations.subscribeButton),
+              ),
+            ],
           ),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        ),
+      );
+      if (tier != tiers.last) cards.add(const SizedBox(height: 8));
+    }
+
+    if (cards.isEmpty) {
+      cards.add(
+        _buildNoteCard(
+          context,
+          Text(localizations.subscriptionProductsUnavailable),
         ),
       );
     }
 
-    if (cards.isEmpty) {
-      cards.add(Text(localizations.subscriptionProductsUnavailable));
-    }
-
     cards.add(const SizedBox(height: 8));
+    final colors = context.newWordsPalette;
+    final radii = context.newWordsRadii;
     cards.add(
       Align(
         alignment: Alignment.center,
-        child: TextButton.icon(
+        child: OutlinedButton.icon(
           onPressed:
               provider.isLoading ? null : () => provider.restorePurchases(),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: colors.accent,
+            side: BorderSide(color: colors.accent, width: 2),
+            shape: RoundedRectangleBorder(borderRadius: radii.pill),
+          ),
           icon: const Icon(Icons.restore),
           label: Text(localizations.restorePurchases),
         ),
@@ -168,12 +209,13 @@ class SubscriptionPaywallScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildUnsupportedPlatform(AppLocalizations localizations) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Text(localizations.subscriptionUnavailablePlatform),
-      ),
+  Widget _buildUnsupportedPlatform(
+    BuildContext context,
+    AppLocalizations localizations,
+  ) {
+    return _buildNoteCard(
+      context,
+      Text(localizations.subscriptionUnavailablePlatform),
     );
   }
 
@@ -236,4 +278,25 @@ class SubscriptionPaywallScreen extends StatelessWidget {
         return provider.errorMessage;
     }
   }
+}
+
+Widget _buildNoteCard(
+  BuildContext context,
+  Widget child, {
+  EdgeInsetsGeometry padding = const EdgeInsets.all(16),
+}) {
+  final colors = context.newWordsPalette;
+  final radii = context.newWordsRadii;
+
+  return Card(
+    margin: EdgeInsets.zero,
+    color: colors.card,
+    elevation: 3,
+    shadowColor: colors.cardShadow,
+    shape: RoundedRectangleBorder(
+      borderRadius: radii.card,
+      side: BorderSide(color: colors.line),
+    ),
+    child: Padding(padding: padding, child: child),
+  );
 }
