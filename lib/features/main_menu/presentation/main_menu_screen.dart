@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:new_words/common/constants/constants.dart';
 import 'package:new_words/features/add_word/widgets/add_word_fab.dart';
 import 'package:new_words/features/add_word/presentation/add_word_dialog.dart';
+import 'package:new_words/theme/new_words_theme.dart';
 
 class MainMenuScreen extends StatefulWidget {
   const MainMenuScreen({super.key});
@@ -70,7 +71,8 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
 
   @override
   Widget build(BuildContext context) {
-    bool isDesktop = MediaQuery.of(context).size.width >= 600;
+    final isDesktop = MediaQuery.of(context).size.width >= 600;
+    final colors = context.newWordsPalette;
 
     return Scaffold(
       body: Row(
@@ -85,18 +87,19 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
       ),
       floatingActionButton: const AddWordFab(),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      bottomNavigationBar: !isDesktop
-          ? AppBottomNavigation(
-              currentIndex: _selectedIndex,
-              onTap: _onItemTapped,
-            )
-          : SizedBox(
-              height: kBottomNavigationBarHeight,
-              child: Material(
-                color: Theme.of(context).colorScheme.surface,
-                elevation: 3,
+      bottomNavigationBar:
+          !isDesktop
+              ? AppBottomNavigation(
+                currentIndex: _selectedIndex,
+                onTap: _onItemTapped,
+              )
+              : DecoratedBox(
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  border: Border(top: BorderSide(color: colors.line)),
+                ),
+                child: const SizedBox(height: kBottomNavigationBarHeight),
               ),
-            ),
     );
   }
 }
