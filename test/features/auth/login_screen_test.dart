@@ -138,6 +138,29 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('keeps the login validators wired to the controller', (
+    tester,
+  ) async {
+    useTallView(tester);
+    await pumpLogin(tester);
+
+    final fields = find.byType(TextFormField);
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Login'));
+    await tester.pump();
+
+    expect(find.text('Please enter your email or username'), findsOneWidget);
+    expect(find.text('Please enter your password'), findsOneWidget);
+    verifyNever(accountService.login(any, any));
+
+    await tester.enterText(fields.at(0), 'not-an-email');
+    await tester.enterText(fields.at(1), 'secret');
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Login'));
+    await tester.pump();
+
+    expect(find.text('Please enter a valid email'), findsOneWidget);
+    verifyNever(accountService.login(any, any));
+  });
+
   testWidgets('keeps register and privacy destinations', (tester) async {
     useTallView(tester);
     await pumpLogin(tester);

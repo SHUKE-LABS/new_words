@@ -220,6 +220,31 @@ void main() {
     verifyNever(accountService.register(any, any, any, any));
   });
 
+  testWidgets('keeps the registration validators wired to the controller', (
+    tester,
+  ) async {
+    useTallView(tester);
+    await pumpRegister(tester);
+
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Register'));
+    await tester.pump();
+
+    expect(find.text('Please enter your email'), findsOneWidget);
+    expect(find.text('Please enter your password'), findsOneWidget);
+    expect(find.text('Please confirm your password'), findsOneWidget);
+    verifyNever(accountService.register(any, any, any, any));
+
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'person@example.com');
+    await tester.enterText(fields.at(1), 'secret');
+    await tester.enterText(fields.at(2), 'different');
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Register'));
+    await tester.pump();
+
+    expect(find.text('Passwords do not match'), findsOneWidget);
+    verifyNever(accountService.register(any, any, any, any));
+  });
+
   testWidgets('keeps the login destination and registration snackbar error', (
     tester,
   ) async {
