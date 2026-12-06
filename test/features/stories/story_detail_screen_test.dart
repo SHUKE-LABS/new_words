@@ -8,7 +8,9 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:new_words/apis/stories_api_v2.dart';
+import 'package:new_words/entities/page_data.dart';
 import 'package:new_words/entities/story.dart';
+import 'package:new_words/features/add_word/widgets/add_word_fab.dart';
 import 'package:new_words/features/practice/presentation/listening_view.dart';
 import 'package:new_words/features/practice/presentation/speaking_view.dart';
 import 'package:new_words/features/stories/presentation/story_detail_screen.dart';
@@ -18,6 +20,7 @@ import 'package:new_words/services/mic_permission_service.dart';
 import 'package:new_words/services/stories_service_v2.dart';
 import 'package:new_words/services/stt_service.dart';
 import 'package:new_words/services/tts_service.dart';
+import 'package:new_words/theme/new_words_theme.dart';
 import 'package:new_words/utils/platform_info.dart';
 import 'package:provider/provider.dart';
 import 'package:speech_to_text/speech_to_text.dart';
@@ -32,10 +35,12 @@ class _FakeTtsService extends TtsService {
   _FakeTtsService({
     this.supported = true,
     this.availableLanguages = const ['en-US'],
+    this.languageAvailable = true,
   });
 
   final bool supported;
   final List<String> availableLanguages;
+  final bool languageAvailable;
 
   final List<String> spoken = [];
   int stopCount = 0;
@@ -76,7 +81,7 @@ class _FakeTtsService extends TtsService {
 
   @override
   Future<bool> isLanguageAvailable(String languageCode) async =>
-      availableLanguages.isNotEmpty;
+      languageAvailable;
 
   @override
   Future<void> setSpeechRateMultiplier(double multiplier) async {
@@ -173,6 +178,35 @@ class _SpySttService extends SttService {
   }
 }
 
+class _SpyStoriesService extends StoriesServiceV2 {
+  _SpyStoriesService()
+    : super(storiesApi: StoriesApiV2(Dio()), logger: MockAppLogger());
+
+  int markAsReadCount = 0;
+  final List<int> favoriteToggleIds = [];
+  List<Story> seededMyStories = [];
+
+  @override
+  Future<PageData<Story>> getMyStories(int pageNumber, int pageSize) async {
+    return PageData<Story>(
+      dataList: seededMyStories,
+      totalCount: seededMyStories.length,
+      pageIndex: pageNumber,
+      pageSize: pageSize,
+    );
+  }
+
+  @override
+  Future<void> markAsReadIfNeeded(Story story) async {
+    markAsReadCount++;
+  }
+
+  @override
+  Future<void> toggleFavorite(int storyId) async {
+    favoriteToggleIds.add(storyId);
+  }
+}
+
 class _SpyPermissionService extends MicPermissionService {
   _SpyPermissionService({required super.sttService, required super.logger})
     : super(platform: PlatformInfo.android);
@@ -206,19 +240,29 @@ void main() {
   late _FakeTtsService tts;
   late _SpySttService stt;
   late _SpyPermissionService permissions;
+  late _SpyStoriesService storiesService;
   late StoriesProvider provider;
+  final announcements = <String>[];
 
-  Story storyWith(String content) => Story(
+  Story storyWith(
+    String content, {
+    int? firstReadAt = 1700000000,
+    int favoriteCount = 0,
+    String? providerModelName,
+    bool isFavorited = false,
+    String storyWords = 'calm',
+    String learningLanguage = 'en',
+  }) => Story(
     id: 1,
     userId: 1,
     content: content,
-    storyWords: 'calm',
-    learningLanguage: 'en',
-    // Already read, so the screen's post-frame callback does not call the
-    // API to mark it read.
-    firstReadAt: 1700000000,
-    favoriteCount: 0,
+    storyWords: storyWords,
+    learningLanguage: learningLanguage,
+    firstReadAt: firstReadAt,
+    favoriteCount: favoriteCount,
+    providerModelName: providerModelName,
     createdAt: 1700000000,
+    isFavorited: isFavorited,
   );
 
   void register<T extends Object>(T service) {
@@ -238,12 +282,9 @@ void main() {
     );
     register<SttService>(stt);
     register<MicPermissionService>(permissions);
-    provider = StoriesProvider(
-      StoriesServiceV2(
-        storiesApi: StoriesApiV2(Dio()),
-        logger: MockAppLogger(),
-      ),
-    );
+    storiesService = _SpyStoriesService();
+    provider = StoriesProvider(storiesService);
+    announcements.clear();
   });
 
   tearDown(() {
@@ -263,6 +304,10 @@ void main() {
       SystemChannels.accessibility,
       (message) async {
         tts.ordering.add('announce');
+        final data = message is Map ? message['data'] : null;
+        if (data is Map && data['message'] is String) {
+          announcements.add(data['message'] as String);
+        }
         return null;
       },
     );
@@ -278,6 +323,7 @@ void main() {
       ChangeNotifierProvider<StoriesProvider>.value(
         value: provider,
         child: MaterialApp(
+          theme: newWordsTheme(),
           locale: locale,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
@@ -401,6 +447,10 @@ void main() {
 
         await tester.tap(find.byIcon(Icons.play_arrow));
         await tester.pump();
+        final colors =
+            Theme.of(
+              tester.element(find.byType(StoryDetailScreen)),
+            ).newWordsPalette;
 
         Color? backgroundOf(int spanIndex) {
           final text = tester.widget<Text>(
@@ -415,14 +465,18 @@ void main() {
           return (children[spanIndex] as TextSpan).style?.backgroundColor;
         }
 
-        expect(backgroundOf(0), isNotNull, reason: 'sentence 0 is playing');
+        expect(
+          backgroundOf(0),
+          colors.accentSoft,
+          reason: 'sentence 0 uses the accent-soft highlight',
+        );
         expect(backgroundOf(1), isNull);
 
         // Finish sentence 0; the highlight moves on, then clears at the end.
         tts.pending.removeAt(0).complete(TtsSpeakOutcome.completed);
         await tester.pump();
         expect(backgroundOf(0), isNull);
-        expect(backgroundOf(1), isNotNull);
+        expect(backgroundOf(1), colors.accentSoft);
 
         tts.pending.removeAt(0).complete(TtsSpeakOutcome.completed);
         await tester.pump();
@@ -453,6 +507,40 @@ void main() {
       await tester.tap(find.byIcon(Icons.stop));
       await tester.pump();
       expect(tts.stopCount, greaterThan(0));
+    });
+
+    testWidgets('highlight uses accent soft and accent for bold words', (
+      tester,
+    ) async {
+      tts.hold = true;
+      await pumpScreen(tester, storyWith('She **waited**. Then it rained.'));
+
+      await tester.tap(find.byIcon(Icons.play_arrow));
+      await tester.pump();
+
+      final colors =
+          Theme.of(
+            tester.element(find.byType(StoryDetailScreen)),
+          ).newWordsPalette;
+      final storyText = tester.widget<Text>(
+        find
+            .descendant(
+              of: find.byType(SelectionArea),
+              matching: find.byType(Text),
+            )
+            .first,
+      );
+      final spans =
+          (storyText.textSpan! as TextSpan).children!.whereType<TextSpan>();
+      final boldSpan = spans.singleWhere((span) => span.text == 'waited');
+
+      expect(boldSpan.style?.color, colors.accent);
+      expect(boldSpan.style?.backgroundColor, colors.accentSoft);
+
+      tts.pending.removeAt(0).complete(TtsSpeakOutcome.completed);
+      await tester.pump();
+      tts.pending.removeAt(0).complete(TtsSpeakOutcome.completed);
+      await tester.pump();
     });
 
     testWidgets('stop is disabled while idle', (tester) async {
@@ -505,6 +593,28 @@ void main() {
         findsOneWidget,
       );
     });
+
+    testWidgets('marks an unread story read exactly once on open', (
+      tester,
+    ) async {
+      await pumpScreen(tester, storyWith('She waited.', firstReadAt: null));
+
+      expect(storiesService.markAsReadCount, 1);
+    });
+
+    testWidgets(
+      'shows the localized message when the story language is missing',
+      (tester) async {
+        final missingLanguage = _FakeTtsService(languageAvailable: false);
+        register<TtsService>(missingLanguage);
+
+        await pumpScreen(tester, storyWith('She waited.'));
+
+        final l10n =
+            AppLocalizations.of(tester.element(find.byType(Scaffold)))!;
+        expect(find.text(l10n.storyReadAloudLanguageMissing), findsOneWidget);
+      },
+    );
 
     testWidgets('leaving the screen stops playback without disposing the '
         'shared service', (tester) async {
@@ -635,6 +745,18 @@ void main() {
         cancelAt,
         lessThan(announceAt),
         reason: 'the mode is announced only once the microphone is closed',
+      );
+    });
+
+    testWidgets('announces the localized name of the new mode', (tester) async {
+      await pumpScreen(tester, storyWith(practiceStory));
+
+      await selectMode(tester, 'Listen');
+
+      final l10n = AppLocalizations.of(tester.element(find.byType(Scaffold)))!;
+      expect(
+        announcements,
+        contains(l10n.practiceModeChanged(l10n.practiceModeListen)),
       );
     });
 
@@ -796,6 +918,151 @@ void main() {
       expect(modeSegment('阅读'), findsOneWidget);
       expect(modeSegment('听力'), findsOneWidget);
       expect(modeSegment('口语'), findsOneWidget);
+    });
+  });
+
+  group('StoryDetailScreen read view', () {
+    testWidgets('favorite toggles and share copies the complete story', (
+      tester,
+    ) async {
+      final story = storyWith('Share this story.', storyWords: 'calm, focus');
+      final copiedText = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData' && call.arguments is Map) {
+            copiedText.add((call.arguments as Map)['text'] as String);
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      storiesService.seededMyStories = [story];
+      await provider.fetchMyStories();
+      await pumpScreen(tester, story);
+
+      await tester.tap(find.byIcon(Icons.favorite_border));
+      await tester.pump();
+
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.byIcon(Icons.favorite),
+        ),
+        findsOneWidget,
+      );
+      expect(storiesService.favoriteToggleIds, [story.id]);
+
+      await tester.tap(find.byIcon(Icons.share));
+      await tester.pump();
+
+      expect(copiedText, ['Share this story.\n\nVocabulary: calm, focus']);
+      final l10n = AppLocalizations.of(tester.element(find.byType(Scaffold)))!;
+      expect(find.text(l10n.storyCopiedToClipboard), findsOneWidget);
+    });
+
+    testWidgets(
+      'renders every metadata field and omits optional fields when absent',
+      (tester) async {
+        final complete = storyWith(
+          'Metadata story.',
+          firstReadAt: 1700000100,
+          favoriteCount: 3,
+          providerModelName: 'gpt-test',
+          isFavorited: true,
+        );
+        await pumpScreen(tester, complete);
+
+        final colors =
+            Theme.of(
+              tester.element(find.byType(StoryDetailScreen)),
+            ).newWordsPalette;
+        expect(
+          find.byWidgetPredicate(
+            (widget) =>
+                widget is Text &&
+                widget.data == 'Read' &&
+                widget.style?.color == colors.accent,
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('3'), findsOneWidget);
+        expect(find.textContaining('Created '), findsOneWidget);
+        expect(find.textContaining('Read '), findsOneWidget);
+        expect(find.textContaining('Generated by gpt-test'), findsOneWidget);
+
+        await pumpScreen(
+          tester,
+          storyWith(
+            'Metadata story.',
+            firstReadAt: null,
+            favoriteCount: 0,
+            providerModelName: null,
+            isFavorited: false,
+          ),
+        );
+
+        final absentColors =
+            Theme.of(
+              tester.element(find.byType(StoryDetailScreen)),
+            ).newWordsPalette;
+        expect(
+          find.byWidgetPredicate(
+            (widget) =>
+                widget is Text &&
+                widget.data == 'Unread' &&
+                widget.style?.color == absentColors.warn,
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('3'), findsNothing);
+        expect(find.textContaining('Read '), findsNothing);
+        expect(find.textContaining('Generated by'), findsNothing);
+      },
+    );
+
+    testWidgets('uses the story detail redesign tokens and keeps AddWordFab', (
+      tester,
+    ) async {
+      await pumpScreen(
+        tester,
+        storyWith('She **waited**.', storyWords: 'calm'),
+      );
+
+      final context = tester.element(find.byType(StoryDetailScreen));
+      final colors = Theme.of(context).newWordsPalette;
+      final radii = Theme.of(context).newWordsRadii;
+      final switcher = tester.widget<SegmentedButton<PracticeMode>>(
+        find.byType(SegmentedButton<PracticeMode>),
+      );
+
+      expect(
+        switcher.style?.backgroundColor?.resolve({WidgetState.selected}),
+        colors.surface,
+      );
+      expect(
+        switcher.style?.backgroundColor?.resolve(<WidgetState>{}),
+        Colors.transparent,
+      );
+
+      final rate = tester.widget<Text>(find.text('1.0x'));
+      expect(rate.style?.color, colors.accent);
+      expect(rate.style?.fontFamily, 'Space Mono');
+
+      final vocabulary = tester.widget<Container>(
+        find
+            .ancestor(of: find.text('calm'), matching: find.byType(Container))
+            .first,
+      );
+      final decoration = vocabulary.decoration! as BoxDecoration;
+      expect(decoration.color, colors.accentSoft);
+      expect(decoration.borderRadius, radii.pill);
+      expect(find.byType(AddWordFab), findsOneWidget);
     });
   });
 
