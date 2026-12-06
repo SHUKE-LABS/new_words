@@ -43,6 +43,7 @@
   "saveButton": "保存",
   "retryButton": "重试",
   "refreshButton": "新解释",
+  "dailyWordsRefreshButton": "刷新",
   "okButton": "确定",
   "confirmButton": "确认",
   "generateButton": "生成",
@@ -335,5 +336,78 @@
   "subscriptionUnavailablePlatform": "此平台暂不支持订阅。",
   "subscriptionVerificationFailed": "无法验证此次购买，未升级您的账户。",
   "subscriptionPurchaseFailed": "购买未完成。",
-  "subscriptionCancelled": "购买已取消。"
+  "subscriptionCancelled": "购买已取消。",
+  "dontHaveAccountRegister": "还没有账户？注册",
+  "pleaseEnterEmail": "请输入邮箱",
+  "pleaseConfirmPassword": "请确认密码",
+  "emptyLanguageListFallback": "收到的语言列表为空，将使用备用列表。",
+  "registrationSuccessful": "注册成功！欢迎。",
+  "wordDeletedSuccessfully": "单词删除成功",
+  "readStatus": "已读",
+  "unreadStatus": "未读",
+  "moreWords": "+{count} 个单词",
+  "@moreWords": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "storiesGeneratedSuccessfully": "{count, plural, =1 {已成功生成 1 个故事！} other {已成功生成 {count} 个故事！}}",
+  "@storiesGeneratedSuccessfully": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "generateStoriesDescription": "使用学习语言中的词汇创建学习故事。",
+  "generateStoriesTip": "提示：使用 1-10 个单词可获得最佳效果。单词越多，生成的故事越多。",
+  "vocabularySharePrefix": "词汇：",
+  "newStoriesGenerated": "{count, plural, =1 {已生成 1 个新故事！} other {已生成 {count} 个新故事！}}",
+  "@newStoriesGenerated": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "addToFavorites": "添加到收藏",
+  "removeFromFavorites": "从收藏中移除",
+  "storyVocabularyWords": "词汇",
+  "createdAt": "创建于 {date}",
+  "@createdAt": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "readAt": "已读于 {date}",
+  "@readAt": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "generatedBy": "生成模型：{model}",
+  "@generatedBy": {
+    "placeholders": {
+      "model": { "type": "String" }
+    }
+  },
+  "wordsLearned": "{count, plural, =1 {学会了 1 个单词} other {学会了 {count} 个单词}}",
+  "@wordsLearned": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "versionLabel": "版本：{version}",
+  "@versionLabel": {
+    "placeholders": {
+      "version": { "type": "String" }
+    }
+  },
+  "languagesMustDiffer": "母语和学习语言不能相同",
+  "pleaseTypeConfirmation": "请输入“{text}”以确认删除",
+  "@pleaseTypeConfirmation": {
+    "placeholders": {
+      "text": { "type": "String" }
+    }
+  },
+  "deletePermanentlyButton": "永久删除",
+  "loginRequired": "需要登录",
+  "loginRequiredMessage": "你必须登录后才能删除账户。请先登录。",
+  "websiteLabel": "网站："
 }

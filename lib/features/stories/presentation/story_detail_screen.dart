@@ -298,8 +298,9 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
   void _shareStory() {
     final provider = Provider.of<StoriesProvider>(context, listen: false);
     final story = getCurrentStory(provider);
-    final shareText = '${story.content}\n\nVocabulary: ${story.storyWords}';
     final l10n = AppLocalizations.of(context)!;
+    final shareText =
+        '${story.content}\n\n${l10n.vocabularySharePrefix} ${story.storyWords}';
 
     // Copy to clipboard
     Clipboard.setData(ClipboardData(text: shareText));
@@ -316,20 +317,19 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
     final colors = context.newWordsPalette;
     final provider = Provider.of<StoriesProvider>(context, listen: false);
     final story = getCurrentStory(provider);
+    final localizations = AppLocalizations.of(context)!;
 
     // Show confirmation dialog
     final confirmed = await showDialog<bool>(
       context: context,
       builder:
           (context) => AlertDialog(
-            title: const Text('Regenerate Story'),
+            title: Text(localizations.regenerateStoryTitle),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'This will generate new stories using the same vocabulary words:',
-                ),
+                Text(localizations.regenerateStoryDescription),
                 const SizedBox(height: 12),
                 Wrap(
                   spacing: 8,
@@ -346,17 +346,17 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                           .toList(),
                 ),
                 const SizedBox(height: 12),
-                const Text('This may take a few minutes. Continue?'),
+                Text(localizations.regenerateStoryWarning),
               ],
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(context).pop(false),
-                child: const Text('Cancel'),
+                child: Text(localizations.cancelButton),
               ),
               ElevatedButton(
                 onPressed: () => Navigator.of(context).pop(true),
-                child: const Text('Regenerate'),
+                child: Text(localizations.regenerateButton),
               ),
             ],
           ),
@@ -378,7 +378,7 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                '${newStories.length} new ${newStories.length == 1 ? 'story' : 'stories'} generated!',
+                localizations.newStoriesGenerated(newStories.length),
               ),
               backgroundColor: colors.accent,
             ),
@@ -389,7 +389,8 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                'Failed to regenerate stories: ${provider.generateError ?? e.toString()}',
+                '${localizations.failedToRegenerateStories} '
+                '${provider.generateError ?? e.toString()}',
               ),
               backgroundColor: colors.danger,
             ),
@@ -755,14 +756,14 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                 onPressed: _toggleFavorite,
                 tooltip:
                     story.isFavorited
-                        ? 'Remove from favorites'
-                        : 'Add to favorites',
+                        ? l10n.removeFromFavorites
+                        : l10n.addToFavorites,
               ),
               IconButton(
                 icon: const Icon(Icons.share),
                 style: IconButton.styleFrom(foregroundColor: colors.muted),
                 onPressed: _shareStory,
-                tooltip: 'Share story',
+                tooltip: l10n.shareStoryTooltip,
               ),
               // Show regenerate button only in non-production environments
               if (!AppConfig.isProduction)
@@ -784,7 +785,7 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                       ),
                       onPressed:
                           provider.isGenerating ? null : _regenerateStory,
-                      tooltip: 'Regenerate with same words',
+                      tooltip: l10n.regenerateWithSameWordsTooltip,
                     );
                   },
                 ),
@@ -840,7 +841,7 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
           // Vocabulary words section
           if (story.vocabularyWords.isNotEmpty) ...[
             Text(
-              'Vocabulary Words',
+              l10n.storyVocabularyWords,
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w600,
               ),
@@ -921,7 +922,7 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      story.isRead ? 'Read' : 'Unread',
+                      story.isRead ? l10n.readStatus : l10n.unreadStatus,
                       style: metadataStyle?.copyWith(
                         color: story.isRead ? colors.accent : colors.warn,
                         fontWeight: FontWeight.w700,
@@ -941,7 +942,12 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                     Icon(Icons.schedule, size: 16, color: colors.muted),
                     const SizedBox(width: 4),
                     Text(
-                      'Created ${Util.formatUnixTimestampToLocalDate(story.createdAt, 'MMM d, yyyy \'at\' h:mm a')}',
+                      l10n.createdAt(
+                        Util.formatUnixTimestampToLocalDate(
+                          story.createdAt,
+                          'MMM d, yyyy \'at\' h:mm a',
+                        ),
+                      ),
                       style: metadataStyle,
                     ),
                   ],
@@ -953,7 +959,12 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                       Icon(Icons.visibility, size: 16, color: colors.muted),
                       const SizedBox(width: 4),
                       Text(
-                        'Read ${Util.formatUnixTimestampToLocalDate(story.firstReadAt!, 'MMM d, yyyy \'at\' h:mm a')}',
+                        l10n.readAt(
+                          Util.formatUnixTimestampToLocalDate(
+                            story.firstReadAt!,
+                            'MMM d, yyyy \'at\' h:mm a',
+                          ),
+                        ),
                         style: metadataStyle,
                       ),
                     ],
@@ -966,7 +977,7 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                       Icon(Icons.smart_toy, size: 16, color: colors.muted),
                       const SizedBox(width: 4),
                       Text(
-                        'Generated by ${story.providerModelName}',
+                        l10n.generatedBy(story.providerModelName!),
                         style: metadataStyle,
                       ),
                     ],

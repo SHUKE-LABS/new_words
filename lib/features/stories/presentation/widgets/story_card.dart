@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:new_words/entities/story.dart';
 import 'package:new_words/features/stories/presentation/story_detail_screen.dart';
 import 'package:new_words/features/stories/utils/story_utils.dart';
+import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/theme/new_words_theme.dart';
 import 'package:new_words/utils/util.dart';
 
@@ -24,6 +25,7 @@ class StoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final localizations = AppLocalizations.of(context)!;
     final colors = context.newWordsPalette;
     final radii = context.newWordsRadii;
     final statusColor = story.isRead ? colors.accent : colors.warn;
@@ -70,7 +72,9 @@ class StoryCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      story.isRead ? 'Read' : 'Unread',
+                      story.isRead
+                          ? localizations.readStatus
+                          : localizations.unreadStatus,
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: statusColor,
                         fontWeight: FontWeight.w700,
@@ -122,7 +126,7 @@ class StoryCard extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
                     child: Text(
-                      '+${story.vocabularyWords.length - 5} more words',
+                      localizations.moreWords(story.vocabularyWords.length - 5),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: colors.muted,
                       ),

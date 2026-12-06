@@ -43,6 +43,7 @@
   "saveButton": "Guardar",
   "retryButton": "Reintentar",
   "refreshButton": "Nueva explicación",
+  "dailyWordsRefreshButton": "Actualizar",
   "okButton": "OK",
   "confirmButton": "Confirmar",
   "generateButton": "Generar",
@@ -331,5 +332,78 @@
   "subscriptionUnavailablePlatform": "Las suscripciones aún no están disponibles en esta plataforma.",
   "subscriptionVerificationFailed": "No pudimos verificar esta compra. No se actualizó tu cuenta.",
   "subscriptionPurchaseFailed": "No se pudo completar la compra.",
-  "subscriptionCancelled": "Compra cancelada."
+  "subscriptionCancelled": "Compra cancelada.",
+  "dontHaveAccountRegister": "¿No tienes una cuenta? Regístrate",
+  "pleaseEnterEmail": "Introduce tu correo electrónico",
+  "pleaseConfirmPassword": "Confirma tu contraseña",
+  "emptyLanguageListFallback": "Se recibió una lista de idiomas vacía; se usará la alternativa.",
+  "registrationSuccessful": "¡Registro correcto! Bienvenido.",
+  "wordDeletedSuccessfully": "Palabra eliminada correctamente",
+  "readStatus": "Leído",
+  "unreadStatus": "No leído",
+  "moreWords": "+{count} palabras más",
+  "@moreWords": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "storiesGeneratedSuccessfully": "{count, plural, =1 {¡1 historia generada correctamente!} other {¡Se generaron {count} historias correctamente!}}",
+  "@storiesGeneratedSuccessfully": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "generateStoriesDescription": "Crea historias de aprendizaje con palabras de vocabulario en tu idioma de aprendizaje.",
+  "generateStoriesTip": "Consejo: Usa entre 1 y 10 palabras para obtener mejores resultados. Más palabras crearán varias historias.",
+  "vocabularySharePrefix": "Vocabulario:",
+  "newStoriesGenerated": "{count, plural, =1 {¡Se generó 1 historia nueva!} other {¡Se generaron {count} historias nuevas!}}",
+  "@newStoriesGenerated": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "addToFavorites": "Añadir a favoritos",
+  "removeFromFavorites": "Quitar de favoritos",
+  "storyVocabularyWords": "Palabras de vocabulario",
+  "createdAt": "Creado {date}",
+  "@createdAt": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "readAt": "Leído {date}",
+  "@readAt": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "generatedBy": "Generado por {model}",
+  "@generatedBy": {
+    "placeholders": {
+      "model": { "type": "String" }
+    }
+  },
+  "wordsLearned": "{count, plural, =1 {1 palabra aprendida} other {{count} palabras aprendidas}}",
+  "@wordsLearned": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "versionLabel": "Versión: {version}",
+  "@versionLabel": {
+    "placeholders": {
+      "version": { "type": "String" }
+    }
+  },
+  "languagesMustDiffer": "El idioma nativo y el idioma de aprendizaje deben ser diferentes",
+  "pleaseTypeConfirmation": "Escribe \"{text}\" para confirmar la eliminación",
+  "@pleaseTypeConfirmation": {
+    "placeholders": {
+      "text": { "type": "String" }
+    }
+  },
+  "deletePermanentlyButton": "ELIMINAR PERMANENTEMENTE",
+  "loginRequired": "Inicio de sesión requerido",
+  "loginRequiredMessage": "Debes haber iniciado sesión para eliminar tu cuenta. Inicia sesión primero.",
+  "websiteLabel": "Sitio web:"
 }

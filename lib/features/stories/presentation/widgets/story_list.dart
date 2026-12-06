@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:new_words/entities/story.dart';
 import 'package:new_words/features/stories/presentation/widgets/story_card.dart';
 import 'package:new_words/common/widgets/state_message.dart';
+import 'package:new_words/generated/app_localizations.dart';
 
 class StoryList extends StatefulWidget {
   final List<Story> stories;
@@ -55,10 +56,11 @@ class _StoryListState extends State<StoryList> {
 
   @override
   Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context)!;
     // Show error state
     if (widget.error != null && widget.stories.isEmpty) {
       return StateMessage(
-        title: 'Error loading stories',
+        title: localizations.errorLoadingStories,
         subtitle: widget.error,
         variant: StateMessageVariant.error,
         action: ElevatedButton(
@@ -66,7 +68,7 @@ class _StoryListState extends State<StoryList> {
             widget.onClearError();
             widget.onRefresh();
           },
-          child: const Text('Retry'),
+          child: Text(localizations.retryButton),
         ),
       );
     }

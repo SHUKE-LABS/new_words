@@ -359,8 +359,13 @@ class PrivacyPolicyScreen extends StatelessWidget {
                                       ?.copyWith(fontWeight: FontWeight.bold),
                                 ),
                                 const SizedBox(height: 8),
-                                Text('Email: newwords.via.stories@gmail.com'),
-                                Text('Website: https://newwords.shukebeta.com'),
+                                Text(
+                                  '${localizations.emailLabel}: '
+                                  'newwords.via.stories@gmail.com',
+                                ),
+                                Text(
+                                  '${localizations.websiteLabel} https://newwords.shukebeta.com',
+                                ),
                               ],
                             ),
                           ),

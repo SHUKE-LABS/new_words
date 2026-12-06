@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:new_words/common/constants/language_constants.dart';
 import 'package:new_words/entities/language.dart';
+import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/services/settings_service_v2.dart';
 import 'package:new_words/dependency_injection.dart';
 import 'package:new_words/theme/new_words_theme.dart';
@@ -91,9 +92,10 @@ class _LanguageSelectionDialogState extends State<LanguageSelectionDialog> {
       _validateSelectedLanguages();
       _isLoadingLanguages = false;
     });
+    final localizations = AppLocalizations.of(context)!;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Using offline language list'),
+      SnackBar(
+        content: Text(localizations.usingOfflineLanguageList),
         duration: Duration(seconds: 2),
       ),
     );
@@ -108,6 +110,7 @@ class _LanguageSelectionDialogState extends State<LanguageSelectionDialog> {
     final colors = context.newWordsPalette;
     final theme = Theme.of(context);
     final radii = context.newWordsRadii;
+    final localizations = AppLocalizations.of(context)!;
 
     InputDecoration dropdownDecoration(String label) {
       return InputDecoration(
@@ -145,7 +148,7 @@ class _LanguageSelectionDialogState extends State<LanguageSelectionDialog> {
           const SizedBox(width: 6),
           Expanded(
             child: Text(
-              'Change Languages',
+              localizations.changeLanguagesTitle,
               style: theme.textTheme.titleMedium?.copyWith(
                 color: colors.ink,
                 fontFamily: 'Baloo 2',
@@ -165,7 +168,7 @@ class _LanguageSelectionDialogState extends State<LanguageSelectionDialog> {
                   children: [
                     CircularProgressIndicator(color: colors.accent),
                     const SizedBox(height: 16),
-                    const Text('Loading languages...'),
+                    Text(localizations.loadingLanguagesText),
                   ],
                 )
                 : Column(
@@ -173,7 +176,9 @@ class _LanguageSelectionDialogState extends State<LanguageSelectionDialog> {
                   children: [
                     DropdownButtonFormField<String>(
                       initialValue: _selectedNativeLanguage,
-                      decoration: dropdownDecoration('Native Language'),
+                      decoration: dropdownDecoration(
+                        localizations.nativeLanguageLabel,
+                      ),
                       items:
                           _availableLanguages.map((language) {
                             return DropdownMenuItem<String>(
@@ -195,7 +200,9 @@ class _LanguageSelectionDialogState extends State<LanguageSelectionDialog> {
                     const SizedBox(height: 16),
                     DropdownButtonFormField<String>(
                       initialValue: _selectedLearningLanguage,
-                      decoration: dropdownDecoration('Learning Language'),
+                      decoration: dropdownDecoration(
+                        localizations.learningLanguageLabel,
+                      ),
                       items:
                           _availableLanguages.map((language) {
                             return DropdownMenuItem<String>(
@@ -218,7 +225,7 @@ class _LanguageSelectionDialogState extends State<LanguageSelectionDialog> {
                       Padding(
                         padding: const EdgeInsets.only(top: 8),
                         child: Text(
-                          'Native language and learning language must be different',
+                          localizations.languagesMustDiffer,
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: colors.danger,
                             fontSize: 12,
@@ -250,7 +257,7 @@ class _LanguageSelectionDialogState extends State<LanguageSelectionDialog> {
                     side: BorderSide(color: colors.accent, width: 2),
                   ),
                 ),
-                child: const Text('Cancel'),
+                child: Text(localizations.cancelButton),
               ),
             ),
             const SizedBox(width: 8),
@@ -277,7 +284,8 @@ class _LanguageSelectionDialogState extends State<LanguageSelectionDialog> {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   content: Text(
-                                    'Failed to update languages: ${e.toString()}',
+                                    '${localizations.failedToUpdateLanguages} '
+                                    '${e.toString()}',
                                   ),
                                   backgroundColor: colors.danger,
                                 ),
@@ -313,7 +321,7 @@ class _LanguageSelectionDialogState extends State<LanguageSelectionDialog> {
                             color: colors.surface,
                           ),
                         )
-                        : const Text('Save'),
+                        : Text(localizations.saveButton),
               ),
             ),
           ],

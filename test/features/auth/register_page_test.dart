@@ -66,7 +66,10 @@ void main() {
     });
   }
 
-  Future<void> pumpRegister(WidgetTester tester) async {
+  Future<void> pumpRegister(
+    WidgetTester tester, {
+    Locale locale = const Locale('en'),
+  }) async {
     final authProvider = AuthProvider();
     addTearDown(authProvider.dispose);
 
@@ -75,6 +78,7 @@ void main() {
         value: authProvider,
         child: MaterialApp(
           theme: newWordsTheme(),
+          locale: locale,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           routes: {
@@ -263,5 +267,24 @@ void main() {
     await tester.tap(find.text('Already have an account? Login'));
     await tester.pumpAndSettle();
     expect(find.text('login destination'), findsOneWidget);
+  });
+
+  testWidgets('renders the register surface in Chinese', (tester) async {
+    useTallView(tester);
+    await pumpRegister(tester, locale: const Locale('zh'));
+
+    expect(find.text('新单词'), findsOneWidget);
+    expect(find.text('注册'), findsWidgets);
+    for (final english in [
+      'Register',
+      'Email',
+      'Password',
+      'Confirm Password',
+      'Which language do you speak?',
+      'Which language do you want to learn?',
+      'Already have an account? Login',
+    ]) {
+      expect(find.text(english), findsNothing);
+    }
   });
 }

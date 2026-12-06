@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:new_words/common/widgets/hedgehog.dart';
+import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/providers/stories_provider.dart';
 import 'package:new_words/theme/new_words_theme.dart';
 
@@ -32,6 +33,7 @@ class _GenerateStoriesDialogState extends State<GenerateStoriesDialog> {
   Future<void> _generateStories() async {
     final provider = Provider.of<StoriesProvider>(context, listen: false);
     final colors = context.newWordsPalette;
+    final localizations = AppLocalizations.of(context)!;
 
     List<String>? customWords;
     if (_useCustomWords) {
@@ -39,7 +41,7 @@ class _GenerateStoriesDialogState extends State<GenerateStoriesDialog> {
       if (customWords.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Please enter at least one word'),
+            content: Text(localizations.pleaseEnterAtLeastOneWord),
             backgroundColor: colors.warn,
           ),
         );
@@ -60,7 +62,7 @@ class _GenerateStoriesDialogState extends State<GenerateStoriesDialog> {
         messenger.showSnackBar(
           SnackBar(
             content: Text(
-              '${newStories.length} ${newStories.length == 1 ? 'story' : 'stories'} generated successfully!',
+              localizations.storiesGeneratedSuccessfully(newStories.length),
             ),
             backgroundColor: colors.accent,
           ),
@@ -69,7 +71,7 @@ class _GenerateStoriesDialogState extends State<GenerateStoriesDialog> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Failed to generate stories: ${provider.generateError}',
+              '${localizations.failedToGenerateStories} ${provider.generateError}',
             ),
             backgroundColor: colors.danger,
           ),
@@ -80,7 +82,8 @@ class _GenerateStoriesDialogState extends State<GenerateStoriesDialog> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Failed to generate stories: ${provider.generateError ?? e.toString()}',
+              '${localizations.failedToGenerateStories} '
+              '${provider.generateError ?? e.toString()}',
             ),
             backgroundColor: colors.danger,
           ),
@@ -98,6 +101,7 @@ class _GenerateStoriesDialogState extends State<GenerateStoriesDialog> {
     return Consumer<StoriesProvider>(
       builder: (context, provider, child) {
         final isGenerating = provider.isGenerating;
+        final localizations = AppLocalizations.of(context)!;
 
         Widget buildSourceOption({
           required bool value,
@@ -154,12 +158,12 @@ class _GenerateStoriesDialogState extends State<GenerateStoriesDialog> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Generate Stories',
+                              localizations.generateStoriesTitle,
                               style: theme.textTheme.titleMedium,
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              'Create learning stories using vocabulary words in your learning language.',
+                              localizations.generateStoriesDescription,
                               style: theme.textTheme.bodyMedium?.copyWith(
                                 color: colors.muted,
                               ),
@@ -182,14 +186,13 @@ class _GenerateStoriesDialogState extends State<GenerateStoriesDialog> {
                       children: [
                         buildSourceOption(
                           value: false,
-                          title: 'Use Recent Vocabulary',
-                          subtitle:
-                              'Generate stories from your recently added words',
+                          title: localizations.useRecentVocabularyTitle,
+                          subtitle: localizations.useRecentVocabularySubtitle,
                         ),
                         buildSourceOption(
                           value: true,
-                          title: 'Custom Words',
-                          subtitle: 'Specify your own words for the story',
+                          title: localizations.customWordsTitle,
+                          subtitle: localizations.customWordsSubtitle,
                         ),
                       ],
                     ),
@@ -198,16 +201,16 @@ class _GenerateStoriesDialogState extends State<GenerateStoriesDialog> {
                     const SizedBox(height: 4),
                     TextField(
                       controller: _wordsController,
-                      decoration: const InputDecoration(
-                        labelText: 'Words (comma-separated)',
-                        hintText: 'adventure, mountain, discover',
+                      decoration: InputDecoration(
+                        labelText: localizations.wordsCommaSeparatedLabel,
+                        hintText: localizations.wordsHintText,
                       ),
                       maxLines: 3,
                       enabled: !isGenerating,
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Tip: Use 1-10 words for best results. More words will create multiple stories.',
+                      localizations.generateStoriesTip,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: colors.muted,
                       ),
@@ -241,7 +244,7 @@ class _GenerateStoriesDialogState extends State<GenerateStoriesDialog> {
                             isGenerating
                                 ? null
                                 : () => Navigator.of(context).pop(),
-                        child: const Text('Cancel'),
+                        child: Text(localizations.cancelButton),
                       ),
                       const SizedBox(width: 8),
                       FilledButton(
@@ -259,10 +262,10 @@ class _GenerateStoriesDialogState extends State<GenerateStoriesDialog> {
                                       ),
                                     ),
                                     const SizedBox(width: 8),
-                                    const Text('Generating...'),
+                                    Text(localizations.generatingText),
                                   ],
                                 )
-                                : const Text('Generate'),
+                                : Text(localizations.generateButton),
                       ),
                     ],
                   ),

@@ -2,10 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:new_words/entities/story.dart';
 import 'package:new_words/features/stories/presentation/widgets/story_list.dart';
+import 'package:new_words/generated/app_localizations.dart';
 
 void main() {
   Widget wrap(StoryList list) {
-    return MaterialApp(home: Scaffold(body: list));
+    return MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Scaffold(body: list),
+    );
   }
 
   Story story(int id) => Story(

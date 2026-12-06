@@ -8,6 +8,7 @@ import 'package:new_words/apis/stories_api_v2.dart';
 import 'package:new_words/common/foundation/service_exceptions.dart';
 import 'package:new_words/entities/story.dart';
 import 'package:new_words/features/stories/presentation/widgets/generate_stories_dialog.dart';
+import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/providers/stories_provider.dart';
 import 'package:new_words/services/stories_service_v2.dart';
 import 'package:new_words/theme/new_words_theme.dart';
@@ -44,9 +45,15 @@ Story generatedStory() => Story(
   createdAt: 1700000000,
 );
 
-Widget dialogApp(StoriesProvider provider) {
+Widget dialogApp(
+  StoriesProvider provider, {
+  Locale locale = const Locale('en'),
+}) {
   return MaterialApp(
     theme: newWordsTheme(),
+    locale: locale,
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
     home: Scaffold(
       body: ChangeNotifierProvider.value(
         value: provider,
@@ -99,7 +106,11 @@ void main() {
     await tester.pumpWidget(
       ChangeNotifierProvider.value(
         value: provider,
-        child: const MaterialApp(home: Scaffold(body: GenerateStoriesDialog())),
+        child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: GenerateStoriesDialog()),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -196,5 +207,34 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('Failed to generate stories:'), findsOneWidget);
+  });
+
+  testWidgets('localizes the generation dialog in Chinese', (tester) async {
+    useTallTestView(tester);
+    final provider = StoriesProvider(_DialogStoriesService());
+
+    await tester.pumpWidget(dialogApp(provider, locale: const Locale('zh')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('生成故事'), findsOneWidget);
+    expect(find.text('使用最近的词汇'), findsOneWidget);
+    expect(find.text('自定义单词'), findsOneWidget);
+    for (final english in [
+      'Generate Stories',
+      'Create learning stories using vocabulary words in your learning language.',
+      'Use Recent Vocabulary',
+      'Generate stories from your recently added words',
+      'Custom Words',
+      'Specify your own words for the story',
+      'Cancel',
+      'Generate',
+    ]) {
+      expect(find.text(english), findsNothing);
+    }
+
+    await tester.tap(find.text('自定义单词'));
+    await tester.pumpAndSettle();
+    expect(find.text('单词（逗号分隔）'), findsOneWidget);
+    expect(find.text('Words (comma-separated)'), findsNothing);
   });
 }
