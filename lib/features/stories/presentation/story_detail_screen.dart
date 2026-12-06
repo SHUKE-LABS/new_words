@@ -219,32 +219,72 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
 
   /// The Read | Listen | Speak switcher under the AppBar.
   Widget _buildModeSwitcher(AppLocalizations l10n) {
+    final colors = context.newWordsPalette;
+    final radii = context.newWordsRadii;
+    final segmentStyle = ButtonStyle(
+      backgroundColor: WidgetStateProperty.resolveWith<Color?>(
+        (states) =>
+            states.contains(WidgetState.selected)
+                ? colors.surface
+                : Colors.transparent,
+      ),
+      foregroundColor: WidgetStateProperty.resolveWith<Color?>(
+        (states) =>
+            states.contains(WidgetState.selected)
+                ? colors.accent
+                : colors.muted,
+      ),
+      overlayColor: WidgetStatePropertyAll(colors.accentSoft),
+      side: const WidgetStatePropertyAll(BorderSide.none),
+      shape: WidgetStatePropertyAll(
+        RoundedRectangleBorder(borderRadius: radii.pill),
+      ),
+      padding: const WidgetStatePropertyAll(
+        EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      ),
+      elevation: WidgetStateProperty.resolveWith<double?>(
+        (states) => states.contains(WidgetState.selected) ? 2 : 0,
+      ),
+      shadowColor: WidgetStatePropertyAll(colors.cardShadow),
+    );
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-      child: SegmentedButton<PracticeMode>(
-        showSelectedIcon: false,
-        segments: [
-          ButtonSegment(
-            value: PracticeMode.read,
-            icon: const Icon(Icons.menu_book),
-            label: Text(l10n.practiceModeRead),
-            tooltip: l10n.practiceModeRead,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors.tagBackground,
+          borderRadius: radii.pill,
+          border: Border.all(color: colors.line),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: SegmentedButton<PracticeMode>(
+            style: segmentStyle,
+            showSelectedIcon: false,
+            segments: [
+              ButtonSegment(
+                value: PracticeMode.read,
+                icon: const Icon(Icons.menu_book),
+                label: Text(l10n.practiceModeRead),
+                tooltip: l10n.practiceModeRead,
+              ),
+              ButtonSegment(
+                value: PracticeMode.listen,
+                icon: const Icon(Icons.headphones),
+                label: Text(l10n.practiceModeListen),
+                tooltip: l10n.listeningTooltip,
+              ),
+              ButtonSegment(
+                value: PracticeMode.speak,
+                icon: const Icon(Icons.mic),
+                label: Text(l10n.practiceModeSpeak),
+                tooltip: l10n.speakingTooltip,
+              ),
+            ],
+            selected: {_mode},
+            onSelectionChanged: (selection) => _selectMode(selection.first),
           ),
-          ButtonSegment(
-            value: PracticeMode.listen,
-            icon: const Icon(Icons.headphones),
-            label: Text(l10n.practiceModeListen),
-            tooltip: l10n.listeningTooltip,
-          ),
-          ButtonSegment(
-            value: PracticeMode.speak,
-            icon: const Icon(Icons.mic),
-            label: Text(l10n.practiceModeSpeak),
-            tooltip: l10n.speakingTooltip,
-          ),
-        ],
-        selected: {_mode},
-        onSelectionChanged: (selection) => _selectMode(selection.first),
+        ),
       ),
     );
   }
@@ -259,14 +299,15 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
     final provider = Provider.of<StoriesProvider>(context, listen: false);
     final story = getCurrentStory(provider);
     final shareText = '${story.content}\n\nVocabulary: ${story.storyWords}';
+    final l10n = AppLocalizations.of(context)!;
 
     // Copy to clipboard
     Clipboard.setData(ClipboardData(text: shareText));
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Story copied to clipboard!'),
-        duration: Duration(seconds: 2),
+      SnackBar(
+        content: Text(l10n.storyCopiedToClipboard),
+        duration: const Duration(seconds: 2),
       ),
     );
   }
@@ -371,10 +412,7 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
         child: Text.rich(
           TextSpan(
             text: widget.story.content,
-            style: theme.textTheme.bodyLarge?.copyWith(
-              height: 1.6,
-              fontSize: 16,
-            ),
+            style: theme.textTheme.bodyLarge?.copyWith(height: 1.6),
           ),
         ),
       );
@@ -408,26 +446,23 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
     required bool highlighted,
   }) {
     final content = sentence.raw;
-    final highlight =
-        highlighted ? theme.colorScheme.primary.withValues(alpha: 0.12) : null;
+    final colors = theme.newWordsPalette;
+    final highlight = highlighted ? colors.accentSoft : null;
 
     final plainStyle = theme.textTheme.bodyLarge?.copyWith(
       height: 1.6,
-      fontSize: 16,
       backgroundColor: highlight,
     );
     final boldStyle = theme.textTheme.bodyLarge?.copyWith(
       fontWeight: FontWeight.bold,
-      color: theme.colorScheme.primary,
-      fontSize: 16,
+      color: colors.accent,
       height: 1.6,
       backgroundColor: highlight,
     );
     final underlineStyle = theme.textTheme.bodyLarge?.copyWith(
       decoration: TextDecoration.underline,
-      decorationColor: theme.colorScheme.primary,
-      color: theme.colorScheme.primary,
-      fontSize: 16,
+      decorationColor: colors.accent,
+      color: colors.accent,
       height: 1.6,
       backgroundColor: highlight,
     );
@@ -492,6 +527,8 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
   /// Sticky player bar: play/pause, stop and playback rate.
   Widget _buildPlayerBar(ThemeData theme) {
     final l10n = AppLocalizations.of(context)!;
+    final colors = theme.newWordsPalette;
+    final radii = theme.newWordsRadii;
 
     return ListenableBuilder(
       listenable: _audio,
@@ -499,117 +536,186 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
         final available = _audio.isAvailable;
         final unavailableMessage = _unavailableMessage(context);
         final playing = _audio.isPlaying;
+        final toggleStyle = ButtonStyle(
+          foregroundColor: WidgetStateProperty.resolveWith<Color?>((states) {
+            if (states.contains(WidgetState.disabled)) {
+              return colors.muted.withValues(alpha: 0.45);
+            }
+            return states.contains(WidgetState.selected)
+                ? colors.accent
+                : colors.muted;
+          }),
+          backgroundColor: WidgetStateProperty.resolveWith<Color?>(
+            (states) =>
+                states.contains(WidgetState.selected)
+                    ? colors.accentSoft
+                    : Colors.transparent,
+          ),
+          overlayColor: WidgetStatePropertyAll(colors.accentSoft),
+          shape: const WidgetStatePropertyAll(CircleBorder()),
+          padding: const WidgetStatePropertyAll(EdgeInsets.all(10)),
+        );
+        final playStyle = ButtonStyle(
+          foregroundColor: WidgetStatePropertyAll(colors.surface),
+          backgroundColor: WidgetStatePropertyAll(colors.accent),
+          overlayColor: WidgetStatePropertyAll(colors.accentSoft),
+          shape: const WidgetStatePropertyAll(CircleBorder()),
+          padding: const WidgetStatePropertyAll(EdgeInsets.all(10)),
+        );
 
         return Material(
-          color: theme.colorScheme.surface,
-          elevation: 8,
-          child: SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              child: Row(
-                children: [
-                  Semantics(
-                    button: true,
-                    label:
-                        playing ? l10n.storyPausePlayback : l10n.storyReadAloud,
-                    child: IconButton(
-                      icon: Icon(playing ? Icons.pause : Icons.play_arrow),
-                      tooltip:
-                          available
-                              ? (playing
-                                  ? l10n.storyPausePlayback
-                                  : l10n.storyReadAloud)
-                              : unavailableMessage,
-                      onPressed:
-                          available
-                              ? () => playing ? _audio.pause() : _audio.play()
-                              : () => _showAudioMessage(unavailableMessage),
+          color: colors.surface,
+          elevation: 0,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: colors.line)),
+              boxShadow: [
+                BoxShadow(
+                  color: colors.cardShadow,
+                  offset: const Offset(0, -2),
+                  blurRadius: 14,
+                ),
+              ],
+            ),
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                child: Row(
+                  children: [
+                    Semantics(
+                      button: true,
+                      label:
+                          playing
+                              ? l10n.storyPausePlayback
+                              : l10n.storyReadAloud,
+                      child: IconButton(
+                        style: playStyle,
+                        icon: Icon(playing ? Icons.pause : Icons.play_arrow),
+                        tooltip:
+                            available
+                                ? (playing
+                                    ? l10n.storyPausePlayback
+                                    : l10n.storyReadAloud)
+                                : unavailableMessage,
+                        onPressed:
+                            available
+                                ? () => playing ? _audio.pause() : _audio.play()
+                                : () => _showAudioMessage(unavailableMessage),
+                      ),
                     ),
-                  ),
-                  Semantics(
-                    button: true,
-                    label: l10n.storyStopPlayback,
-                    child: IconButton(
-                      icon: const Icon(Icons.stop),
-                      tooltip:
-                          available
-                              ? l10n.storyStopPlayback
-                              : unavailableMessage,
-                      onPressed:
-                          available && _audio.state != StoryPlaybackState.idle
-                              ? _audio.stop
-                              : null,
+                    Semantics(
+                      button: true,
+                      label: l10n.storyStopPlayback,
+                      child: IconButton(
+                        style: toggleStyle,
+                        icon: const Icon(Icons.stop),
+                        tooltip:
+                            available
+                                ? l10n.storyStopPlayback
+                                : unavailableMessage,
+                        onPressed:
+                            available && _audio.state != StoryPlaybackState.idle
+                                ? _audio.stop
+                                : null,
+                      ),
                     ),
-                  ),
-                  Semantics(
-                    button: true,
-                    toggled: _audio.repeatCount > 1,
-                    label: l10n.storyAutoRepeat,
-                    child: IconButton(
-                      icon: const Icon(Icons.repeat_one),
-                      isSelected: _audio.repeatCount > 1,
-                      tooltip:
-                          available ? l10n.storyAutoRepeat : unavailableMessage,
-                      onPressed:
-                          available
-                              ? () => _audio.setRepeatCount(
-                                _audio.repeatCount > 1 ? 1 : 2,
-                              )
-                              : null,
-                    ),
-                  ),
-                  Semantics(
-                    button: true,
-                    toggled: _audio.autoAdvance,
-                    label: l10n.storyAutoAdvance,
-                    child: IconButton(
-                      icon: const Icon(Icons.playlist_play),
-                      isSelected: _audio.autoAdvance,
-                      tooltip:
-                          available
-                              ? l10n.storyAutoAdvance
-                              : unavailableMessage,
-                      onPressed:
-                          available
-                              ? () => _audio.setAutoAdvance(!_audio.autoAdvance)
-                              : null,
-                    ),
-                  ),
-                  const Spacer(),
-                  PopupMenuButton<double>(
-                    tooltip:
-                        available
-                            ? l10n.storyPlaybackSpeed
-                            : unavailableMessage,
-                    enabled: available,
-                    initialValue: _audio.rate,
-                    onSelected: _audio.setRate,
-                    itemBuilder:
-                        (context) =>
-                            StoryAudioController.rateOptions
-                                .map(
-                                  (rate) => PopupMenuItem<double>(
-                                    value: rate,
-                                    child: Text(_formatRate(rate)),
-                                  ),
+                    Semantics(
+                      button: true,
+                      toggled: _audio.repeatCount > 1,
+                      label: l10n.storyAutoRepeat,
+                      child: IconButton(
+                        style: toggleStyle,
+                        icon: const Icon(Icons.repeat_one),
+                        isSelected: _audio.repeatCount > 1,
+                        tooltip:
+                            available
+                                ? l10n.storyAutoRepeat
+                                : unavailableMessage,
+                        onPressed:
+                            available
+                                ? () => _audio.setRepeatCount(
+                                  _audio.repeatCount > 1 ? 1 : 2,
                                 )
-                                .toList(),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.speed, size: 20),
-                          const SizedBox(width: 4),
-                          Text(_formatRate(_audio.rate)),
-                        ],
+                                : null,
                       ),
                     ),
-                  ),
-                ],
+                    Semantics(
+                      button: true,
+                      toggled: _audio.autoAdvance,
+                      label: l10n.storyAutoAdvance,
+                      child: IconButton(
+                        style: toggleStyle,
+                        icon: const Icon(Icons.playlist_play),
+                        isSelected: _audio.autoAdvance,
+                        tooltip:
+                            available
+                                ? l10n.storyAutoAdvance
+                                : unavailableMessage,
+                        onPressed:
+                            available
+                                ? () =>
+                                    _audio.setAutoAdvance(!_audio.autoAdvance)
+                                : null,
+                      ),
+                    ),
+                    const Spacer(),
+                    PopupMenuButton<double>(
+                      tooltip:
+                          available
+                              ? l10n.storyPlaybackSpeed
+                              : unavailableMessage,
+                      enabled: available,
+                      initialValue: _audio.rate,
+                      onSelected: _audio.setRate,
+                      itemBuilder:
+                          (context) =>
+                              StoryAudioController.rateOptions
+                                  .map(
+                                    (rate) => PopupMenuItem<double>(
+                                      value: rate,
+                                      child: Text(_formatRate(rate)),
+                                    ),
+                                  )
+                                  .toList(),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: colors.accentSoft,
+                            borderRadius: radii.pill,
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.speed,
+                                  size: 20,
+                                  color: colors.accent,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  _formatRate(_audio.rate),
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    color: colors.accent,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -643,8 +749,9 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
               IconButton(
                 icon: Icon(
                   story.isFavorited ? Icons.favorite : Icons.favorite_border,
-                  color: story.isFavorited ? colors.danger : null,
+                  color: story.isFavorited ? colors.danger : colors.muted,
                 ),
+                style: IconButton.styleFrom(foregroundColor: colors.muted),
                 onPressed: _toggleFavorite,
                 tooltip:
                     story.isFavorited
@@ -653,6 +760,7 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
               ),
               IconButton(
                 icon: const Icon(Icons.share),
+                style: IconButton.styleFrom(foregroundColor: colors.muted),
                 onPressed: _shareStory,
                 tooltip: 'Share story',
               ),
@@ -671,6 +779,9 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                                 ),
                               )
                               : const Icon(Icons.refresh),
+                      style: IconButton.styleFrom(
+                        foregroundColor: colors.muted,
+                      ),
                       onPressed:
                           provider.isGenerating ? null : _regenerateStory,
                       tooltip: 'Regenerate with same words',
@@ -718,6 +829,9 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
     final l10n = AppLocalizations.of(context)!;
     final colors = theme.newWordsPalette;
     final radii = theme.extension<NewWordsRadii>() ?? NewWordsRadii.light;
+    final metadataStyle = theme.textTheme.bodySmall?.copyWith(
+      color: colors.muted,
+    );
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -743,19 +857,14 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: theme.colorScheme.primary.withValues(alpha: 0.1),
+                        color: colors.accentSoft,
                         borderRadius: radii.pill,
-                        border: Border.all(
-                          color: theme.colorScheme.primary.withValues(
-                            alpha: 0.3,
-                          ),
-                        ),
                       ),
                       child: Text(
                         word,
                         style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.primary,
-                          fontWeight: FontWeight.w600,
+                          color: colors.accent,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     );
@@ -773,15 +882,20 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
           ),
           const SizedBox(height: 12),
 
-          // Use MarkdownBody to render the story with bold vocabulary words
+          // Render selectable, sentence-aware content with markdown emphasis.
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: theme.colorScheme.surface,
+              color: colors.surface,
               borderRadius: radii.card,
-              border: Border.all(
-                color: theme.colorScheme.outline.withValues(alpha: 0.2),
-              ),
+              border: Border.all(color: colors.line),
+              boxShadow: [
+                BoxShadow(
+                  color: colors.cardShadow,
+                  offset: const Offset(0, 2),
+                  blurRadius: 14,
+                ),
+              ],
             ),
             child: _buildStoryContent(theme),
           ),
@@ -790,14 +904,8 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
 
           // Story metadata (moved to bottom)
           Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surface,
-              borderRadius: radii.card,
-              border: Border.all(
-                color: theme.colorScheme.outline.withValues(alpha: 0.2),
-              ),
-            ),
+            width: double.infinity,
+            padding: const EdgeInsets.only(top: 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -814,21 +922,16 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                     const SizedBox(width: 8),
                     Text(
                       story.isRead ? 'Read' : 'Unread',
-                      style: theme.textTheme.bodyMedium?.copyWith(
+                      style: metadataStyle?.copyWith(
                         color: story.isRead ? colors.accent : colors.warn,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     const Spacer(),
                     if (story.favoriteCount > 0) ...[
                       Icon(Icons.favorite, size: 16, color: colors.muted),
                       const SizedBox(width: 4),
-                      Text(
-                        '${story.favoriteCount}',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colors.muted,
-                        ),
-                      ),
+                      Text('${story.favoriteCount}', style: metadataStyle),
                     ],
                   ],
                 ),
@@ -839,9 +942,7 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                     const SizedBox(width: 4),
                     Text(
                       'Created ${Util.formatUnixTimestampToLocalDate(story.createdAt, 'MMM d, yyyy \'at\' h:mm a')}',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colors.muted,
-                      ),
+                      style: metadataStyle,
                     ),
                   ],
                 ),
@@ -853,9 +954,7 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                       const SizedBox(width: 4),
                       Text(
                         'Read ${Util.formatUnixTimestampToLocalDate(story.firstReadAt!, 'MMM d, yyyy \'at\' h:mm a')}',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colors.muted,
-                        ),
+                        style: metadataStyle,
                       ),
                     ],
                   ),
@@ -868,9 +967,7 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                       const SizedBox(width: 4),
                       Text(
                         'Generated by ${story.providerModelName}',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colors.muted,
-                        ),
+                        style: metadataStyle,
                       ),
                     ],
                   ),
