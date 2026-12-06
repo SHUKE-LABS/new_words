@@ -8,18 +8,16 @@ import 'package:new_words/common/widgets/hedgehog.dart';
 import 'package:new_words/theme/new_words_theme.dart';
 import 'package:xml/xml.dart';
 
-const _svgDirectories = <String>[
-  'assets/mascot',
-  'assets/icon/source',
-];
+const _svgDirectories = <String>['assets/mascot', 'assets/icon/source'];
 
 List<File> _svgFilesIn(String directoryPath) {
-  final files = Directory(directoryPath)
-      .listSync()
-      .whereType<File>()
-      .where((file) => file.path.endsWith('.svg'))
-      .toList()
-    ..sort((left, right) => left.path.compareTo(right.path));
+  final files =
+      Directory(directoryPath)
+          .listSync()
+          .whereType<File>()
+          .where((file) => file.path.endsWith('.svg'))
+          .toList()
+        ..sort((left, right) => left.path.compareTo(right.path));
   expect(files, isNotEmpty, reason: '$directoryPath must contain SVG assets');
   return files;
 }
