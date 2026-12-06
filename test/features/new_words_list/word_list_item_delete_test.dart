@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -70,15 +72,24 @@ void main() {
       final service = MockVocabularyServiceV2();
       final provider = providerFor(service);
       addTearDown(provider.dispose);
-      when(service.deleteWord(1)).thenAnswer((_) async {});
+      final deleteCompleter = Completer<void>();
+      when(service.deleteWord(1)).thenAnswer((_) => deleteCompleter.future);
 
       await tester.pumpWidget(wrap(provider));
       await tester.pumpAndSettle();
       await swipeAndConfirm(tester, button: 'Delete');
 
       verify(service.deleteWord(1)).called(1);
+      expect(find.byType(WordListItem), findsOneWidget);
+      expect(find.text('Word deleted successfully'), findsNothing);
+      expect(find.text('Failed to delete word'), findsNothing);
+
+      deleteCompleter.complete();
+      await tester.pumpAndSettle();
+
       expect(find.byType(WordListItem), findsNothing);
       expect(find.text('Word deleted successfully'), findsOneWidget);
+      expect(find.text('Failed to delete word'), findsNothing);
     },
   );
 
