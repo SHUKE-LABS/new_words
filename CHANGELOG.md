@@ -2,7 +2,7 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v1.23.7 … v1.10.6 (2026-12-06)
+## v1.23.8 … v1.10.6 (2026-12-06)
 
 ### Features
 - feat: add NewWords design tokens (#95) (#116)
@@ -24,6 +24,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - fix: restore saying hedgehog bubble dimensions (#142)
 - fix: size stories appbar tabs correctly (#143)
 - fix: make hedgehog color mapper value-equal (#144)
+- fix(l10n): correct list refresh labels (#145)
 
 ### Refactors
 - refactor: remove dead in-app updater (#132)
@@ -57,6 +58,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - release: v1.23.5
 - release: v1.23.6
 - release: v1.23.7
+- release: v1.23.8
 
 ## v1.10.5 (2026-12-04)
 
