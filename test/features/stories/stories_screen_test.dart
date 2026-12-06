@@ -108,6 +108,33 @@ void main() {
     expect(tester.widget<TabBar>(find.byType(TabBar)).controller!.index, 1);
   });
 
+  testWidgets(
+    'keeps the AppBar toolbar full height at narrow and wide widths',
+    (tester) async {
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final service = _ScreenStoriesService(myStories: [story(1)]);
+      final provider = StoriesProvider(service);
+
+      for (final width in [320.0, 800.0]) {
+        await tester.binding.setSurfaceSize(Size(width, 800));
+        await tester.pumpWidget(app(provider));
+        await tester.pumpAndSettle();
+
+        final toolbarHeight =
+            tester.getRect(find.byType(NavigationToolbar)).height;
+        final tabStripHeight =
+            tester.getRect(find.byType(PreferredSize)).height;
+        final appBarHeight = tester.getRect(find.byType(AppBar)).height;
+
+        expect(toolbarHeight, 56);
+        expect(tester.getRect(find.byIcon(Icons.add)).size, const Size(24, 24));
+        expect(appBarHeight, toolbarHeight + tabStripHeight);
+        expect(tester.takeException(), isNull);
+      }
+    },
+  );
+
   testWidgets('switching tabs lazily fetches each empty list', (tester) async {
     final service = _ScreenStoriesService(myStories: [story(1)]);
     final provider = StoriesProvider(service);

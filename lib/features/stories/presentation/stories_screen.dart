@@ -120,48 +120,43 @@ class _StoriesScreenState extends State<StoriesScreen>
     final theme = Theme.of(context);
     final colors = context.newWordsPalette;
     final radii = context.newWordsRadii;
+    const tabPadding = EdgeInsets.fromLTRB(12, 4, 12, 8);
+    final tabBar = TabBar(
+      controller: _tabController,
+      onTap: _onTabChanged,
+      indicator: BoxDecoration(
+        color: colors.accentSoft,
+        borderRadius: radii.pill,
+      ),
+      indicatorSize: TabBarIndicatorSize.tab,
+      indicatorPadding: const EdgeInsets.all(4),
+      dividerColor: Colors.transparent,
+      labelColor: colors.accent,
+      unselectedLabelColor: colors.muted,
+      labelStyle: theme.textTheme.labelLarge,
+      unselectedLabelStyle: theme.textTheme.labelLarge,
+      overlayColor: WidgetStatePropertyAll(
+        colors.accentSoft.withValues(alpha: 0.5),
+      ),
+      tabs: [
+        Tab(text: localizations.myStoriesTab, icon: const Icon(Icons.book)),
+        Tab(text: localizations.discoverTab, icon: const Icon(Icons.explore)),
+        Tab(text: localizations.favoritesTab, icon: const Icon(Icons.favorite)),
+      ],
+    );
 
     return PreferredSize(
-      preferredSize: const Size.fromHeight(64),
+      preferredSize: Size.fromHeight(
+        tabBar.preferredSize.height + tabPadding.vertical,
+      ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+        padding: tabPadding,
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: colors.tagBackground,
             borderRadius: radii.pill,
           ),
-          child: TabBar(
-            controller: _tabController,
-            onTap: _onTabChanged,
-            indicator: BoxDecoration(
-              color: colors.accentSoft,
-              borderRadius: radii.pill,
-            ),
-            indicatorSize: TabBarIndicatorSize.tab,
-            indicatorPadding: const EdgeInsets.all(4),
-            dividerColor: Colors.transparent,
-            labelColor: colors.accent,
-            unselectedLabelColor: colors.muted,
-            labelStyle: theme.textTheme.labelLarge,
-            unselectedLabelStyle: theme.textTheme.labelLarge,
-            overlayColor: WidgetStatePropertyAll(
-              colors.accentSoft.withValues(alpha: 0.5),
-            ),
-            tabs: [
-              Tab(
-                text: localizations.myStoriesTab,
-                icon: const Icon(Icons.book),
-              ),
-              Tab(
-                text: localizations.discoverTab,
-                icon: const Icon(Icons.explore),
-              ),
-              Tab(
-                text: localizations.favoritesTab,
-                icon: const Icon(Icons.favorite),
-              ),
-            ],
-          ),
+          child: tabBar,
         ),
       ),
     );
