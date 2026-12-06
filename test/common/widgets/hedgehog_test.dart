@@ -1,11 +1,78 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:new_words/common/widgets/hedgehog.dart';
 import 'package:new_words/theme/new_words_theme.dart';
+import 'package:xml/xml.dart';
+
+const _svgDirectories = <String>[
+  'assets/mascot',
+  'assets/icon/source',
+];
+
+List<File> _svgFilesIn(String directoryPath) {
+  final files = Directory(directoryPath)
+      .listSync()
+      .whereType<File>()
+      .where((file) => file.path.endsWith('.svg'))
+      .toList()
+    ..sort((left, right) => left.path.compareTo(right.path));
+  expect(files, isNotEmpty, reason: '$directoryPath must contain SVG assets');
+  return files;
+}
 
 void main() {
+  test('SVG source assets keep valid rectangles and mascot viewBoxes', () {
+    for (final directoryPath in _svgDirectories) {
+      for (final file in _svgFilesIn(directoryPath)) {
+        final document = XmlDocument.parse(file.readAsStringSync());
+        final root = document.rootElement;
+        expect(
+          root.name.local,
+          'svg',
+          reason: '${file.path} must have an svg root element',
+        );
+
+        if (directoryPath == 'assets/mascot') {
+          expect(
+            root.getAttribute('viewBox'),
+            '0 0 120 100',
+            reason: '${file.path} must keep the mascot viewBox',
+          );
+          expect(
+            root.getAttribute('width'),
+            isNull,
+            reason: '${file.path} must not add a root width',
+          );
+          expect(
+            root.getAttribute('height'),
+            isNull,
+            reason: '${file.path} must not add a root height',
+          );
+        }
+
+        for (final rect in document.findAllElements('rect')) {
+          final rectDescription = '${file.path} <rect>';
+          final width = double.tryParse(rect.getAttribute('width') ?? '');
+          final height = double.tryParse(rect.getAttribute('height') ?? '');
+          expect(
+            width,
+            greaterThan(0),
+            reason: '$rectDescription must have a positive width',
+          );
+          expect(
+            height,
+            greaterThan(0),
+            reason: '$rectDescription must have a positive height',
+          );
+        }
+      }
+    }
+  });
+
   test(
     'mascot assets contain no CSS variables and keep unique clip paths',
     () async {
