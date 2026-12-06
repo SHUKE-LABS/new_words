@@ -759,9 +759,7 @@ class _SettingsCard extends StatelessWidget {
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: colors.card,
         borderRadius: radii.card,
         border: Border.all(color: colors.line),
         boxShadow: [
@@ -773,14 +771,24 @@ class _SettingsCard extends StatelessWidget {
           ),
         ],
       ),
-      child: Column(
-        children: [
-          for (var index = 0; index < children.length; index++) ...[
-            children[index],
-            if (index < children.length - 1)
-              Divider(color: colors.line, height: 1, indent: 68, endIndent: 16),
+      child: Material(
+        color: colors.card,
+        borderRadius: radii.card,
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          children: [
+            for (var index = 0; index < children.length; index++) ...[
+              children[index],
+              if (index < children.length - 1)
+                Divider(
+                  color: colors.line,
+                  height: 1,
+                  indent: 68,
+                  endIndent: 16,
+                ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
