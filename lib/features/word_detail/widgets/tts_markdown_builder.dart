@@ -205,7 +205,7 @@ class _TtsStrongBuilder extends MarkdownElementBuilder {
       if (node is md.Text) {
         buffer.write(node.text);
       } else if (node is md.Element) {
-        final children = element.children;
+        final children = node.children;
         if (children != null) {
           for (final child in children) {
             traverse(child);
