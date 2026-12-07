@@ -113,4 +113,29 @@ void main() {
 
     expect(spoken, ['First sentence.', 'Second sentence.']);
   });
+
+  testWidgets('renders nested emphasis and speaks its plain bold run', (
+    tester,
+  ) async {
+    final spoken = <String>[];
+
+    await tester.pumpWidget(
+      wrap(
+        wordExplanation: explanation(
+          'Meaning: **a *b* c** here.\n\n'
+          '- **a *b* c with enough words** — nested emphasis',
+        ),
+        onSpeak: (sentence) async => spoken.add(sentence),
+      ),
+    );
+
+    expect(find.textContaining('Meaning:', findRichText: true), findsOneWidget);
+    expect(find.textContaining('a b c', findRichText: true), findsWidgets);
+    expect(find.byIcon(Icons.volume_up), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.volume_up));
+    await tester.pump();
+
+    expect(spoken, ['a b c with enough words']);
+  });
 }

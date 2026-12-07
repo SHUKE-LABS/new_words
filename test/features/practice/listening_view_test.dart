@@ -562,6 +562,19 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsNothing);
       expect(tts.spoken, isEmpty);
     });
+
+    testWidgets('reports emptyStory for an empty story', (tester) async {
+      final tts = _FakeTtsService();
+      final audio = await pumpScreen(tester, storyWith('   '), tts);
+
+      expect(audio.unavailableReason, StoryAudioUnavailableReason.emptyStory);
+      expect(
+        find.text('This story has no sentence long enough to practise with'),
+        findsOneWidget,
+      );
+      expect(find.byType(StateMessage), findsOneWidget);
+      expect(tts.spoken, isEmpty);
+    });
   });
 
   group('the host owns the controller', () {

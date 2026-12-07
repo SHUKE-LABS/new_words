@@ -101,6 +101,17 @@ void main() {
     }
   });
 
+  test('ARB source key matching covers every decoded top-level key', () {
+    for (final locale in ['en', ..._locales]) {
+      final arb = _loadArb(locale);
+      expect(
+        _topLevelKey.allMatches(_loadArbSource(locale)).length,
+        arb.length,
+        reason: '$locale source must match every decoded top-level key',
+      );
+    }
+  });
+
   test('placeholder extraction ignores ICU branch wrappers', () {
     expect(
       _placeholders('{count, plural, =1{one word} other{{count} words}}'),
