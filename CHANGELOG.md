@@ -2,6 +2,12 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
+## v1.23.10 (2026-12-07)
+
+### Other Changes
+- Fix nested TTS markdown recursion (#147) (#148)
+- release: v1.23.10
+
 ## v1.23.9 … v1.10.6 (2026-12-06)
 
 ### Features
