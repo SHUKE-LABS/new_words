@@ -25,6 +25,8 @@ Make vocabulary memorable with stories:
 - Browse your story library and favourites.
 - Read sentence by sentence, listen aloud, or practise speaking.
 
+If an AI-generated story or explanation is offensive or incorrect, tap Report on the content. New Words opens a pre-filled email to `newwords.via.stories@gmail.com`; review the report and tap Send to submit it.
+
 Speaking practice uses your device's speech recognizer and needs microphone permission. Read-aloud uses the device text-to-speech service. The app supports English, Chinese, Spanish, French, German, Japanese, and Korean interface languages.
 
 New Words requires an account and an internet connection for account-backed features. Your vocabulary and generated learning content are associated with your account so you can continue learning across sessions.

@@ -170,8 +170,9 @@ void main() {
         find.byType(MarkdownBody),
       );
       expect(previews.first.data, '${longPreview.substring(0, 80)}...');
+      expect(find.byTooltip('Report'), findsWidgets);
 
-      await tester.drag(find.byType(ListView), const Offset(0, -3000));
+      await tester.drag(find.byType(ListView), const Offset(0, -5000));
       await tester.pump();
 
       expect(find.byType(CircularProgressIndicator), findsOneWidget);

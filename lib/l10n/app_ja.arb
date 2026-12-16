@@ -404,5 +404,17 @@
   "deletePermanentlyButton": "完全に削除",
   "loginRequired": "ログインが必要です",
   "loginRequiredMessage": "アカウントを削除するにはログインが必要です。先にログインしてください。",
+  "reportContent": "報告",
+  "reportContentTitle": "AI 生成コンテンツを報告",
+  "reportContentDescription": "入力済みのメールが開きます。内容を確認し、「送信」をタップして報告してください。",
+  "reportReasonLabel": "理由",
+  "reportReasonOffensive": "不快な内容",
+  "reportReasonWrong": "誤りまたは誤解を招く内容",
+  "reportReasonOther": "その他",
+  "reportNoteLabel": "追加メモ（任意）",
+  "reportNoteHint": "チームへの補足を入力",
+  "reportOpenEmail": "メールを開く",
+  "reportEmailOpened": "報告メールを開きました。「送信」をタップしてください。",
+  "reportEmailFailed": "メールアプリを開けませんでした。報告は送信されていません。",
   "websiteLabel": "ウェブサイト："
 }

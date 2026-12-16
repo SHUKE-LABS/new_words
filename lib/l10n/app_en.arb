@@ -417,5 +417,17 @@
   "deletePermanentlyButton": "DELETE PERMANENTLY",
   "loginRequired": "Login Required",
   "loginRequiredMessage": "You must be logged in to delete your account. Please log in first.",
+  "reportContent": "Report",
+  "reportContentTitle": "Report AI-generated content",
+  "reportContentDescription": "This opens a pre-filled email. Review it and tap Send to submit your report.",
+  "reportReasonLabel": "Reason",
+  "reportReasonOffensive": "Offensive",
+  "reportReasonWrong": "Wrong or misleading",
+  "reportReasonOther": "Other",
+  "reportNoteLabel": "Additional note (optional)",
+  "reportNoteHint": "Add context for the team",
+  "reportOpenEmail": "Open email",
+  "reportEmailOpened": "Report email opened. Tap Send to submit.",
+  "reportEmailFailed": "Could not open your email app. Your report was not submitted.",
   "websiteLabel": "Website:"
 }

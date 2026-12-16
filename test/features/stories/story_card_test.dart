@@ -105,6 +105,7 @@ void main() {
     expect(find.text('epsilon'), findsOneWidget);
     expect(find.text('zeta'), findsNothing);
     expect(find.text('+1 more words'), findsOneWidget);
+    expect(find.byTooltip('Report'), findsOneWidget);
     expect(
       find.text(Util.formatUnixTimestampToLocalDate(1700000000, 'MMM d, yyyy')),
       findsOneWidget,
@@ -140,7 +141,7 @@ void main() {
     final provider = StoriesProvider(_CardStoriesService());
 
     await tester.pumpWidget(app(StoryCard(story: story()), provider: provider));
-    await tester.tap(find.byType(InkWell));
+    await tester.tap(find.byType(InkWell).first);
     await tester.pumpAndSettle();
 
     expect(find.byType(StoryDetailScreen), findsOneWidget);

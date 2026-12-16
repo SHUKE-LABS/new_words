@@ -166,6 +166,7 @@ void main() {
 
     expect(find.text(title), findsOneWidget);
     expect(find.text(preview), findsOneWidget);
+    expect(find.byTooltip('Report'), findsOneWidget);
 
     await tester.tap(find.text(title));
     await tester.pumpAndSettle();

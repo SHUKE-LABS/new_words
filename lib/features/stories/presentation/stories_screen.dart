@@ -6,9 +6,12 @@ import 'package:new_words/features/stories/presentation/widgets/story_list.dart'
 import 'package:new_words/features/stories/presentation/widgets/generate_stories_dialog.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/theme/new_words_theme.dart';
+import 'package:new_words/services/legal_link_launcher.dart';
 
 class StoriesScreen extends StatefulWidget {
-  const StoriesScreen({super.key});
+  const StoriesScreen({super.key, this.reportLauncher});
+
+  final LegalLinkLauncher? reportLauncher;
 
   @override
   State<StoriesScreen> createState() => _StoriesScreenState();
@@ -206,6 +209,7 @@ class _StoriesScreenState extends State<StoriesScreen>
                             listen: false,
                           ).clearMyStoriesError(),
                   emptyMessage: AppLocalizations.of(context)!.noStoriesYet,
+                  reportLauncher: widget.reportLauncher,
                 ),
                 // Story Square Tab
                 StoryList(
@@ -232,6 +236,7 @@ class _StoriesScreenState extends State<StoriesScreen>
                             listen: false,
                           ).clearStorySquareError(),
                   emptyMessage: AppLocalizations.of(context)!.noDiscoverStories,
+                  reportLauncher: widget.reportLauncher,
                 ),
                 // Favorites Tab
                 StoryList(
@@ -258,6 +263,7 @@ class _StoriesScreenState extends State<StoriesScreen>
                             listen: false,
                           ).clearFavoritesError(),
                   emptyMessage: AppLocalizations.of(context)!.noFavoriteStories,
+                  reportLauncher: widget.reportLauncher,
                 ),
               ],
             ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:new_words/entities/word_explanation.dart';
 import 'package:new_words/theme/new_words_theme.dart';
 import 'package:new_words/utils/util.dart';
+import 'package:new_words/services/legal_link_launcher.dart';
 import 'word_list_item.dart';
 
 class WordList extends StatefulWidget {
@@ -13,6 +14,7 @@ class WordList extends StatefulWidget {
   final bool canLoadMore;
   final ScrollController scrollController;
   final Widget? header;
+  final LegalLinkLauncher? reportLauncher;
 
   const WordList({
     super.key,
@@ -24,6 +26,7 @@ class WordList extends StatefulWidget {
     this.isLoading = false,
     this.canLoadMore = false,
     this.header,
+    this.reportLauncher,
   });
 
   @override
@@ -107,6 +110,7 @@ class _WordListState extends State<WordList> {
                   word: word,
                   onTap: () => widget.onItemTap(word),
                   onDelete: widget.onDelete,
+                  reportLauncher: widget.reportLauncher,
                 ),
               ],
             ),
