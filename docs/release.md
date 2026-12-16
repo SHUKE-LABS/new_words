@@ -63,7 +63,7 @@ Set these seven secrets before dispatching the store workflow. Never commit thei
 
 ### First Google Play upload
 
-If the Play package has not been registered, the upload action returns `Package not found`. The workflow verifies that exact 404 condition, leaves the run successful, and preserves the AAB artifact. Create `com.shukebeta.newwords` in Play Console and upload that artifact once. Then dispatch the same workflow again with a current tag; later Play upload errors (including authentication, permission, signing, and duplicate-version errors) fail the job.
+If the Play package has not been registered, the upload action returns `Package not found`. The workflow verifies that exact 404 condition, leaves the run successful, and preserves the AAB artifact. Create `com.shukebeta.newwords` in Play Console and upload that artifact once. After the first AAB upload, create the internal-testing release in Play Console and roll it out. Do not leave that first release as a draft: a draft app cannot accept the completed releases uploaded by later `mobile_release.yml` runs. Re-dispatch the workflow only after the internal release has been rolled out. Later Play upload errors (including authentication, permission, signing, and duplicate-version errors) fail the job.
 
 ## Pubspec / tag alignment contract
 
