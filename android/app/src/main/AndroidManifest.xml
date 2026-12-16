@@ -8,7 +8,7 @@
     <!-- Required for speaking practice (speech recognition) -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <application
-        android:label="new_words"
+        android:label="New Words"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
