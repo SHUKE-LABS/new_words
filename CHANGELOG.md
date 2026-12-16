@@ -2,6 +2,12 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
+## v1.23.11 (2026-12-16)
+
+### Other Changes
+- ci: add mobile store release pipeline (#151)
+- release: v1.23.11
+
 ## v1.23.10 (2026-12-07)
 
 ### Other Changes
