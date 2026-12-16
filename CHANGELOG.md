@@ -2,7 +2,10 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v1.23.14 … v1.23.11 (2026-12-16)
+## v1.24.0 … v1.23.11 (2026-12-16)
+
+### Features
+- feat: add in-app AI content reporting (#158)
 
 ### Fixes
 - fix(ios): target iOS 15 for Xcode 27 (#156)
@@ -15,6 +18,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - release: v1.23.12
 - release: v1.23.13
 - release: v1.23.14
+- release: v1.24.0
 
 ## v1.23.10 (2026-12-07)
 
