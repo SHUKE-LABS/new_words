@@ -2,16 +2,24 @@ import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:provider/provider.dart';
 import 'package:new_words/entities/word_explanation.dart';
+import 'package:new_words/features/reporting/presentation/report_content_dialog.dart';
 import 'package:new_words/features/word_detail/presentation/word_detail_screen.dart';
 import 'package:new_words/common/widgets/state_message.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/providers/memories_provider.dart';
 import 'package:new_words/theme/new_words_theme.dart';
+import 'package:new_words/services/content_report_service.dart';
+import 'package:new_words/services/legal_link_launcher.dart';
 
 class DailyWordsScreen extends StatefulWidget {
   final WordExplanation referenceWord;
+  final LegalLinkLauncher? reportLauncher;
 
-  const DailyWordsScreen({super.key, required this.referenceWord});
+  const DailyWordsScreen({
+    super.key,
+    required this.referenceWord,
+    this.reportLauncher,
+  });
 
   @override
   State<DailyWordsScreen> createState() => _DailyWordsScreenState();
@@ -35,7 +43,11 @@ class _DailyWordsScreenState extends State<DailyWordsScreen> {
   void _navigateToWordDetail(WordExplanation word) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (context) => WordDetailScreen(wordExplanation: word),
+        builder:
+            (context) => WordDetailScreen(
+              wordExplanation: word,
+              reportLauncher: widget.reportLauncher,
+            ),
       ),
     );
   }
@@ -149,16 +161,29 @@ class _DailyWordsScreenState extends State<DailyWordsScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 const SizedBox(height: 8),
-                                MarkdownBody(
-                                  data: _truncateMarkdown(
-                                    word.markdownExplanation,
-                                  ),
-                                  styleSheet: MarkdownStyleSheet(
-                                    p: theme.textTheme.bodyMedium?.copyWith(
-                                      color: colors.muted,
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(
+                                      child: MarkdownBody(
+                                        data: _truncateMarkdown(
+                                          word.markdownExplanation,
+                                        ),
+                                        styleSheet: MarkdownStyleSheet(
+                                          p: theme.textTheme.bodyMedium
+                                              ?.copyWith(color: colors.muted),
+                                          textAlign: WrapAlignment.start,
+                                        ),
+                                      ),
                                     ),
-                                    textAlign: WrapAlignment.start,
-                                  ),
+                                    ReportContentButton(
+                                      content:
+                                          ReportableContent.wordExplanation(
+                                            word,
+                                          ),
+                                      launcher: widget.reportLauncher,
+                                    ),
+                                  ],
                                 ),
                                 if (word.providerModelName != null) ...[
                                   const SizedBox(height: 8),

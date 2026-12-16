@@ -16,6 +16,12 @@ The app collects the words a learner saves, their generated explanations and exa
 
 Evidence: `lib/common/constants/api_constants.dart` (`/vocabulary/*`, `/stories/*`), `lib/apis/vocabulary_api_v2.dart`, `lib/apis/stories_api_v2.dart`, `lib/services/vocabulary_service_v2.dart`, `lib/services/stories_service_v2.dart`, and `lib/entities/word_explanation.dart` / `lib/entities/story.dart`.
 
+### AI-content reports
+
+The Report action is available beside AI-generated story and explanation text. When a learner chooses a reason (offensive, wrong or other) and optionally adds a note, the client opens a pre-filled email to `newwords.via.stories@gmail.com` containing the content type, content ID, full generated text, reason, and note. The learner reviews the message and chooses whether to send it; the client does not upload a report automatically or confirm final email delivery.
+
+Evidence: `lib/features/reporting/presentation/report_content_dialog.dart`, `lib/services/content_report_service.dart`, and the Report controls in the story, vocabulary, and memories presentation widgets.
+
 ### Speech and microphone use
 
 Speaking practice requests microphone and speech-recognition permission. The app passes speech to the platform recognizer and uses the resulting text to score the exercise; this client has no API endpoint that uploads raw microphone audio. Platform speech services may process audio under their own policies.
@@ -52,6 +58,7 @@ Evidence: `pubspec.yaml`, `lib/features/legal/presentation/privacy_policy_screen
 | --- | --- | --- | --- | --- |
 | Email and account credentials | Yes; email is account data, password is submitted for authentication | Yes | Account creation and sign-in | `lib/apis/account_api_v2.dart`, `/auth/login`, `/auth/register` |
 | User-generated vocabulary and stories | Yes | Yes | Core learning features, review, and story generation | `lib/apis/vocabulary_api_v2.dart`, `lib/apis/stories_api_v2.dart` |
+| AI-content reports | Optional; only if the learner sends the pre-filled email | Not by this client endpoint | Report offensive or incorrect generated content | `lib/services/content_report_service.dart`, `lib/features/reporting/presentation/report_content_dialog.dart` |
 | Learning activity | Yes; review/read/favourite state | Yes | Learning progress and personalisation | `lib/common/constants/api_constants.dart`, `lib/providers/memories_provider.dart`, `lib/providers/stories_provider.dart` |
 | Audio/speech input | Platform speech-recognition processing during speaking practice | Not uploaded by this client as raw audio | Score spoken practice | `lib/services/stt_service.dart`, `README.md` |
 | Purchases | Apple transaction identifier for verification | Yes | Entitlement and subscription handling | `lib/apis/entitlement_api.dart`, `/Entitlement/VerifyApple` |

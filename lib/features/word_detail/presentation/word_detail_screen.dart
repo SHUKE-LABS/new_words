@@ -6,19 +6,27 @@ import 'package:new_words/entities/word_explanation.dart';
 import 'package:new_words/features/add_word/widgets/add_word_fab.dart';
 import 'package:new_words/entities/story.dart';
 import 'package:new_words/features/practice/utils/practice_entry.dart';
+import 'package:new_words/features/reporting/presentation/report_content_dialog.dart';
 import 'package:new_words/features/stories/presentation/story_detail_screen.dart';
 import 'package:new_words/providers/stories_provider.dart';
 import 'package:new_words/providers/vocabulary_provider.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/services/tts_service.dart';
+import 'package:new_words/services/content_report_service.dart';
+import 'package:new_words/services/legal_link_launcher.dart';
 import 'package:new_words/features/word_detail/widgets/tts_markdown_builder.dart';
 import 'package:new_words/dependency_injection.dart';
 import 'package:new_words/theme/new_words_theme.dart';
 
 class WordDetailScreen extends StatefulWidget {
   final WordExplanation wordExplanation;
+  final LegalLinkLauncher? reportLauncher;
 
-  const WordDetailScreen({super.key, required this.wordExplanation});
+  const WordDetailScreen({
+    super.key,
+    required this.wordExplanation,
+    this.reportLauncher,
+  });
 
   static const routeName = '/word-detail';
 
@@ -539,6 +547,10 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
                     _resolvingPractice
                         ? AppLocalizations.of(context)!.practiceWordSearching
                         : AppLocalizations.of(context)!.practiceWordTooltip,
+              ),
+              ReportContentButton(
+                content: ReportableContent.wordExplanation(_currentExplanation),
+                launcher: widget.reportLauncher,
               ),
               if (provider.isRefreshing)
                 const Padding(

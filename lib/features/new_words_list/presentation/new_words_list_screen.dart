@@ -9,13 +9,19 @@ import 'package:new_words/common/widgets/state_message.dart';
 import 'package:new_words/utils/util.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/providers/memories_provider.dart';
+import 'package:new_words/services/legal_link_launcher.dart';
 
 class NewWordsListScreen extends StatefulWidget {
-  const NewWordsListScreen({super.key, this.onOpenMemories});
+  const NewWordsListScreen({
+    super.key,
+    this.onOpenMemories,
+    this.reportLauncher,
+  });
 
   static const routeName = '/new-words-list';
 
   final VoidCallback? onOpenMemories;
+  final LegalLinkLauncher? reportLauncher;
 
   @override
   State<NewWordsListScreen> createState() => _NewWordsListScreenState();
@@ -171,6 +177,7 @@ class _NewWordsListScreenState extends State<NewWordsListScreen> {
             canLoadMore: vocabularyProvider.canLoadMore,
             scrollController: _scrollController, // Pass scroll controller
             header: _buildGreeting(memoriesProvider),
+            reportLauncher: widget.reportLauncher,
           );
         },
       ),

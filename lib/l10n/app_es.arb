@@ -404,5 +404,17 @@
   "deletePermanentlyButton": "ELIMINAR PERMANENTEMENTE",
   "loginRequired": "Inicio de sesión requerido",
   "loginRequiredMessage": "Debes haber iniciado sesión para eliminar tu cuenta. Inicia sesión primero.",
+  "reportContent": "Denunciar",
+  "reportContentTitle": "Denunciar contenido generado por IA",
+  "reportContentDescription": "Se abrirá un correo rellenado previamente. Revísalo y pulsa Enviar para enviar la denuncia.",
+  "reportReasonLabel": "Motivo",
+  "reportReasonOffensive": "Ofensivo",
+  "reportReasonWrong": "Incorrecto o engañoso",
+  "reportReasonOther": "Otro",
+  "reportNoteLabel": "Nota adicional (opcional)",
+  "reportNoteHint": "Añade contexto para el equipo",
+  "reportOpenEmail": "Abrir correo",
+  "reportEmailOpened": "Correo de denuncia abierto. Pulsa Enviar para enviarlo.",
+  "reportEmailFailed": "No se pudo abrir la aplicación de correo. No se envió la denuncia.",
   "websiteLabel": "Sitio web:"
 }

@@ -404,5 +404,17 @@
   "deletePermanentlyButton": "SUPPRIMER DÉFINITIVEMENT",
   "loginRequired": "Connexion requise",
   "loginRequiredMessage": "Vous devez être connecté pour supprimer votre compte. Connectez-vous d’abord.",
+  "reportContent": "Signaler",
+  "reportContentTitle": "Signaler un contenu généré par IA",
+  "reportContentDescription": "Un e-mail prérempli va s’ouvrir. Vérifiez-le et appuyez sur Envoyer pour transmettre le signalement.",
+  "reportReasonLabel": "Motif",
+  "reportReasonOffensive": "Offensant",
+  "reportReasonWrong": "Incorrect ou trompeur",
+  "reportReasonOther": "Autre",
+  "reportNoteLabel": "Note supplémentaire (facultatif)",
+  "reportNoteHint": "Ajoutez du contexte pour l’équipe",
+  "reportOpenEmail": "Ouvrir l’e-mail",
+  "reportEmailOpened": "E-mail de signalement ouvert. Appuyez sur Envoyer pour le transmettre.",
+  "reportEmailFailed": "Impossible d’ouvrir votre application de messagerie. Le signalement n’a pas été envoyé.",
   "websiteLabel": "Site web :"
 }

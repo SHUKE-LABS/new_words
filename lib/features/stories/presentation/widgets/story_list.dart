@@ -3,6 +3,7 @@ import 'package:new_words/entities/story.dart';
 import 'package:new_words/features/stories/presentation/widgets/story_card.dart';
 import 'package:new_words/common/widgets/state_message.dart';
 import 'package:new_words/generated/app_localizations.dart';
+import 'package:new_words/services/legal_link_launcher.dart';
 
 class StoryList extends StatefulWidget {
   final List<Story> stories;
@@ -13,6 +14,7 @@ class StoryList extends StatefulWidget {
   final VoidCallback onLoadMore;
   final VoidCallback onClearError;
   final String emptyMessage;
+  final LegalLinkLauncher? reportLauncher;
 
   const StoryList({
     super.key,
@@ -24,6 +26,7 @@ class StoryList extends StatefulWidget {
     required this.onLoadMore,
     required this.onClearError,
     required this.emptyMessage,
+    this.reportLauncher,
   });
 
   @override
@@ -105,7 +108,10 @@ class _StoryListState extends State<StoryList> {
           final story = widget.stories[index];
           return Padding(
             padding: const EdgeInsets.only(bottom: 16),
-            child: StoryCard(story: story),
+            child: StoryCard(
+              story: story,
+              reportLauncher: widget.reportLauncher,
+            ),
           );
         },
       ),

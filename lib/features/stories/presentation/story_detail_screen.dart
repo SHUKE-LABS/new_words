@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import 'package:new_words/app_config.dart';
 import 'package:new_words/dependency_injection.dart';
 import 'package:new_words/entities/story.dart';
+import 'package:new_words/features/reporting/presentation/report_content_dialog.dart';
 import 'package:new_words/features/practice/models/listening_item.dart';
 import 'package:new_words/features/practice/presentation/listening_view.dart';
 import 'package:new_words/features/practice/presentation/speaking_view.dart';
@@ -17,6 +18,8 @@ import 'package:new_words/features/stories/utils/sentence_segmenter.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/providers/stories_provider.dart';
 import 'package:new_words/services/mic_permission_service.dart';
+import 'package:new_words/services/content_report_service.dart';
+import 'package:new_words/services/legal_link_launcher.dart';
 import 'package:new_words/services/stt_service.dart';
 import 'package:new_words/services/tts_service.dart';
 import 'package:new_words/theme/new_words_theme.dart';
@@ -37,6 +40,7 @@ class StoryDetailScreen extends StatefulWidget {
   final SttService? sttService;
   final MicPermissionService? permissions;
   final PlatformInfo? platform;
+  final LegalLinkLauncher? reportLauncher;
 
   const StoryDetailScreen({
     super.key,
@@ -45,6 +49,7 @@ class StoryDetailScreen extends StatefulWidget {
     this.sttService,
     this.permissions,
     this.platform,
+    this.reportLauncher,
   });
 
   @override
@@ -764,6 +769,10 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                 style: IconButton.styleFrom(foregroundColor: colors.muted),
                 onPressed: _shareStory,
                 tooltip: l10n.shareStoryTooltip,
+              ),
+              ReportContentButton(
+                content: ReportableContent.story(story),
+                launcher: widget.reportLauncher,
               ),
               // Show regenerate button only in non-production environments
               if (!AppConfig.isProduction)

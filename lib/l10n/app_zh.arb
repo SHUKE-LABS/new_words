@@ -409,5 +409,17 @@
   "deletePermanentlyButton": "永久删除",
   "loginRequired": "需要登录",
   "loginRequiredMessage": "你必须登录后才能删除账户。请先登录。",
+  "reportContent": "举报",
+  "reportContentTitle": "举报 AI 生成内容",
+  "reportContentDescription": "系统会打开一封预填邮件。请检查内容并点击“发送”提交举报。",
+  "reportReasonLabel": "原因",
+  "reportReasonOffensive": "内容令人不适",
+  "reportReasonWrong": "错误或误导性内容",
+  "reportReasonOther": "其他",
+  "reportNoteLabel": "补充说明（可选）",
+  "reportNoteHint": "为团队补充上下文",
+  "reportOpenEmail": "打开邮件",
+  "reportEmailOpened": "举报邮件已打开，请点击“发送”提交。",
+  "reportEmailFailed": "无法打开邮件应用，举报尚未提交。",
   "websiteLabel": "网站："
 }

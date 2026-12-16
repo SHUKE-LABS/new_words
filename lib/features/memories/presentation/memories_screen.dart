@@ -2,15 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:provider/provider.dart';
 import 'package:new_words/entities/word_explanation.dart';
+import 'package:new_words/features/reporting/presentation/report_content_dialog.dart';
 import 'package:new_words/features/memories/presentation/daily_words_screen.dart';
 import 'package:new_words/features/word_detail/presentation/word_detail_screen.dart';
 import 'package:new_words/providers/memories_provider.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/common/widgets/state_message.dart';
 import 'package:new_words/theme/new_words_theme.dart';
+import 'package:new_words/services/content_report_service.dart';
+import 'package:new_words/services/legal_link_launcher.dart';
 
 class MemoriesScreen extends StatefulWidget {
-  const MemoriesScreen({super.key});
+  const MemoriesScreen({super.key, this.reportLauncher});
+
+  final LegalLinkLauncher? reportLauncher;
 
   @override
   State<MemoriesScreen> createState() => _MemoriesScreenState();
@@ -45,7 +50,11 @@ class _MemoriesScreenState extends State<MemoriesScreen> {
   void _navigateToWordDetail(WordExplanation word) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (context) => WordDetailScreen(wordExplanation: word),
+        builder:
+            (context) => WordDetailScreen(
+              wordExplanation: word,
+              reportLauncher: widget.reportLauncher,
+            ),
       ),
     );
   }
@@ -53,7 +62,11 @@ class _MemoriesScreenState extends State<MemoriesScreen> {
   void _navigateToDailyWords(WordExplanation word) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (context) => DailyWordsScreen(referenceWord: word),
+        builder:
+            (context) => DailyWordsScreen(
+              referenceWord: word,
+              reportLauncher: widget.reportLauncher,
+            ),
       ),
     );
   }
@@ -146,18 +159,33 @@ class _MemoriesScreenState extends State<MemoriesScreen> {
                           ),
                         ),
                         const SizedBox(height: 12),
-                        // Explanation content - clickable to go to word detail
-                        GestureDetector(
-                          onTap: () => _navigateToWordDetail(word),
-                          child: MarkdownBody(
-                            data: _truncateMarkdown(word.markdownExplanation),
-                            styleSheet: MarkdownStyleSheet(
-                              p: theme.textTheme.bodyMedium?.copyWith(
-                                color: colors.muted,
+                        // Explanation content - clickable to go to word detail.
+                        // The report action is outside this gesture target so
+                        // it cannot also navigate to the detail screen.
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: GestureDetector(
+                                onTap: () => _navigateToWordDetail(word),
+                                child: MarkdownBody(
+                                  data: _truncateMarkdown(
+                                    word.markdownExplanation,
+                                  ),
+                                  styleSheet: MarkdownStyleSheet(
+                                    p: theme.textTheme.bodyMedium?.copyWith(
+                                      color: colors.muted,
+                                    ),
+                                    textAlign: WrapAlignment.start,
+                                  ),
+                                ),
                               ),
-                              textAlign: WrapAlignment.start,
                             ),
-                          ),
+                            ReportContentButton(
+                              content: ReportableContent.wordExplanation(word),
+                              launcher: widget.reportLauncher,
+                            ),
+                          ],
                         ),
                       ],
                     ),

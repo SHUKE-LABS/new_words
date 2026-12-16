@@ -404,5 +404,17 @@
   "deletePermanentlyButton": "DAUERHAFT LÖSCHEN",
   "loginRequired": "Anmeldung erforderlich",
   "loginRequiredMessage": "Du musst angemeldet sein, um dein Konto zu löschen. Bitte melde dich zuerst an.",
+  "reportContent": "Melden",
+  "reportContentTitle": "KI-generierte Inhalte melden",
+  "reportContentDescription": "Eine vorausgefüllte E-Mail wird geöffnet. Prüfe sie und tippe auf Senden, um die Meldung abzugeben.",
+  "reportReasonLabel": "Grund",
+  "reportReasonOffensive": "Anstößig",
+  "reportReasonWrong": "Falsch oder irreführend",
+  "reportReasonOther": "Sonstiges",
+  "reportNoteLabel": "Zusätzliche Notiz (optional)",
+  "reportNoteHint": "Kontext für das Team hinzufügen",
+  "reportOpenEmail": "E-Mail öffnen",
+  "reportEmailOpened": "Meldungs-E-Mail geöffnet. Tippe auf Senden, um sie abzugeben.",
+  "reportEmailFailed": "Die E-Mail-App konnte nicht geöffnet werden. Deine Meldung wurde nicht abgegeben.",
   "websiteLabel": "Website:"
 }

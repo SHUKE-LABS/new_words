@@ -156,6 +156,7 @@ void main() {
       await tester.pump();
 
       expect(find.text('initial explanation body'), findsOneWidget);
+      expect(find.byTooltip('Report'), findsOneWidget);
       expect(find.text('preferred explanation body'), findsNothing);
 
       service.explanationGate!.complete();

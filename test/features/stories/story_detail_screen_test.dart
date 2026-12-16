@@ -945,6 +945,7 @@ void main() {
       storiesService.seededMyStories = [story];
       await provider.fetchMyStories();
       await pumpScreen(tester, story);
+      expect(find.byTooltip('Report'), findsOneWidget);
 
       await tester.tap(find.byIcon(Icons.favorite_border));
       await tester.pump();
