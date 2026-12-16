@@ -2,10 +2,11 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v1.23.13 … v1.23.11 (2026-12-16)
+## v1.23.14 … v1.23.11 (2026-12-16)
 
 ### Fixes
 - fix(ios): target iOS 15 for Xcode 27 (#156)
+- fix: make store listing artifacts launch-ready (#157)
 
 ### Other Changes
 - ci: add mobile store release pipeline (#151)
@@ -13,6 +14,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - Add app store listing materials (#152)
 - release: v1.23.12
 - release: v1.23.13
+- release: v1.23.14
 
 ## v1.23.10 (2026-12-07)
 
