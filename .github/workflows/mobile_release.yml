@@ -1,0 +1,495 @@
+name: Mobile Store Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing vX.Y.Z tag to build
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    name: Build Android release and upload to Play internal
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Validate release tag
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ ! "${RELEASE_TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "tag must match vX.Y.Z: ${RELEASE_TAG}" >&2
+            exit 1
+          fi
+
+          if ! gh api --silent "repos/${GITHUB_REPOSITORY}/git/ref/tags/${RELEASE_TAG}" >/dev/null 2>&1; then
+            echo "tag does not exist: ${RELEASE_TAG}" >&2
+            exit 1
+          fi
+
+      - name: Check out release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+          fetch-depth: 0
+
+      - name: Validate mobile release configuration
+        run: |
+          set -euo pipefail
+          test -f ios/ExportOptions.plist || {
+            echo "ios/ExportOptions.plist is missing; dispatch a tag at or after the mobile release change" >&2
+            exit 1
+          }
+          grep -Fq 'REQUIRE_RELEASE_SIGNING' android/app/build.gradle.kts || {
+            echo "android/app/build.gradle.kts lacks the release-signing guard; dispatch a tag at or after the mobile release change" >&2
+            exit 1
+          }
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: zulu
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.44.x
+          cache: true
+
+      - name: Verify Flutter version
+        run: flutter --version
+
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      - name: Prepare production environment
+        run: |
+          set -euo pipefail
+          cp .env.production .env
+          version_info="$(git rev-parse --short HEAD) ($(date '+%Y-%b-%d'))"
+          escaped_version_info="$(printf '%s' "${version_info}" | sed 's/[&|\\]/\\&/g')"
+          sed -i.bak "s|VERSION_PLACEHOLDER|${escaped_version_info}|g" .env
+          rm -f .env.bak
+
+      - name: Prepare release signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          : "${KEYSTORE_BASE64:?KEYSTORE_BASE64 is required}"
+          : "${KEYSTORE_PASSWORD:?KEYSTORE_PASSWORD is required}"
+          : "${KEY_ALIAS:?KEY_ALIAS is required}"
+
+          printf '%s' "${KEYSTORE_BASE64}" | base64 --decode > android/key.jks
+          test -s android/key.jks
+          {
+            printf '%s\n' 'storeFile=../key.jks'
+            printf 'storePassword=%s\n' "${KEYSTORE_PASSWORD}"
+            printf 'keyAlias=%s\n' "${KEY_ALIAS}"
+            printf 'keyPassword=%s\n' "${KEYSTORE_PASSWORD}"
+          } > android/key.properties
+
+      - name: Build release APK
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+          REQUIRE_RELEASE_SIGNING: 'true'
+        run: |
+          set -euo pipefail
+          build_number=$(( ${{ github.run_number }} + 100 ))
+          flutter build apk --release \
+            --build-name="${RELEASE_TAG#v}" \
+            --build-number="${build_number}"
+
+      - name: Build release Android App Bundle
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+          REQUIRE_RELEASE_SIGNING: 'true'
+        run: |
+          set -euo pipefail
+          build_number=$(( ${{ github.run_number }} + 100 ))
+          flutter build appbundle --release \
+            --build-name="${RELEASE_TAG#v}" \
+            --build-number="${build_number}"
+
+      - name: Upload Android App Bundle workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: new-words-${{ inputs.tag }}-aab
+          path: build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+
+      - name: Publish APK to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          body: New Words Android release ${{ inputs.tag }}
+          fail_on_unmatched_files: true
+          files: build/app/outputs/flutter-apk/app-release.apk
+          tag_name: ${{ inputs.tag }}
+          token: ${{ github.token }}
+
+      - name: Upload Android App Bundle to Play internal track
+        id: play_upload
+        continue-on-error: true
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.shukebeta.newwords
+          releaseFiles: build/app/outputs/bundle/release/app-release.aab
+          tracks: internal
+          changesNotSentForReview: true
+          status: completed
+
+      - name: Classify Play upload failure
+        if: ${{ steps.play_upload.outcome == 'failure' }}
+        env:
+          PACKAGE_NAME: com.shukebeta.newwords
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          set -euo pipefail
+          umask 077
+          tmp_dir="$(mktemp -d "${RUNNER_TEMP}/play-probe.XXXXXX")"
+          # Invoked indirectly by the EXIT trap below.
+          # shellcheck disable=SC2317
+          cleanup() {
+            rm -rf "${tmp_dir}"
+          }
+          trap cleanup EXIT
+
+          : "${PLAY_SERVICE_ACCOUNT_JSON:?PLAY_SERVICE_ACCOUNT_JSON is required}"
+          printf '%s' "${PLAY_SERVICE_ACCOUNT_JSON}" > "${tmp_dir}/service-account.json"
+
+          python3 - "${tmp_dir}/service-account.json" \
+            "${tmp_dir}/jwt-header" "${tmp_dir}/jwt-claims" \
+            "${tmp_dir}/private-key.pem" <<'PY'
+          import base64
+          import json
+          import os
+          import sys
+          import time
+          from pathlib import Path
+
+          service_account_path, header_path, claims_path, private_key_path = sys.argv[1:]
+          with open(service_account_path, encoding="utf-8") as handle:
+              service_account = json.load(handle)
+
+          client_email = service_account.get("client_email")
+          private_key = service_account.get("private_key")
+          if not client_email or not private_key:
+              raise SystemExit("service account JSON lacks client_email or private_key")
+
+          def encode(value):
+              return base64.urlsafe_b64encode(value).rstrip(b"=").decode("ascii")
+
+          now = int(time.time())
+          header = encode(json.dumps(
+              {"alg": "RS256", "typ": "JWT"},
+              separators=(",", ":"),
+          ).encode("utf-8"))
+          claims = encode(json.dumps(
+              {
+                  "iss": client_email,
+                  "scope": "https://www.googleapis.com/auth/androidpublisher",
+                  "aud": "https://oauth2.googleapis.com/token",
+                  "iat": now,
+                  "exp": now + 300,
+              },
+              separators=(",", ":"),
+          ).encode("utf-8"))
+
+          Path(header_path).write_text(header, encoding="ascii")
+          Path(claims_path).write_text(claims, encoding="ascii")
+          Path(private_key_path).write_text(private_key, encoding="utf-8")
+          os.chmod(private_key_path, 0o600)
+          PY
+
+          jwt_header="$(<"${tmp_dir}/jwt-header")"
+          jwt_claims="$(<"${tmp_dir}/jwt-claims")"
+          signing_input="${jwt_header}.${jwt_claims}"
+          printf '%s' "${signing_input}" > "${tmp_dir}/signing-input"
+          openssl dgst -sha256 -sign "${tmp_dir}/private-key.pem" \
+            -out "${tmp_dir}/signature.bin" "${tmp_dir}/signing-input"
+          signature="$(openssl base64 -A -in "${tmp_dir}/signature.bin" | tr '+/' '-_' | tr -d '=')"
+          assertion="${signing_input}.${signature}"
+
+          token_status="$(curl --silent --show-error \
+            --output "${tmp_dir}/token.json" --write-out '%{http_code}' \
+            --request POST 'https://oauth2.googleapis.com/token' \
+            --data-urlencode 'grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer' \
+            --data-urlencode "assertion=${assertion}")"
+          if [[ "${token_status}" != 200 ]]; then
+            echo "Google OAuth token exchange failed with HTTP ${token_status}" >&2
+            cat "${tmp_dir}/token.json" >&2
+            exit 1
+          fi
+
+          access_token="$(
+            python3 - "${tmp_dir}/token.json" <<'PY'
+          import json
+          import sys
+
+          with open(sys.argv[1], encoding="utf-8") as handle:
+              response = json.load(handle)
+          token = response.get("access_token")
+          if not isinstance(token, str) or not token:
+              raise SystemExit("Google OAuth response lacks access_token")
+          print(token)
+          PY
+          )"
+
+          probe_status="$(curl --silent --show-error \
+            --output "${tmp_dir}/probe.json" --write-out '%{http_code}' \
+            --request POST \
+            --header "Authorization: Bearer ${access_token}" \
+            --header 'Content-Type: application/json' \
+            --data '{}' \
+            "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${PACKAGE_NAME}/edits")"
+
+          if [[ "${probe_status}" == 404 ]] && grep -Fqi 'Package not found' "${tmp_dir}/probe.json"; then
+            echo "Google Play has not registered ${PACKAGE_NAME}; the AAB artifact is ready for one-time manual bootstrap."
+            {
+              echo '### Google Play bootstrap required'
+              echo
+              printf '%s\n' "The Play upload returned Package not found for ${PACKAGE_NAME}. Download the AAB artifact, create/upload the package once in Play Console, then dispatch this workflow again."
+            } >> "${GITHUB_STEP_SUMMARY}"
+            exit 0
+          fi
+
+          edit_id=""
+          if [[ "${probe_status}" == 200 ]]; then
+            edit_id="$(
+              python3 - "${tmp_dir}/probe.json" <<'PY'
+          import json
+          import sys
+
+          with open(sys.argv[1], encoding="utf-8") as handle:
+              response = json.load(handle)
+          print(response.get("id", ""))
+          PY
+            )"
+            if [[ -z "${edit_id}" ]]; then
+              echo "Play package probe created an edit without an id" >&2
+              cat "${tmp_dir}/probe.json" >&2
+              exit 1
+            fi
+            delete_status="$(curl --silent --show-error \
+              --output "${tmp_dir}/delete.json" --write-out '%{http_code}' \
+              --request DELETE \
+              --header "Authorization: Bearer ${access_token}" \
+              "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${PACKAGE_NAME}/edits/${edit_id}")"
+            if [[ "${delete_status}" != 200 && "${delete_status}" != 204 ]]; then
+              echo "Failed to clean up Play package probe edit (HTTP ${delete_status})" >&2
+              cat "${tmp_dir}/delete.json" >&2
+              exit 1
+            fi
+          fi
+
+          echo "Play upload failed and was not the expected Package not found bootstrap case (HTTP ${probe_status})." >&2
+          cat "${tmp_dir}/probe.json" >&2
+          exit 1
+
+      - name: Remove Android signing files
+        if: ${{ always() }}
+        run: rm -f android/key.jks android/key.properties
+
+  ios:
+    name: Build iOS release and upload to TestFlight
+    runs-on: xcode-27
+
+    steps:
+      - name: Validate release tag
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ ! "${RELEASE_TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "tag must match vX.Y.Z: ${RELEASE_TAG}" >&2
+            exit 1
+          fi
+
+          if ! gh api --silent "repos/${GITHUB_REPOSITORY}/git/ref/tags/${RELEASE_TAG}" >/dev/null 2>&1; then
+            echo "tag does not exist: ${RELEASE_TAG}" >&2
+            exit 1
+          fi
+
+      - name: Check out release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+          fetch-depth: 0
+
+      - name: Validate iOS release configuration
+        run: |
+          set -euo pipefail
+          test -f ios/ExportOptions.plist || {
+            echo "ios/ExportOptions.plist is missing; dispatch a tag at or after the mobile release change" >&2
+            exit 1
+          }
+          grep -Fq 'CODE_SIGN_STYLE = Automatic;' ios/Runner.xcodeproj/project.pbxproj || {
+            echo "Runner target is not configured for automatic signing" >&2
+            exit 1
+          }
+          grep -Fq 'DEVELOPMENT_TEAM = 9KE8FSF9Z8;' ios/Runner.xcodeproj/project.pbxproj || {
+            echo "Runner target has no expected Apple development team" >&2
+            exit 1
+          }
+
+      - name: Select Xcode 27.2
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: '27.2'
+
+      - name: Report selected Xcode and iOS SDK
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.44.x
+          cache: true
+
+      - name: Verify Flutter version
+        run: flutter --version
+
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      - name: Prepare production environment
+        run: |
+          set -euo pipefail
+          cp .env.production .env
+          version_info="$(git rev-parse --short HEAD) ($(date '+%Y-%b-%d'))"
+          escaped_version_info="$(printf '%s' "${version_info}" | sed 's/[&|\\]/\\&/g')"
+          sed -i.bak "s|VERSION_PLACEHOLDER|${escaped_version_info}|g" .env
+          rm -f .env.bak
+
+      - name: Compute iOS release version
+        id: release_version
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          build_name="${RELEASE_TAG#v}"
+          build_number=$(( ${{ github.run_number }} + 100 ))
+          {
+            printf 'build_name=%s\n' "${build_name}"
+            printf 'build_number=%s\n' "${build_number}"
+          } >> "${GITHUB_OUTPUT}"
+
+      - name: Configure Flutter iOS build
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+          BUILD_NUMBER: ${{ steps.release_version.outputs.build_number }}
+        run: |
+          set -euo pipefail
+          flutter build ios --config-only --release \
+            --build-name="${RELEASE_TAG#v}" \
+            --build-number="${BUILD_NUMBER}"
+
+      - name: Archive unsigned iOS app
+        id: ios_archive
+        uses: Apple-Actions/xcodebuild@v1
+        with:
+          workspace: ios/Runner.xcworkspace
+          scheme: Runner
+          configuration: Release
+          sdk: iphoneos
+          destination: generic/platform=iOS
+          action: archive
+          archive-path: build/ios/archive/Runner.xcarchive
+          build-number: ${{ steps.release_version.outputs.build_number }}
+          disable-automatic-package-resolution: false
+          build-settings: |
+            CODE_SIGNING_ALLOWED=NO
+            CODE_SIGNING_REQUIRED=NO
+            CODE_SIGN_IDENTITY=
+
+      - name: Verify archived iOS version
+        env:
+          EXPECTED_BUILD_NAME: ${{ steps.release_version.outputs.build_name }}
+          EXPECTED_BUILD_NUMBER: ${{ steps.release_version.outputs.build_number }}
+        run: |
+          set -euo pipefail
+          archive_info_plist="build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app/Info.plist"
+          actual_build_name="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "${archive_info_plist}")"
+          actual_build_number="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "${archive_info_plist}")"
+
+          [[ "${actual_build_name}" == "${EXPECTED_BUILD_NAME}" ]] || {
+            echo "unexpected iOS version: ${actual_build_name}" >&2
+            exit 1
+          }
+          [[ "${actual_build_number}" == "${EXPECTED_BUILD_NUMBER}" ]] || {
+            echo "unexpected iOS build number: ${actual_build_number}" >&2
+            exit 1
+          }
+
+      - name: Prepare App Store Connect API key
+        env:
+          APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+          ASC_KEY_PATH: ${{ runner.temp }}/new-words-app-store-connect-key.p8
+        run: |
+          set -euo pipefail
+          umask 077
+          : "${APP_STORE_CONNECT_API_KEY_P8:?APP_STORE_CONNECT_API_KEY_P8 is required}"
+          printf '%s' "${APP_STORE_CONNECT_API_KEY_P8}" > "${ASC_KEY_PATH}"
+
+      - name: Export signed iOS IPA
+        id: ios_export
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          ARCHIVE_PATH: build/ios/archive/Runner.xcarchive
+          ASC_KEY_PATH: ${{ runner.temp }}/new-words-app-store-connect-key.p8
+        run: |
+          set -euo pipefail
+          : "${APP_STORE_CONNECT_KEY_ID:?APP_STORE_CONNECT_KEY_ID is required}"
+          : "${APP_STORE_CONNECT_ISSUER_ID:?APP_STORE_CONNECT_ISSUER_ID is required}"
+          export_path="build/ios/ipa"
+          mkdir -p "${export_path}"
+          xcrun xcodebuild \
+            -exportArchive \
+            -archivePath "${ARCHIVE_PATH}" \
+            -exportOptionsPlist ios/ExportOptions.plist \
+            -exportPath "${export_path}" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "${ASC_KEY_PATH}" \
+            -authenticationKeyID "${APP_STORE_CONNECT_KEY_ID}" \
+            -authenticationKeyIssuerID "${APP_STORE_CONNECT_ISSUER_ID}"
+
+          shopt -s nullglob
+          ipa_candidates=("${export_path}"/*.ipa)
+          if [[ "${#ipa_candidates[@]}" -ne 1 ]]; then
+            echo "xcodebuild produced ${#ipa_candidates[@]} IPA files; expected exactly one" >&2
+            exit 1
+          fi
+          printf 'ipa-path=%s\n' "${ipa_candidates[0]}" >> "${GITHUB_OUTPUT}"
+
+      - name: Upload iOS IPA to TestFlight
+        uses: apple-actions/upload-testflight-build@v5
+        with:
+          app-path: ${{ steps.ios_export.outputs.ipa-path }}
+          app-type: ios
+          issuer-id: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          api-key-id: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          api-private-key: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+          wait-for-processing: 'true'
+
+      - name: Remove App Store Connect API key
+        if: ${{ always() }}
+        env:
+          ASC_KEY_PATH: ${{ runner.temp }}/new-words-app-store-connect-key.p8
+        run: rm -f "${ASC_KEY_PATH}"
