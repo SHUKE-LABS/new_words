@@ -39,6 +39,32 @@ Commits are pushed before the tag on purpose: the tag points at a commit created
 
 The APK release is **not** produced by `release.yml` itself. It comes from the `android_release.yml` run that `release.yml` dispatches.
 
+## Mobile store release
+
+`.github/workflows/mobile_release.yml` is a manual, store-facing release path. Dispatch it with an existing `vX.Y.Z` tag that points at a commit containing this workflow, the Android signing guard, the iOS automatic-signing settings, and `ios/ExportOptions.plist`. Older tags fail fast instead of building a stale tree.
+
+The Android and iOS jobs use the same build number, `github.run_number + 100`, and the tag without its `v` prefix as the marketing/version name. Android builds with the upload keystore, publishes the release APK to the GitHub Release for the tag, retains the AAB as a workflow artifact, and uploads the AAB to the `internal` Play track. The existing automatic `android_release.yml` path keeps its debug-signing fallback when no local `android/key.properties` exists; the store workflow sets `REQUIRE_RELEASE_SIGNING=true` and therefore fails if signing material is absent.
+
+The iOS job prepares `.env` from `.env.production`, archives on the `xcode-27` runner, exports with automatic App Store Connect signing, and waits for TestFlight processing. The Runner target uses Apple team `9KE8FSF9Z8` and bundle ID `com.shukebeta.newwords`.
+
+### Required repository secrets
+
+Set these seven secrets before dispatching the store workflow. Never commit their values:
+
+| Secret | Purpose |
+|---|---|
+| `KEYSTORE_BASE64` | Base64-encoded Android upload keystore (`.jks`) |
+| `KEYSTORE_PASSWORD` | Android keystore and upload-key password |
+| `KEY_ALIAS` | Android upload-key alias |
+| `PLAY_SERVICE_ACCOUNT_JSON` | Google Play Android Publisher service-account JSON |
+| `APP_STORE_CONNECT_API_KEY_P8` | App Store Connect API private-key contents |
+| `APP_STORE_CONNECT_KEY_ID` | App Store Connect API key ID |
+| `APP_STORE_CONNECT_ISSUER_ID` | App Store Connect API issuer ID |
+
+### First Google Play upload
+
+If the Play package has not been registered, the upload action returns `Package not found`. The workflow verifies that exact 404 condition, leaves the run successful, and preserves the AAB artifact. Create `com.shukebeta.newwords` in Play Console and upload that artifact once. Then dispatch the same workflow again with a current tag; later Play upload errors (including authentication, permission, signing, and duplicate-version errors) fail the job.
+
 ## Pubspec / tag alignment contract
 
 Pubspec's `X.Y.Z` part is the seed for the next tag's baseline. The resolver picks the higher of the latest tag's version and the current pubspec version. The workflow rewrites pubspec to the new version with a bumped build number *before* cutting the tag, so:
