@@ -85,15 +85,19 @@ class PrivacyPolicyScreen extends StatelessWidget {
                           ),
                           _buildTocItem(
                             context,
-                            '5. ${localizations.yourRights}',
+                            '5. ${localizations.aiContentReports}',
                           ),
                           _buildTocItem(
                             context,
-                            '6. ${localizations.contactInformation}',
+                            '6. ${localizations.yourRights}',
                           ),
                           _buildTocItem(
                             context,
-                            '7. ${localizations.policyUpdates}',
+                            '7. ${localizations.contactInformation}',
+                          ),
+                          _buildTocItem(
+                            context,
+                            '8. ${localizations.policyUpdates}',
                           ),
                         ],
                       ),
@@ -252,10 +256,17 @@ class PrivacyPolicyScreen extends StatelessWidget {
                       ),
                     ),
 
-                    // 5. Your Rights
+                    // 5. AI Content Reports
                     _buildSection(
                       context,
-                      '5. ${localizations.yourRights}',
+                      '5. ${localizations.aiContentReports}',
+                      Text(localizations.aiContentReportsDescription),
+                    ),
+
+                    // 6. Your Rights
+                    _buildSection(
+                      context,
+                      '6. ${localizations.yourRights}',
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -333,10 +344,10 @@ class PrivacyPolicyScreen extends StatelessWidget {
                       ),
                     ),
 
-                    // 6. Contact Information
+                    // 7. Contact Information
                     _buildSection(
                       context,
-                      '6. ${localizations.contactInformation}',
+                      '7. ${localizations.contactInformation}',
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -373,10 +384,10 @@ class PrivacyPolicyScreen extends StatelessWidget {
                       ),
                     ),
 
-                    // 7. Policy Updates
+                    // 8. Policy Updates
                     _buildSection(
                       context,
-                      '7. ${localizations.policyUpdates}',
+                      '8. ${localizations.policyUpdates}',
                       Text(localizations.policyUpdatesDescription),
                     ),
 
