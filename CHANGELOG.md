@@ -2,13 +2,15 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v1.24.1 (2026-12-17)
+## v1.24.2 … v1.24.1 (2026-12-17)
 
 ### Docs
 - docs: disclose AI report email payload (#160)
 
 ### Other Changes
 - release: v1.24.1
+- ci: run iOS release on self-hosted macmini (#162)
+- release: v1.24.2
 
 ## v1.24.0 … v1.23.11 (2026-12-16)
 
