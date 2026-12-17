@@ -304,7 +304,7 @@ jobs:
 
   ios:
     name: Build iOS release and upload to TestFlight
-    runs-on: xcode-27
+    runs-on: [self-hosted, macOS, ARM64, macmini]
 
     steps:
       - name: Validate release tag
@@ -329,6 +329,20 @@ jobs:
           ref: ${{ inputs.tag }}
           fetch-depth: 0
 
+      - name: Prepare self-hosted iOS toolchain
+        run: |
+          set -euo pipefail
+          echo "/opt/homebrew/bin" >> "${GITHUB_PATH}"
+          export PATH="/opt/homebrew/bin:${PATH}"
+          command -v ruby
+          command -v pod
+          command -v flutter
+          ruby --version
+          pod --version
+          flutter --version
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
       - name: Validate iOS release configuration
         run: |
           set -euo pipefail
@@ -344,26 +358,6 @@ jobs:
             echo "Runner target has no expected Apple development team" >&2
             exit 1
           }
-
-      - name: Select Xcode 27.2
-        uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: '27.2'
-
-      - name: Report selected Xcode and iOS SDK
-        run: |
-          xcodebuild -version
-          xcrun --sdk iphoneos --show-sdk-version
-
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: 3.44.x
-          cache: true
-
-      - name: Verify Flutter version
-        run: flutter --version
 
       - name: Install Flutter dependencies
         run: flutter pub get
@@ -399,6 +393,40 @@ jobs:
           flutter build ios --config-only --release \
             --build-name="${RELEASE_TAG#v}" \
             --build-number="${BUILD_NUMBER}"
+
+      - name: Prepare temporary iOS signing keychain
+        env:
+          IOS_KEYCHAIN_PATH: ${{ runner.temp }}/new-words-ios-signing-${{ github.run_id }}.keychain-db
+          IOS_KEYCHAIN_STATE_DIR: ${{ runner.temp }}/new-words-ios-signing-${{ github.run_id }}-state
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "${IOS_KEYCHAIN_STATE_DIR}"
+          security list-keychains -d user > "${IOS_KEYCHAIN_STATE_DIR}/original-keychains"
+          security default-keychain -d user > "${IOS_KEYCHAIN_STATE_DIR}/original-default-keychain"
+
+          keychain_password="$(uuidgen)"
+          security create-keychain -p "${keychain_password}" "${IOS_KEYCHAIN_PATH}"
+          security set-keychain-settings "${IOS_KEYCHAIN_PATH}"
+          security unlock-keychain -p "${keychain_password}" "${IOS_KEYCHAIN_PATH}"
+
+          original_keychains=()
+          while IFS= read -r keychain; do
+            keychain="${keychain#${keychain%%[![:space:]]*}}"
+            keychain="${keychain%${keychain##*[![:space:]]}}"
+            keychain="${keychain#\"}"
+            keychain="${keychain%\"}"
+            if [[ -n "${keychain}" ]]; then
+              original_keychains+=("${keychain}")
+            fi
+          done < "${IOS_KEYCHAIN_STATE_DIR}/original-keychains"
+
+          if [[ "${#original_keychains[@]}" -gt 0 ]]; then
+            security list-keychains -d user -s "${IOS_KEYCHAIN_PATH}" "${original_keychains[@]}"
+          else
+            security list-keychains -d user -s "${IOS_KEYCHAIN_PATH}"
+          fi
+          security default-keychain -s "${IOS_KEYCHAIN_PATH}"
 
       - name: Archive unsigned iOS app
         id: ios_archive
@@ -488,8 +516,84 @@ jobs:
           api-private-key: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
           wait-for-processing: 'true'
 
-      - name: Remove App Store Connect API key
+      - name: Remove iOS signing materials
         if: ${{ always() }}
         env:
           ASC_KEY_PATH: ${{ runner.temp }}/new-words-app-store-connect-key.p8
-        run: rm -f "${ASC_KEY_PATH}"
+          IOS_KEYCHAIN_PATH: ${{ runner.temp }}/new-words-ios-signing-${{ github.run_id }}.keychain-db
+          IOS_KEYCHAIN_STATE_DIR: ${{ runner.temp }}/new-words-ios-signing-${{ github.run_id }}-state
+        run: |
+          set -uo pipefail
+          cleanup_status=0
+
+          if [[ -f "${IOS_KEYCHAIN_STATE_DIR}/original-keychains" ]]; then
+            original_keychains=()
+            while IFS= read -r keychain; do
+              keychain="${keychain#${keychain%%[![:space:]]*}}"
+              keychain="${keychain%${keychain##*[![:space:]]}}"
+              keychain="${keychain#\"}"
+              keychain="${keychain%\"}"
+              if [[ -n "${keychain}" ]]; then
+                original_keychains+=("${keychain}")
+              fi
+            done < "${IOS_KEYCHAIN_STATE_DIR}/original-keychains"
+
+            if [[ "${#original_keychains[@]}" -gt 0 ]]; then
+              if ! security list-keychains -d user -s "${original_keychains[@]}"; then
+                cleanup_status=1
+              fi
+            fi
+          fi
+
+          if [[ -f "${IOS_KEYCHAIN_STATE_DIR}/original-default-keychain" ]]; then
+            original_default_keychain="$(sed \
+              -e 's/^[[:space:]]*//' \
+              -e 's/^"//' \
+              -e 's/"[[:space:]]*$//' \
+              "${IOS_KEYCHAIN_STATE_DIR}/original-default-keychain")"
+            if [[ -n "${original_default_keychain}" ]] && \
+              ! security default-keychain -s "${original_default_keychain}"; then
+              cleanup_status=1
+            fi
+          fi
+
+          if [[ -e "${IOS_KEYCHAIN_PATH}" ]] && \
+            ! security delete-keychain "${IOS_KEYCHAIN_PATH}"; then
+            cleanup_status=1
+          fi
+          if ! rm -f "${ASC_KEY_PATH}"; then
+            cleanup_status=1
+          fi
+          if ! rm -rf "${IOS_KEYCHAIN_STATE_DIR}"; then
+            cleanup_status=1
+          fi
+          if [[ -e "${IOS_KEYCHAIN_PATH}" ]]; then
+            echo "temporary iOS keychain file remains" >&2
+            cleanup_status=1
+          fi
+          if [[ -e "${ASC_KEY_PATH}" ]]; then
+            echo "App Store Connect API key file remains" >&2
+            cleanup_status=1
+          fi
+
+          echo "Keychains after iOS signing cleanup:"
+          if ! security list-keychains -d user; then
+            cleanup_status=1
+          fi
+          if security list-keychains -d user | grep -Fq "${IOS_KEYCHAIN_PATH}"; then
+            echo "temporary iOS keychain is still listed" >&2
+            cleanup_status=1
+          fi
+
+          leaked_files="$(find "${GITHUB_WORKSPACE}" -type f \
+            \( -iname '*.p8' -o -iname '*.p12' -o -iname '*.mobileprovision' \) \
+            -print)"
+          if [[ -n "${leaked_files}" ]]; then
+            echo "signing or provisioning files remain in GITHUB_WORKSPACE:" >&2
+            printf '%s\n' "${leaked_files}" >&2
+            cleanup_status=1
+          else
+            echo "No signing or provisioning files remain in GITHUB_WORKSPACE."
+          fi
+
+          exit "${cleanup_status}"

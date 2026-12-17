@@ -45,7 +45,7 @@ The APK release is **not** produced by `release.yml` itself. It comes from the `
 
 The Android and iOS jobs use the same build number, `github.run_number + 100`, and the tag without its `v` prefix as the marketing/version name. Android builds with the upload keystore, publishes the release APK to the GitHub Release for the tag, retains the AAB as a workflow artifact, and uploads the AAB to the `internal` Play track. The existing automatic `android_release.yml` path keeps its debug-signing fallback when no local `android/key.properties` exists; the store workflow sets `REQUIRE_RELEASE_SIGNING=true` and therefore fails if signing material is absent.
 
-The iOS job prepares `.env` from `.env.production`, archives on the `xcode-27` runner, exports with automatic App Store Connect signing, and waits for TestFlight processing. The Runner target uses Apple team `9KE8FSF9Z8` and bundle ID `com.shukebeta.newwords`.
+The iOS job runs on the self-hosted `macmini` runner with labels `self-hosted`, `macOS`, and `ARM64`. It uses the runner's installed Xcode 27.3, Flutter 3.50.1, and Homebrew Ruby/CocoaPods from `/opt/homebrew/bin`, prepares `.env` from `.env.production`, exports with automatic App Store Connect signing, and waits for TestFlight processing. The job creates a run-scoped temporary signing keychain, restores the runner's original keychain configuration, deletes the keychain and API-key file in an always-run cleanup step, and checks the worktree for leaked signing or provisioning files. The Runner target uses Apple team `9KE8FSF9Z8` and bundle ID `com.shukebeta.newwords`.
 
 ### Required repository secrets
 
