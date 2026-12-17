@@ -407,7 +407,7 @@ jobs:
 
           keychain_password="$(uuidgen)"
           security create-keychain -p "${keychain_password}" "${IOS_KEYCHAIN_PATH}"
-          security set-keychain-settings -lut 0 "${IOS_KEYCHAIN_PATH}"
+          security set-keychain-settings "${IOS_KEYCHAIN_PATH}"
           security unlock-keychain -p "${keychain_password}" "${IOS_KEYCHAIN_PATH}"
 
           original_keychains=()
