@@ -23,12 +23,25 @@ void main() {
       '2. How We Use Information',
       '3. Data Storage and Security',
       '4. Third-Party Services',
-      '5. Your Rights',
-      '6. Contact Information',
-      '7. Policy Updates',
+      '5. AI Content Reports',
+      '6. Your Rights',
+      '7. Contact Information',
+      '8. Policy Updates',
     ]) {
       expect(find.text(title), findsNWidgets(2));
     }
+
+    expect(
+      find.text(
+        'When you choose Report on AI-generated content, the app opens a '
+        'pre-filled email in your mail app. The draft includes the generated '
+        'text and any optional note you add. After you review it and tap Send, '
+        'your mail app sends it from your email address to '
+        'newwords.via.stories@gmail.com. We use submitted reports to review AI '
+        'output.',
+      ),
+      findsOneWidget,
+    );
 
     expect(find.text('Last Updated: December 15, 2024'), findsOneWidget);
     expect(find.text('Email: newwords.via.stories@gmail.com'), findsOneWidget);
