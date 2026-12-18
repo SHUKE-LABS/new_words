@@ -336,12 +336,38 @@ jobs:
           export PATH="/opt/homebrew/bin:${PATH}"
           command -v ruby
           command -v pod
-          command -v flutter
           ruby --version
           pod --version
-          flutter --version
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.44.x
+          cache: true
+
+      - name: Verify Flutter toolchain
+        run: |
+          set -euo pipefail
+          flutter_path="$(command -v flutter)"
+          case "${flutter_path}" in
+            /opt/homebrew/*)
+              echo "flutter resolved to the Homebrew SDK: ${flutter_path}" >&2
+              exit 1
+              ;;
+          esac
+          if [[ -n "${RUNNER_TOOL_CACHE:-}" && "${flutter_path}" != "${RUNNER_TOOL_CACHE}"/* ]]; then
+            echo "flutter is outside RUNNER_TOOL_CACHE: ${flutter_path}" >&2
+            exit 1
+          fi
+          flutter_version="$(flutter --version | awk '/^Flutter / { print $2; exit }')"
+          [[ "${flutter_version}" == 3.44.* ]] || {
+            echo "unexpected Flutter version: ${flutter_version}" >&2
+            exit 1
+          }
+          printf 'Flutter path: %s\nFlutter version: %s\n' "${flutter_path}" "${flutter_version}"
 
       - name: Validate iOS release configuration
         run: |
