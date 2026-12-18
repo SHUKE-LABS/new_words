@@ -433,7 +433,11 @@ jobs:
           umask 077
           mkdir -p "${IOS_KEYCHAIN_STATE_DIR}"
           security list-keychains -d user > "${IOS_KEYCHAIN_STATE_DIR}/original-keychains"
-          security default-keychain -d user > "${IOS_KEYCHAIN_STATE_DIR}/original-default-keychain"
+          # The macmini runner's ci user (LaunchDaemon) has no default keychain.
+          if ! security default-keychain -d user > "${IOS_KEYCHAIN_STATE_DIR}/original-default-keychain"; then
+            : > "${IOS_KEYCHAIN_STATE_DIR}/original-default-keychain"
+            echo 'no user default keychain found; continuing without default-keychain restore'
+          fi
 
           keychain_password="$(uuidgen)"
           security create-keychain -p "${keychain_password}" "${IOS_KEYCHAIN_PATH}"
