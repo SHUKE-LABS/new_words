@@ -2,12 +2,13 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v1.24.6 … v1.24.3 (2026-12-18)
+## v1.24.7 … v1.24.3 (2026-12-18)
 
 ### Fixes
 - fix(ci): validate iOS release tag with curl; gh is absent on macmini (#165)
 - fix(ci): tolerate missing default keychain on the macmini runner (#166)
 - fix(ci): archive iOS without xcbeautify on the macmini runner (#167)
+- fix: declare iOS export compliance (#169)
 
 ### Other Changes
 - ci: use action-managed Flutter for iOS (#164)
@@ -15,6 +16,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - release: v1.24.4
 - release: v1.24.5
 - release: v1.24.6
+- release: v1.24.7
 
 ## v1.24.2 … v1.24.1 (2026-12-17)
 
