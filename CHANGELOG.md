@@ -2,6 +2,12 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
+## v1.24.3 (2026-12-18)
+
+### Other Changes
+- ci: use action-managed Flutter for iOS (#164)
+- release: v1.24.3
+
 ## v1.24.2 … v1.24.1 (2026-12-17)
 
 ### Docs
