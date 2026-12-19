@@ -147,7 +147,6 @@ jobs:
           packageName: com.shukebeta.newwords
           releaseFiles: build/app/outputs/bundle/release/app-release.aab
           tracks: internal
-          changesNotSentForReview: true
           status: completed
 
       - name: Classify Play upload failure
