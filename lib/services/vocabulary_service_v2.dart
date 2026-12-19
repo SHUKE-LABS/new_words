@@ -5,9 +5,10 @@ import 'package:new_words/entities/add_word_request.dart';
 import 'package:new_words/entities/word_explanation.dart';
 import 'package:new_words/entities/page_data.dart';
 import 'package:new_words/entities/explanations_response.dart';
+import 'package:new_words/entities/lookup_word_response.dart';
 
 /// Modern vocabulary service implementation using BaseService foundation
-/// 
+///
 /// This class replaces the old VocabularyService with standardized error handling,
 /// validation, and cleaner business logic separation.
 class VocabularyServiceV2 extends BaseService {
@@ -17,11 +18,15 @@ class VocabularyServiceV2 extends BaseService {
 
   /// Add a new word to the vocabulary
   Future<WordExplanation> addWord(AddWordRequest request) async {
-    logOperation('addWord', parameters: {
-      'wordText': request.wordText.length > 10 
-          ? request.wordText.substring(0, 10) 
-          : request.wordText, // Log only first 10 chars for privacy
-    });
+    logOperation(
+      'addWord',
+      parameters: {
+        'wordText':
+            request.wordText.length > 10
+                ? request.wordText.substring(0, 10)
+                : request.wordText, // Log only first 10 chars for privacy
+      },
+    );
 
     try {
       // Validate input using BaseService validation
@@ -37,7 +42,8 @@ class VocabularyServiceV2 extends BaseService {
         minLength: AppConstants.minWordLength,
         maxLength: AppConstants.maxWordLength,
         pattern: RegExp(AppConstants.wordRegex, unicode: true),
-        patternDescription: 'Word must contain only letters, spaces, hyphens, and apostrophes',
+        patternDescription:
+            'Word must contain only letters, spaces, hyphens, and apostrophes',
       );
 
       validateStringField(
@@ -63,13 +69,69 @@ class VocabularyServiceV2 extends BaseService {
     }
   }
 
+  /// Look up an explanation without adding a user-word row.
+  Future<LookupWordResponse> lookupWord(AddWordRequest request) async {
+    logOperation(
+      'lookupWord',
+      parameters: {
+        'wordText':
+            request.wordText.length > 10
+                ? request.wordText.substring(0, 10)
+                : request.wordText,
+      },
+    );
+
+    try {
+      validateInput({
+        'wordText': request.wordText,
+        'learningLanguage': request.learningLanguage,
+        'explanationLanguage': request.explanationLanguage,
+      });
+
+      validateStringField(
+        request.wordText,
+        'wordText',
+        minLength: AppConstants.minWordLength,
+        maxLength: AppConstants.maxWordLength,
+        pattern: RegExp(AppConstants.wordRegex, unicode: true),
+        patternDescription:
+            'Word must contain only letters, spaces, hyphens, and apostrophes',
+      );
+
+      validateStringField(
+        request.learningLanguage,
+        'learningLanguage',
+        minLength: 2,
+        maxLength: 10,
+      );
+
+      validateStringField(
+        request.explanationLanguage,
+        'explanationLanguage',
+        minLength: 2,
+        maxLength: 10,
+      );
+
+      final response = await _vocabularyApi.lookupWord(request);
+      return processResponse(response);
+    } catch (e) {
+      final error = ServiceExceptionFactory.fromException(e);
+      logError('lookupWord', error);
+      throw error;
+    }
+  }
+
   /// Add a new word while preserving the complete backend payload.
   Future<Map<String, dynamic>> addWordRaw(AddWordRequest request) async {
-    logOperation('addWordRaw', parameters: {
-      'wordText': request.wordText.length > 10
-          ? request.wordText.substring(0, 10)
-          : request.wordText,
-    });
+    logOperation(
+      'addWordRaw',
+      parameters: {
+        'wordText':
+            request.wordText.length > 10
+                ? request.wordText.substring(0, 10)
+                : request.wordText,
+      },
+    );
 
     try {
       validateInput({
@@ -116,10 +178,10 @@ class VocabularyServiceV2 extends BaseService {
     int pageNumber,
     int pageSize,
   ) async {
-    logOperation('listWords', parameters: {
-      'pageNumber': pageNumber,
-      'pageSize': pageSize,
-    });
+    logOperation(
+      'listWords',
+      parameters: {'pageNumber': pageNumber, 'pageSize': pageSize},
+    );
 
     try {
       // Use BaseService pagination validation
@@ -133,7 +195,7 @@ class VocabularyServiceV2 extends BaseService {
         paginationParams[ApiConstants.paramPageNumber] as int,
         paginationParams[ApiConstants.paramPageSize] as int,
       );
-      
+
       return processResponse(response);
     } catch (e) {
       final error = ServiceExceptionFactory.fromException(e);
@@ -162,39 +224,42 @@ class VocabularyServiceV2 extends BaseService {
   Future<RefreshExplanationResult> refreshExplanation(
     WordExplanation explanation,
   ) async {
-    logOperation('refreshExplanation', parameters: {
-      'explanationId': explanation.id,
-    });
+    logOperation(
+      'refreshExplanation',
+      parameters: {'explanationId': explanation.id},
+    );
 
     try {
       validateInput({'explanation': explanation});
       validateNumericField(explanation.id, 'explanationId', min: 1);
 
       final response = await _vocabularyApi.refreshExplanation(explanation.id);
-      
+
       if (response.isSuccess && response.data != null) {
         return RefreshExplanationResult.updated(response.data!);
       } else {
         // Handle specific case where no refresh was needed
         // This maintains compatibility with existing logic
-        if (response.isError && response.errorCode != null && response.errorCode! > 0) {
+        if (response.isError &&
+            response.errorCode != null &&
+            response.errorCode! > 0) {
           return RefreshExplanationResult.noUpdate(
             response.errorMessage ?? 'No update needed',
           );
         }
-        
+
         // For other errors, let the standard error handling take over
         return RefreshExplanationResult.updated(processResponse(response));
       }
     } catch (e) {
       final error = ServiceExceptionFactory.fromException(e);
       logError('refreshExplanation', error);
-      
+
       // For backward compatibility, wrap certain errors as "no update needed"
       if (error is ApiBusinessException) {
         return RefreshExplanationResult.noUpdate(error.message);
       }
-      
+
       throw error;
     }
   }
@@ -226,10 +291,10 @@ class VocabularyServiceV2 extends BaseService {
     String localTimezone,
     String yyyyMMdd,
   ) async {
-    logOperation('getMemoriesOnDate', parameters: {
-      'localTimezone': localTimezone,
-      'date': yyyyMMdd,
-    });
+    logOperation(
+      'getMemoriesOnDate',
+      parameters: {'localTimezone': localTimezone, 'date': yyyyMMdd},
+    );
 
     try {
       validateStringField(
@@ -246,7 +311,10 @@ class VocabularyServiceV2 extends BaseService {
         patternDescription: 'Date must be in YYYY-MM-DD format',
       );
 
-      final response = await _vocabularyApi.getMemoriesOnDate(localTimezone, yyyyMMdd);
+      final response = await _vocabularyApi.getMemoriesOnDate(
+        localTimezone,
+        yyyyMMdd,
+      );
       return processResponse(response);
     } catch (e) {
       final error = ServiceExceptionFactory.fromException(e);
@@ -261,16 +329,29 @@ class VocabularyServiceV2 extends BaseService {
     String learningLanguage,
     String explanationLanguage,
   ) async {
-    logOperation('getExplanationsForWord', parameters: {
-      'wordCollectionId': wordCollectionId,
-      'learningLanguage': learningLanguage,
-      'explanationLanguage': explanationLanguage,
-    });
+    logOperation(
+      'getExplanationsForWord',
+      parameters: {
+        'wordCollectionId': wordCollectionId,
+        'learningLanguage': learningLanguage,
+        'explanationLanguage': explanationLanguage,
+      },
+    );
 
     try {
       validateNumericField(wordCollectionId, 'wordCollectionId', min: 1);
-      validateStringField(learningLanguage, 'learningLanguage', minLength: 2, maxLength: 10);
-      validateStringField(explanationLanguage, 'explanationLanguage', minLength: 2, maxLength: 10);
+      validateStringField(
+        learningLanguage,
+        'learningLanguage',
+        minLength: 2,
+        maxLength: 10,
+      );
+      validateStringField(
+        explanationLanguage,
+        'explanationLanguage',
+        minLength: 2,
+        maxLength: 10,
+      );
 
       final response = await _vocabularyApi.getExplanationsForWord(
         wordCollectionId,
@@ -291,10 +372,13 @@ class VocabularyServiceV2 extends BaseService {
     int wordCollectionId,
     int explanationId,
   ) async {
-    logOperation('switchDefaultExplanation', parameters: {
-      'wordCollectionId': wordCollectionId,
-      'explanationId': explanationId,
-    });
+    logOperation(
+      'switchDefaultExplanation',
+      parameters: {
+        'wordCollectionId': wordCollectionId,
+        'explanationId': explanationId,
+      },
+    );
 
     try {
       validateNumericField(wordCollectionId, 'wordCollectionId', min: 1);
@@ -333,7 +417,7 @@ class VocabularyServiceV2 extends BaseService {
 }
 
 /// Result class for refresh explanation operations
-/// 
+///
 /// This maintains compatibility with the existing RefreshExplanationResult
 /// while being part of the new service architecture.
 class RefreshExplanationResult {

@@ -4,14 +4,16 @@ import 'package:new_words/entities/add_word_request.dart';
 import 'package:new_words/entities/word_explanation.dart';
 import 'package:new_words/entities/page_data.dart';
 import 'package:new_words/entities/explanations_response.dart';
+import 'package:new_words/entities/lookup_word_response.dart';
 
 /// Modern vocabulary API implementation using BaseApi foundation
-/// 
+///
 /// This class replaces the old VocabularyApi with standardized error handling,
 /// type-safe responses, and centralized constants usage.
 class VocabularyApiV2 extends BaseApi {
   /// Create VocabularyApiV2 instance with optional custom Dio for testing
   VocabularyApiV2([super.customDio]);
+
   /// Add a new word to the vocabulary
   Future<ApiResponseV2<WordExplanation>> addWord(AddWordRequest request) async {
     validateInput({
@@ -23,7 +25,26 @@ class VocabularyApiV2 extends BaseApi {
     return await post<WordExplanation>(
       ApiConstants.vocabularyAdd,
       data: request.toJson(),
-      fromJson: (json) => WordExplanation.fromJson(json as Map<String, dynamic>),
+      fromJson:
+          (json) => WordExplanation.fromJson(json as Map<String, dynamic>),
+    );
+  }
+
+  /// Look up an explanation without adding the word to the user's list.
+  Future<ApiResponseV2<LookupWordResponse>> lookupWord(
+    AddWordRequest request,
+  ) async {
+    validateInput({
+      'wordText': request.wordText,
+      'learningLanguage': request.learningLanguage,
+      'explanationLanguage': request.explanationLanguage,
+    });
+
+    return await post<LookupWordResponse>(
+      ApiConstants.vocabularyLookup,
+      data: request.toJson(),
+      fromJson:
+          (json) => LookupWordResponse.fromJson(json as Map<String, dynamic>),
     );
   }
 
@@ -54,10 +75,12 @@ class VocabularyApiV2 extends BaseApi {
     return await get<PageData<WordExplanation>>(
       ApiConstants.vocabularyList,
       queryParameters: paginationParams,
-      fromJson: (json) => PageData<WordExplanation>.fromJson(
-        json as Map<String, dynamic>,
-        (wordJson) => WordExplanation.fromJson(wordJson as Map<String, dynamic>),
-      ),
+      fromJson:
+          (json) => PageData<WordExplanation>.fromJson(
+            json as Map<String, dynamic>,
+            (wordJson) =>
+                WordExplanation.fromJson(wordJson as Map<String, dynamic>),
+          ),
     );
   }
 
@@ -72,17 +95,22 @@ class VocabularyApiV2 extends BaseApi {
   }
 
   /// Refresh explanation for a word
-  Future<ApiResponseV2<WordExplanation>> refreshExplanation(int explanationId) async {
+  Future<ApiResponseV2<WordExplanation>> refreshExplanation(
+    int explanationId,
+  ) async {
     validateNumericField(explanationId, 'explanationId', min: 1);
 
     return await put<WordExplanation>(
       '${ApiConstants.vocabularyRefreshExplanation}/$explanationId',
-      fromJson: (json) => WordExplanation.fromJson(json as Map<String, dynamic>),
+      fromJson:
+          (json) => WordExplanation.fromJson(json as Map<String, dynamic>),
     );
   }
 
   /// Get memories (words for spaced repetition)
-  Future<ApiResponseV2<List<WordExplanation>>> getMemories(String localTimezone) async {
+  Future<ApiResponseV2<List<WordExplanation>>> getMemories(
+    String localTimezone,
+  ) async {
     validateStringField(
       localTimezone,
       'localTimezone',
@@ -92,13 +120,13 @@ class VocabularyApiV2 extends BaseApi {
 
     return await get<List<WordExplanation>>(
       ApiConstants.vocabularyMemories,
-      queryParameters: {
-        ApiConstants.paramLocalTimezone: localTimezone,
-      },
+      queryParameters: {ApiConstants.paramLocalTimezone: localTimezone},
       fromJson: (json) {
         final list = json as List<dynamic>;
         return list
-            .map((item) => WordExplanation.fromJson(item as Map<String, dynamic>))
+            .map(
+              (item) => WordExplanation.fromJson(item as Map<String, dynamic>),
+            )
             .toList();
       },
     );
@@ -132,7 +160,9 @@ class VocabularyApiV2 extends BaseApi {
       fromJson: (json) {
         final list = json as List<dynamic>;
         return list
-            .map((item) => WordExplanation.fromJson(item as Map<String, dynamic>))
+            .map(
+              (item) => WordExplanation.fromJson(item as Map<String, dynamic>),
+            )
             .toList();
       },
     );
@@ -145,13 +175,24 @@ class VocabularyApiV2 extends BaseApi {
     String explanationLanguage,
   ) async {
     validateNumericField(wordCollectionId, 'wordCollectionId', min: 1);
-    validateStringField(learningLanguage, 'learningLanguage', minLength: 2, maxLength: 10);
-    validateStringField(explanationLanguage, 'explanationLanguage', minLength: 2, maxLength: 10);
+    validateStringField(
+      learningLanguage,
+      'learningLanguage',
+      minLength: 2,
+      maxLength: 10,
+    );
+    validateStringField(
+      explanationLanguage,
+      'explanationLanguage',
+      minLength: 2,
+      maxLength: 10,
+    );
 
     return await get<ExplanationsResponse>(
       '${ApiConstants.vocabularyExplanations}/$wordCollectionId/$learningLanguage/$explanationLanguage',
       queryParameters: {},
-      fromJson: (json) => ExplanationsResponse.fromJson(json as Map<String, dynamic>),
+      fromJson:
+          (json) => ExplanationsResponse.fromJson(json as Map<String, dynamic>),
     );
   }
 

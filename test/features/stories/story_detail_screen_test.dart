@@ -367,8 +367,9 @@ void main() {
     await pumpFrames(tester);
   }
 
-  /// Every distinct tap recognizer in the rendered story content, in the order
-  /// the spans appear — one per sentence.
+  /// Sentence recognizers are shared by separators and punctuation. Word
+  /// recognizers occur only once, so ignore those to exercise the preserved
+  /// sentence-playback path without opening the lookup sheet.
   List<TapGestureRecognizer> recognizersInOrder(WidgetTester tester) {
     final text = tester.widget<Text>(
       find
@@ -378,12 +379,12 @@ void main() {
           )
           .first,
     );
-    final found = <TapGestureRecognizer>[];
+    final counts = <TapGestureRecognizer, int>{};
     void visit(InlineSpan span) {
       if (span is TextSpan) {
         final recognizer = span.recognizer;
-        if (recognizer is TapGestureRecognizer && !found.contains(recognizer)) {
-          found.add(recognizer);
+        if (recognizer is TapGestureRecognizer) {
+          counts.update(recognizer, (count) => count + 1, ifAbsent: () => 1);
         }
         for (final child in span.children ?? const <InlineSpan>[]) {
           visit(child);
@@ -392,7 +393,10 @@ void main() {
     }
 
     visit(text.textSpan!);
-    return found;
+    return counts.entries
+        .where((entry) => entry.value > 1)
+        .map((entry) => entry.key)
+        .toList(growable: false);
   }
 
   group('StoryDetailScreen read-aloud', () {
@@ -416,7 +420,7 @@ void main() {
       expect(tts.spoken, ['She waited.', 'Then it rained.']);
     });
 
-    testWidgets('tapping a sentence plays that sentence, by index', (
+    testWidgets('tapping sentence punctuation plays that sentence, by index', (
       tester,
     ) async {
       await pumpScreen(
@@ -428,7 +432,7 @@ void main() {
       expect(
         recognizers.length,
         3,
-        reason: 'one recognizer per sentence, shared by its spans',
+        reason: 'one sentence recognizer per sentence, shared by separators',
       );
 
       // The middle sentence spans three TextSpans (plain, bold, plain); its
@@ -452,7 +456,7 @@ void main() {
               tester.element(find.byType(StoryDetailScreen)),
             ).newWordsPalette;
 
-        Color? backgroundOf(int spanIndex) {
+        Color? backgroundOf(String textValue) {
           final text = tester.widget<Text>(
             find
                 .descendant(
@@ -461,28 +465,40 @@ void main() {
                 )
                 .first,
           );
-          final children = (text.textSpan! as TextSpan).children!;
-          return (children[spanIndex] as TextSpan).style?.backgroundColor;
+          TextSpan? found;
+          void visit(InlineSpan span) {
+            if (found != null || span is! TextSpan) return;
+            if (span.text == textValue) {
+              found = span;
+              return;
+            }
+            for (final child in span.children ?? const <InlineSpan>[]) {
+              visit(child);
+            }
+          }
+
+          visit(text.textSpan!);
+          return found?.style?.backgroundColor;
         }
 
         expect(
-          backgroundOf(0),
+          backgroundOf('She'),
           colors.accentSoft,
-          reason: 'sentence 0 uses the accent-soft highlight',
+          reason: 'sentence 0 word spans use the accent-soft highlight',
         );
-        expect(backgroundOf(1), isNull);
+        expect(backgroundOf('Then'), isNull);
 
         // Finish sentence 0; the highlight moves on, then clears at the end.
         tts.pending.removeAt(0).complete(TtsSpeakOutcome.completed);
         await tester.pump();
-        expect(backgroundOf(0), isNull);
-        expect(backgroundOf(1), colors.accentSoft);
+        expect(backgroundOf('She'), isNull);
+        expect(backgroundOf('Then'), colors.accentSoft);
 
         tts.pending.removeAt(0).complete(TtsSpeakOutcome.completed);
         await tester.pump();
-        expect(backgroundOf(0), isNull);
+        expect(backgroundOf('She'), isNull);
         expect(
-          backgroundOf(1),
+          backgroundOf('Then'),
           isNull,
           reason: 'the highlight clears at the end',
         );

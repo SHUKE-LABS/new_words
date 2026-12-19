@@ -2,6 +2,7 @@ import 'package:new_words/app_config.dart';
 import 'package:new_words/entities/add_word_request.dart';
 import 'package:new_words/entities/word_explanation.dart';
 import 'package:new_words/entities/explanations_response.dart';
+import 'package:new_words/entities/lookup_word_response.dart';
 import 'package:new_words/common/foundation/foundation.dart';
 import 'package:new_words/services/vocabulary_service_v2.dart';
 import 'package:new_words/user_session.dart'; // To get language preferences
@@ -185,6 +186,27 @@ class VocabularyProvider extends AuthAwareProvider {
     return null;
   }
 
+  /// Looks up a word explanation without adding it to the user's list.
+  Future<LookupWordResponse> lookupWord(String wordText) async {
+    final session = UserSession();
+    final learningLanguage = session.currentLearningLanguage;
+    final nativeLanguage = session.nativeLanguage;
+
+    if (learningLanguage == null || learningLanguage.isEmpty) {
+      throw const ApiBusinessException('Learning language not set.');
+    }
+    if (nativeLanguage == null || nativeLanguage.isEmpty) {
+      throw const ApiBusinessException('Native language not set.');
+    }
+
+    final request = AddWordRequest(
+      wordText: wordText,
+      learningLanguage: learningLanguage,
+      explanationLanguage: nativeLanguage,
+    );
+    return _vocabularyService.lookupWord(request);
+  }
+
   /// Polls the backend until the explanation is ready.
   ///
   /// The backend answers `status == 1` while the explanation job is still
@@ -217,9 +239,10 @@ class VocabularyProvider extends AuthAwareProvider {
 
       await Future.delayed(delay);
       final nextDelayMs = delay.inMilliseconds * 2;
-      delay = nextDelayMs >= maxRetryDelay.inMilliseconds
-          ? maxRetryDelay
-          : Duration(milliseconds: nextDelayMs);
+      delay =
+          nextDelayMs >= maxRetryDelay.inMilliseconds
+              ? maxRetryDelay
+              : Duration(milliseconds: nextDelayMs);
     }
 
     throw const ApiBusinessException(

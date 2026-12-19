@@ -4,17 +4,24 @@ import 'package:markdown/markdown.dart' as md;
 import 'package:new_words/entities/word_explanation.dart';
 import 'package:new_words/theme/new_words_theme.dart';
 import 'package:new_words/utils/markdown_parser.dart';
+import 'package:new_words/utils/learning_word_tokenizer.dart';
 
 /// Widget that displays markdown with inline TTS buttons for sample sentences
 class TtsMarkdownWidget extends StatefulWidget {
   final WordExplanation explanation;
   final Future<void> Function(String sentence) onSpeak;
+  final Future<void> Function(String word)? onWordTap;
+  final MarkdownTapLinkCallback? onTapLink;
+  final bool showTts;
   final MarkdownStyleSheet? styleSheet;
 
   const TtsMarkdownWidget({
     super.key,
     required this.explanation,
     required this.onSpeak,
+    this.onWordTap,
+    this.onTapLink,
+    this.showTts = true,
     this.styleSheet,
   });
 
@@ -40,7 +47,9 @@ class _TtsMarkdownWidgetState extends State<TtsMarkdownWidget> {
   @override
   void didUpdateWidget(TtsMarkdownWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.explanation != widget.explanation) {
+    if (oldWidget.explanation != widget.explanation ||
+        oldWidget.onWordTap != widget.onWordTap ||
+        oldWidget.showTts != widget.showTts) {
       _sentencesWithTts.clear();
       _processedMarkdown = _processMarkdown(
         widget.explanation.markdownExplanation,
@@ -58,6 +67,9 @@ class _TtsMarkdownWidgetState extends State<TtsMarkdownWidget> {
       styleSheet: widget.styleSheet,
       sentencesWithTts: _sentencesWithTts,
       onSpeak: widget.onSpeak,
+      onWordTap: widget.onWordTap,
+      onTapLink: widget.onTapLink,
+      showTts: widget.showTts,
     );
   }
 
@@ -83,22 +95,33 @@ class _TtsMarkdownWidgetState extends State<TtsMarkdownWidget> {
         activeListIndent = _leadingWhitespace(line);
       }
 
-      if (isListItem || isContinuation) {
-        final runs = MarkdownParser.extractLearningLanguageRuns(
-          line,
-          learningLanguage,
-        );
-        if (runs.isNotEmpty) {
-          var annotatedLine = line;
-          for (final run in runs.reversed) {
-            annotatedLine =
-                '${annotatedLine.substring(0, run.end)} **🔊**'
-                '${annotatedLine.substring(run.end)}';
+      final runs = MarkdownParser.extractLearningLanguageRuns(
+        line,
+        learningLanguage,
+      );
+      if (runs.isNotEmpty &&
+          (isListItem || isContinuation || widget.onWordTap != null)) {
+        var annotatedLine = line;
+        for (final run in runs.reversed) {
+          var annotatedRun = line.substring(run.start, run.end);
+          if (widget.onWordTap != null) {
+            annotatedRun = LearningWordTokenizer.annotateRun(
+              annotatedRun,
+              learningLanguage,
+            );
           }
-          sentencesWithTts.addAll(runs.map((run) => run.text));
-          processed.add(annotatedLine);
-          continue;
+          if ((isListItem || isContinuation) && widget.showTts) {
+            annotatedRun = '$annotatedRun **🔊**';
+          }
+          annotatedLine =
+              '${annotatedLine.substring(0, run.start)}$annotatedRun'
+              '${annotatedLine.substring(run.end)}';
         }
+        if ((isListItem || isContinuation) && widget.showTts) {
+          sentencesWithTts.addAll(runs.map((run) => run.text));
+        }
+        processed.add(annotatedLine);
+        continue;
       }
 
       if (!isListItem && !isContinuation && line.trim().isNotEmpty) {
@@ -132,6 +155,9 @@ class _TtsMarkdownBody extends StatefulWidget {
   final MarkdownStyleSheet? styleSheet;
   final List<String> sentencesWithTts;
   final Future<void> Function(String sentence) onSpeak;
+  final Future<void> Function(String word)? onWordTap;
+  final MarkdownTapLinkCallback? onTapLink;
+  final bool showTts;
 
   const _TtsMarkdownBody({
     required this.data,
@@ -139,6 +165,9 @@ class _TtsMarkdownBody extends StatefulWidget {
     this.styleSheet,
     required this.sentencesWithTts,
     required this.onSpeak,
+    this.onWordTap,
+    this.onTapLink,
+    required this.showTts,
   });
 
   @override
@@ -157,6 +186,13 @@ class _TtsMarkdownBodyState extends State<_TtsMarkdownBody> {
       data: widget.data,
       selectable: widget.selectable,
       styleSheet: widget.styleSheet,
+      onTapLink: (text, href, title) {
+        if (href?.startsWith('lookup:') == true) {
+          widget.onWordTap?.call(text);
+        } else {
+          widget.onTapLink?.call(text, href, title);
+        }
+      },
       builders: {
         'strong': _TtsStrongBuilder(
           sentencesWithTts: widget.sentencesWithTts,

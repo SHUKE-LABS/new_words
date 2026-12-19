@@ -1,5 +1,5 @@
 /// Centralized constants for API endpoints, headers, and response fields
-/// 
+///
 /// This class contains all API-related constants to eliminate magic strings
 /// and ensure consistency across the application.
 class ApiConstants {
@@ -9,7 +9,7 @@ class ApiConstants {
   // ======================
   // API ENDPOINTS
   // ======================
-  
+
   // Authentication endpoints
   static const String authLogin = '/auth/login';
   static const String authRegister = '/auth/register';
@@ -18,12 +18,12 @@ class ApiConstants {
   static const String accountChangePassword = '/account/changePassword';
   static const String accountUpdateLanguages = '/account/updateLanguages';
   static const String accountDelete = '/account/delete';
-  
+
   // Settings endpoints
   static const String settingsLanguages = '/settings/languages';
   static const String settingsGetAll = '/settings/getAll';
   static const String settingsUpsert = '/settings/upsert';
-  
+
   // Stories endpoints
   static const String storiesMyStories = '/stories/MyStories';
   static const String storiesStorySquare = '/stories/StorySquare';
@@ -31,16 +31,19 @@ class ApiConstants {
   static const String storiesGenerate = '/stories/Generate';
   static const String storiesToggleFavorite = '/stories/ToggleFavorite';
   static const String storiesMarkAsRead = '/stories/MarkAsRead';
-  
+
   // Vocabulary endpoints
   static const String vocabularyAdd = '/vocabulary/add';
+  static const String vocabularyLookup = '/vocabulary/lookup';
   static const String vocabularyList = '/vocabulary/list';
   static const String vocabularyDelete = '/vocabulary/delete';
-  static const String vocabularyRefreshExplanation = '/vocabulary/refreshExplanation';
+  static const String vocabularyRefreshExplanation =
+      '/vocabulary/refreshExplanation';
   static const String vocabularyMemories = '/vocabulary/Memories';
   static const String vocabularyMemoriesOn = '/vocabulary/MemoriesOn';
   static const String vocabularyExplanations = '/vocabulary/explanations';
-  static const String vocabularySwitchExplanation = '/vocabulary/switchExplanation';
+  static const String vocabularySwitchExplanation =
+      '/vocabulary/switchExplanation';
 
   // Entitlement endpoints
   static const String entitlementStatus = '/Entitlement/Status';
@@ -49,50 +52,51 @@ class ApiConstants {
   // Backend business error codes
   static const int freeWordCapReachedErrorCode = 42901;
   static const int appleVerificationFailedErrorCode = 42902;
-  
+
   // ======================
   // HTTP HEADERS
   // ======================
-  
+
   static const String headerContentType = 'Content-Type';
   static const String headerAuthorization = 'Authorization';
   static const String headerAllowAnonymous = 'AllowAnonymous';
   static const String headerAccept = 'Accept';
   static const String headerUserAgent = 'User-Agent';
-  
+
   // Header values
   static const String contentTypeJson = 'application/json';
   static const String contentTypeFormData = 'application/x-www-form-urlencoded';
   static const String bearerPrefix = 'Bearer ';
   static const String allowAnonymousValue = 'true';
-  
+
   // ======================
   // RESPONSE FIELDS
   // ======================
-  
+
   // Standard response fields
   static const String responseFieldSuccessful = 'successful';
   static const String responseFieldData = 'data';
   static const String responseFieldMessage = 'message';
   static const String responseFieldErrorCode = 'errorCode';
-  
+
   // Authentication response fields
   static const String responseFieldToken = 'token';
   static const String responseFieldUserId = 'userId';
   static const String responseFieldEmail = 'email';
   static const String responseFieldNativeLanguage = 'nativeLanguage';
-  static const String responseFieldCurrentLearningLanguage = 'currentLearningLanguage';
-  
+  static const String responseFieldCurrentLearningLanguage =
+      'currentLearningLanguage';
+
   // Pagination fields
   static const String requestFieldPageNumber = 'pageNumber';
   static const String requestFieldPageSize = 'pageSize';
   static const String requestFieldLocalTimezone = 'localTimezone';
   static const String requestFieldYyyyMMdd = 'yyyyMMdd';
-  
+
   // ======================
   // QUERY PARAMETERS
   // ======================
-  
+
   // Common query parameters
   static const String paramEmail = 'email';
   static const String paramPassword = 'password';
@@ -102,21 +106,22 @@ class ApiConstants {
   static const String paramPageSize = 'pageSize';
   static const String paramLocalTimezone = 'localTimezone';
   static const String paramYyyyMMdd = 'yyyyMMdd';
-  
+
   // ======================
   // DEFAULT VALUES
   // ======================
-  
+
   static const int defaultPageSize = 20;
   static const int maxPageSize = 100;
   static const int minPageSize = 1;
   static const int defaultTimeout = 30000; // 30 seconds
-  static const int longRunningTimeout = 300000; // 5 minutes for story generation
-  
+  static const int longRunningTimeout =
+      300000; // 5 minutes for story generation
+
   // ======================
   // UTILITY METHODS
   // ======================
-  
+
   /// Get all endpoint paths as a set for validation
   static Set<String> get allEndpoints => {
     authLogin,
@@ -136,6 +141,7 @@ class ApiConstants {
     storiesToggleFavorite,
     storiesMarkAsRead,
     vocabularyAdd,
+    vocabularyLookup,
     vocabularyList,
     vocabularyDelete,
     vocabularyRefreshExplanation,
@@ -146,7 +152,7 @@ class ApiConstants {
     entitlementStatus,
     entitlementVerifyApple,
   };
-  
+
   /// Get all header names as a set for validation
   static Set<String> get allHeaders => {
     headerContentType,
@@ -155,7 +161,7 @@ class ApiConstants {
     headerAccept,
     headerUserAgent,
   };
-  
+
   /// Get all response field names as a set for validation
   static Set<String> get allResponseFields => {
     responseFieldSuccessful,
@@ -168,12 +174,12 @@ class ApiConstants {
     responseFieldNativeLanguage,
     responseFieldCurrentLearningLanguage,
   };
-  
+
   /// Validate that an endpoint exists in the defined constants
   static bool isValidEndpoint(String endpoint) {
     return allEndpoints.contains(endpoint);
   }
-  
+
   /// Get endpoints grouped by category for better organization
   static Map<String, Set<String>> get endpointsByCategory => {
     'authentication': {
@@ -185,11 +191,7 @@ class ApiConstants {
       accountUpdateLanguages,
       accountDelete,
     },
-    'settings': {
-      settingsLanguages,
-      settingsGetAll,
-      settingsUpsert,
-    },
+    'settings': {settingsLanguages, settingsGetAll, settingsUpsert},
     'stories': {
       storiesMyStories,
       storiesStorySquare,
@@ -200,6 +202,7 @@ class ApiConstants {
     },
     'vocabulary': {
       vocabularyAdd,
+      vocabularyLookup,
       vocabularyList,
       vocabularyDelete,
       vocabularyRefreshExplanation,
@@ -208,9 +211,6 @@ class ApiConstants {
       vocabularyExplanations,
       vocabularySwitchExplanation,
     },
-    'entitlement': {
-      entitlementStatus,
-      entitlementVerifyApple,
-    },
+    'entitlement': {entitlementStatus, entitlementVerifyApple},
   };
 }
