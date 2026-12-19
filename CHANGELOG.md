@@ -2,6 +2,14 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
+## v1.24.8 (2026-12-19)
+
+### Fixes
+- fix: upgrade Play Billing dependency (#171)
+
+### Other Changes
+- release: v1.24.8
+
 ## v1.24.7 … v1.24.3 (2026-12-18)
 
 ### Fixes
