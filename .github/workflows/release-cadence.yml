@@ -20,7 +20,6 @@ jobs:
     env:
       GH_REPO: ${{ github.repository }}
       GH_TOKEN: ${{ github.token }}
-      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
 
     steps:
       - name: Evaluate mobile release gate
@@ -143,6 +142,5 @@ jobs:
 
           gh workflow run mobile_release.yml \
             --repo "${GH_REPO}" \
-            --ref "${DEFAULT_BRANCH}" \
             -f "tag=${latest_tag}"
           write_summary "dispatched mobile_release.yml for ${latest_tag}"
