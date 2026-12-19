@@ -5852,7 +5852,6 @@ SOFTWARE.
 --------------------------------------------------------------------------------
 flutter_lints
 flutter_markdown
-in_app_purchase
 in_app_purchase_platform_interface
 path_provider
 path_provider_linux
@@ -21504,6 +21503,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 --------------------------------------------------------------------------------
+in_app_purchase
 in_app_purchase_android
 in_app_purchase_storekit
 path_provider_android
