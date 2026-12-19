@@ -15,6 +15,7 @@ import 'package:new_words/services/tts_service.dart';
 import 'package:new_words/services/content_report_service.dart';
 import 'package:new_words/services/legal_link_launcher.dart';
 import 'package:new_words/features/word_detail/widgets/tts_markdown_builder.dart';
+import 'package:new_words/features/word_lookup/widgets/word_lookup_sheet.dart';
 import 'package:new_words/dependency_injection.dart';
 import 'package:new_words/theme/new_words_theme.dart';
 
@@ -229,6 +230,10 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
       sentence,
       language: _currentExplanation.learningLanguage,
     );
+  }
+
+  Future<void> _openWordLookup(String word) {
+    return WordLookupSheet.show(context, word);
   }
 
   @override
@@ -488,18 +493,13 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    if (_ttsService.isSupported)
-                      TtsMarkdownWidget(
-                        explanation: _currentExplanation,
-                        onSpeak: _speakSentence,
-                        styleSheet: explanationStyle,
-                      )
-                    else
-                      MarkdownBody(
-                        data: _currentExplanation.markdownExplanation,
-                        selectable: true,
-                        styleSheet: explanationStyle,
-                      ),
+                    TtsMarkdownWidget(
+                      explanation: _currentExplanation,
+                      onSpeak: _speakSentence,
+                      onWordTap: _openWordLookup,
+                      showTts: _ttsService.isSupported,
+                      styleSheet: explanationStyle,
+                    ),
                     const SizedBox(height: 12),
                     Text(
                       '${AppLocalizations.of(context)!.generatedByPrefix} ${_currentExplanation.providerModelName ?? AppLocalizations.of(context)!.unknownModel}',

@@ -15,6 +15,7 @@ import 'package:new_words/features/practice/presentation/speaking_view.dart';
 import 'package:new_words/features/practice/utils/listening_set_builder.dart';
 import 'package:new_words/features/stories/controllers/story_audio_controller.dart';
 import 'package:new_words/features/stories/utils/sentence_segmenter.dart';
+import 'package:new_words/features/word_lookup/widgets/word_lookup_sheet.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/providers/stories_provider.dart';
 import 'package:new_words/services/mic_permission_service.dart';
@@ -24,6 +25,7 @@ import 'package:new_words/services/stt_service.dart';
 import 'package:new_words/services/tts_service.dart';
 import 'package:new_words/theme/new_words_theme.dart';
 import 'package:new_words/utils/platform_info.dart';
+import 'package:new_words/utils/learning_word_tokenizer.dart';
 import 'package:new_words/utils/util.dart';
 
 /// The three ways to work through one story, in the order they are offered.
@@ -81,6 +83,11 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
   /// One recognizer per sentence, shared by all spans of that sentence.
   final List<TapGestureRecognizer> _sentenceRecognizers = [];
 
+  /// One recognizer per tappable word position. The story content is stable for
+  /// the lifetime of this screen, so these can be safely reused across the
+  /// playback-highlight rebuilds.
+  final Map<String, TapGestureRecognizer> _wordRecognizers = {};
+
   @override
   void initState() {
     super.initState();
@@ -132,7 +139,21 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
     for (final recognizer in _sentenceRecognizers) {
       recognizer.dispose();
     }
+    for (final recognizer in _wordRecognizers.values) {
+      recognizer.dispose();
+    }
     super.dispose();
+  }
+
+  Future<void> _openWordLookup(String word) {
+    return WordLookupSheet.show(context, word);
+  }
+
+  TapGestureRecognizer _wordRecognizer(String key, String word) {
+    return _wordRecognizers.putIfAbsent(
+      key,
+      () => TapGestureRecognizer()..onTap = () => _openWordLookup(word),
+    );
   }
 
   void _showAudioMessage(String message) {
@@ -408,17 +429,22 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
   /// Renders the story as one flowing paragraph of per-sentence span groups.
   ///
   /// `SelectableText.rich` does not dispatch span recognizers, so the content
-  /// is a `SelectionArea` + `Text.rich`: selection still works and each
-  /// sentence can be tapped to play it. Styles are unchanged from the previous
-  /// flat-span rendering.
+  /// is a `SelectionArea` + `Text.rich`. Learning-language word spans open the
+  /// lookup sheet; the sentence recognizer remains on separators and
+  /// punctuation so playback controls, highlighting, and selection stay
+  /// available. A word glyph intentionally no longer starts sentence playback.
   Widget _buildStoryContent(ThemeData theme) {
     final sentences = _audio.sentences;
     if (sentences.isEmpty) {
       return SelectionArea(
         child: Text.rich(
           TextSpan(
-            text: widget.story.content,
-            style: theme.textTheme.bodyLarge?.copyWith(height: 1.6),
+            children: _buildTokenSpans(
+              widget.story.content,
+              theme.textTheme.bodyLarge?.copyWith(height: 1.6),
+              sentenceRecognizer: null,
+              keyPrefix: 'empty',
+            ),
           ),
         ),
       );
@@ -433,6 +459,7 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
             _buildSentenceSpans(
               sentences[i],
               theme,
+              sentenceIndex: i,
               recognizer: _sentenceRecognizers[i],
               highlighted: _audio.currentIndex == i,
             ),
@@ -448,6 +475,7 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
   List<InlineSpan> _buildSentenceSpans(
     SentenceSpan sentence,
     ThemeData theme, {
+    required int sentenceIndex,
     required TapGestureRecognizer recognizer,
     required bool highlighted,
   }) {
@@ -483,11 +511,12 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
     for (final match in matches) {
       // Add regular text before the match
       if (match.start > lastEnd) {
-        spans.add(
-          TextSpan(
-            text: content.substring(lastEnd, match.start),
-            style: plainStyle,
-            recognizer: recognizer,
+        spans.addAll(
+          _buildTokenSpans(
+            content.substring(lastEnd, match.start),
+            plainStyle,
+            sentenceRecognizer: recognizer,
+            keyPrefix: '$sentenceIndex:$lastEnd',
           ),
         );
       }
@@ -495,20 +524,24 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
       // Determine if it's bold or underline and add styled text
       if (match.group(1) != null) {
         // **bold** syntax
-        spans.add(
-          TextSpan(
-            text: match.group(2) ?? '',
-            style: boldStyle,
-            recognizer: recognizer,
+        final text = match.group(2) ?? '';
+        spans.addAll(
+          _buildTokenSpans(
+            text,
+            boldStyle,
+            sentenceRecognizer: recognizer,
+            keyPrefix: '$sentenceIndex:${match.start}',
           ),
         );
       } else if (match.group(3) != null) {
         // __underline__ syntax
-        spans.add(
-          TextSpan(
-            text: match.group(4) ?? '',
-            style: underlineStyle,
-            recognizer: recognizer,
+        final text = match.group(4) ?? '';
+        spans.addAll(
+          _buildTokenSpans(
+            text,
+            underlineStyle,
+            sentenceRecognizer: recognizer,
+            keyPrefix: '$sentenceIndex:${match.start}',
           ),
         );
       }
@@ -518,15 +551,68 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
 
     // Add remaining text after the last match
     if (lastEnd < content.length) {
-      spans.add(
-        TextSpan(
-          text: content.substring(lastEnd),
-          style: plainStyle,
-          recognizer: recognizer,
+      spans.addAll(
+        _buildTokenSpans(
+          content.substring(lastEnd),
+          plainStyle,
+          sentenceRecognizer: recognizer,
+          keyPrefix: '$sentenceIndex:$lastEnd',
         ),
       );
     }
 
+    return spans;
+  }
+
+  List<InlineSpan> _buildTokenSpans(
+    String text,
+    TextStyle? style, {
+    required TapGestureRecognizer? sentenceRecognizer,
+    required String keyPrefix,
+  }) {
+    final tokens = LearningWordTokenizer.tokenize(text);
+    if (tokens.isEmpty) {
+      return [
+        TextSpan(text: text, style: style, recognizer: sentenceRecognizer),
+      ];
+    }
+
+    final supportsWordLinks = LearningWordTokenizer.supportsWordLinks(
+      widget.story.learningLanguage,
+    );
+    final spans = <InlineSpan>[];
+    var lastEnd = 0;
+    for (final token in tokens) {
+      if (token.start > lastEnd) {
+        spans.add(
+          TextSpan(
+            text: text.substring(lastEnd, token.start),
+            style: style,
+            recognizer: sentenceRecognizer,
+          ),
+        );
+      }
+      spans.add(
+        TextSpan(
+          text: token.text,
+          style: style,
+          recognizer:
+              supportsWordLinks
+                  ? _wordRecognizer('$keyPrefix:${token.start}', token.text)
+                  : sentenceRecognizer,
+        ),
+      );
+      lastEnd = token.end;
+    }
+    if (lastEnd < text.length) {
+      spans.add(
+        TextSpan(
+          text: text.substring(lastEnd),
+          style: style,
+          recognizer: sentenceRecognizer,
+        ),
+      );
+    }
     return spans;
   }
 
@@ -861,20 +947,23 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
               runSpacing: 8,
               children:
                   story.vocabularyWords.map((word) {
-                    return Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: colors.accentSoft,
-                        borderRadius: radii.pill,
-                      ),
-                      child: Text(
-                        word,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: colors.accent,
-                          fontWeight: FontWeight.w700,
+                    return GestureDetector(
+                      onTap: () => _openWordLookup(word),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: colors.accentSoft,
+                          borderRadius: radii.pill,
+                        ),
+                        child: Text(
+                          word,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: colors.accent,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     );

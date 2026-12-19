@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,6 +33,9 @@ void main() {
   Widget wrap({
     required WordExplanation wordExplanation,
     required Future<void> Function(String sentence) onSpeak,
+    Future<void> Function(String word)? onWordTap,
+    MarkdownTapLinkCallback? onTapLink,
+    bool showTts = true,
     MarkdownStyleSheet? styleSheet,
   }) {
     return MaterialApp(
@@ -40,6 +44,9 @@ void main() {
         body: TtsMarkdownWidget(
           explanation: wordExplanation,
           onSpeak: onSpeak,
+          onWordTap: onWordTap,
+          onTapLink: onTapLink,
+          showTts: showTts,
           styleSheet: styleSheet,
         ),
       ),
@@ -100,6 +107,73 @@ void main() {
     expect(boldSpan, isNotNull);
     expect(boldSpan!.style?.color, strongStyle.color);
     expect(boldSpan.style?.fontWeight, strongStyle.fontWeight);
+  });
+
+  testWidgets(
+    'adds word lookup links while preserving ordinary Markdown links',
+    (tester) async {
+      final lookedUp = <String>[];
+      final ordinaryLinks = <String>[];
+
+      await tester.pumpWidget(
+        wrap(
+          wordExplanation: explanation(
+            '- **calm** — 平静\n'
+            '  [river](https://example.com) flows.\n',
+          ),
+          onSpeak: (_) async {},
+          onWordTap: (word) async => lookedUp.add(word),
+          onTapLink: (text, href, title) {
+            ordinaryLinks.add('$text|$href|$title');
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final selectable = tester.widget<SelectableText>(
+        find.byType(SelectableText).first,
+      );
+      final calmSpan = findTextSpan(selectable.textSpan!, 'calm');
+      final riverSpan = findTextSpan(selectable.textSpan!, 'river');
+      final nativeSpan = findTextSpan(selectable.textSpan!, '平静');
+
+      expect(calmSpan?.recognizer, isA<TapGestureRecognizer>());
+      expect(riverSpan?.recognizer, isA<TapGestureRecognizer>());
+      expect(nativeSpan?.recognizer, isNull);
+
+      (calmSpan!.recognizer! as TapGestureRecognizer).onTap!();
+      (riverSpan!.recognizer! as TapGestureRecognizer).onTap!();
+      await tester.pump();
+
+      expect(lookedUp, ['calm']);
+      expect(ordinaryLinks, ['river|https://example.com|']);
+      expect(find.byIcon(Icons.volume_up), findsNWidgets(2));
+    },
+  );
+
+  testWidgets('keeps word links when TTS is unavailable', (tester) async {
+    final lookedUp = <String>[];
+
+    await tester.pumpWidget(
+      wrap(
+        wordExplanation: explanation('- **calm** — 平静'),
+        onSpeak: (_) async {},
+        onWordTap: (word) async => lookedUp.add(word),
+        showTts: false,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final selectable = tester.widget<SelectableText>(
+      find.byType(SelectableText).first,
+    );
+    final calmSpan = findTextSpan(selectable.textSpan!, 'calm');
+    expect(calmSpan?.recognizer, isA<TapGestureRecognizer>());
+    expect(find.byIcon(Icons.volume_up), findsNothing);
+
+    (calmSpan!.recognizer! as TapGestureRecognizer).onTap!();
+    await tester.pump();
+    expect(lookedUp, ['calm']);
   });
 
   testWidgets('keeps two speaker buttons and speaks their matching sentences', (

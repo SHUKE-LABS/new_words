@@ -3,16 +3,17 @@
 // Do not manually edit this file.
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
-import 'dart:async' as _i6;
+import 'dart:async' as _i7;
 
 import 'package:mockito/mockito.dart' as _i1;
-import 'package:mockito/src/dummies.dart' as _i8;
-import 'package:new_words/common/foundation/foundation.dart' as _i9;
-import 'package:new_words/entities/add_word_request.dart' as _i7;
-import 'package:new_words/entities/explanations_response.dart' as _i5;
-import 'package:new_words/entities/page_data.dart' as _i3;
+import 'package:mockito/src/dummies.dart' as _i9;
+import 'package:new_words/common/foundation/foundation.dart' as _i10;
+import 'package:new_words/entities/add_word_request.dart' as _i8;
+import 'package:new_words/entities/explanations_response.dart' as _i6;
+import 'package:new_words/entities/lookup_word_response.dart' as _i3;
+import 'package:new_words/entities/page_data.dart' as _i4;
 import 'package:new_words/entities/word_explanation.dart' as _i2;
-import 'package:new_words/services/vocabulary_service_v2.dart' as _i4;
+import 'package:new_words/services/vocabulary_service_v2.dart' as _i5;
 
 // ignore_for_file: type=lint
 // ignore_for_file: avoid_redundant_argument_values
@@ -35,25 +36,31 @@ class _FakeWordExplanation_0 extends _i1.SmartFake
     : super(parent, parentInvocation);
 }
 
-class _FakePageData_1<T> extends _i1.SmartFake implements _i3.PageData<T> {
-  _FakePageData_1(Object parent, Invocation parentInvocation)
+class _FakeLookupWordResponse_1 extends _i1.SmartFake
+    implements _i3.LookupWordResponse {
+  _FakeLookupWordResponse_1(Object parent, Invocation parentInvocation)
     : super(parent, parentInvocation);
 }
 
-class _FakeRefreshExplanationResult_2 extends _i1.SmartFake
-    implements _i4.RefreshExplanationResult {
-  _FakeRefreshExplanationResult_2(Object parent, Invocation parentInvocation)
+class _FakePageData_2<T> extends _i1.SmartFake implements _i4.PageData<T> {
+  _FakePageData_2(Object parent, Invocation parentInvocation)
     : super(parent, parentInvocation);
 }
 
-class _FakeExplanationsResponse_3 extends _i1.SmartFake
-    implements _i5.ExplanationsResponse {
-  _FakeExplanationsResponse_3(Object parent, Invocation parentInvocation)
+class _FakeRefreshExplanationResult_3 extends _i1.SmartFake
+    implements _i5.RefreshExplanationResult {
+  _FakeRefreshExplanationResult_3(Object parent, Invocation parentInvocation)
     : super(parent, parentInvocation);
 }
 
-class _FakeFuture_4<T1> extends _i1.SmartFake implements _i6.Future<T1> {
-  _FakeFuture_4(Object parent, Invocation parentInvocation)
+class _FakeExplanationsResponse_4 extends _i1.SmartFake
+    implements _i6.ExplanationsResponse {
+  _FakeExplanationsResponse_4(Object parent, Invocation parentInvocation)
+    : super(parent, parentInvocation);
+}
+
+class _FakeFuture_5<T1> extends _i1.SmartFake implements _i7.Future<T1> {
+  _FakeFuture_5(Object parent, Invocation parentInvocation)
     : super(parent, parentInvocation);
 }
 
@@ -61,99 +68,112 @@ class _FakeFuture_4<T1> extends _i1.SmartFake implements _i6.Future<T1> {
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockVocabularyServiceV2 extends _i1.Mock
-    implements _i4.VocabularyServiceV2 {
+    implements _i5.VocabularyServiceV2 {
   MockVocabularyServiceV2() {
     _i1.throwOnMissingStub(this);
   }
 
   @override
-  _i6.Future<_i2.WordExplanation> addWord(_i7.AddWordRequest? request) =>
+  _i7.Future<_i2.WordExplanation> addWord(_i8.AddWordRequest? request) =>
       (super.noSuchMethod(
             Invocation.method(#addWord, [request]),
-            returnValue: _i6.Future<_i2.WordExplanation>.value(
+            returnValue: _i7.Future<_i2.WordExplanation>.value(
               _FakeWordExplanation_0(
                 this,
                 Invocation.method(#addWord, [request]),
               ),
             ),
           )
-          as _i6.Future<_i2.WordExplanation>);
+          as _i7.Future<_i2.WordExplanation>);
 
   @override
-  _i6.Future<Map<String, dynamic>> addWordRaw(_i7.AddWordRequest? request) =>
+  _i7.Future<_i3.LookupWordResponse> lookupWord(_i8.AddWordRequest? request) =>
+      (super.noSuchMethod(
+            Invocation.method(#lookupWord, [request]),
+            returnValue: _i7.Future<_i3.LookupWordResponse>.value(
+              _FakeLookupWordResponse_1(
+                this,
+                Invocation.method(#lookupWord, [request]),
+              ),
+            ),
+          )
+          as _i7.Future<_i3.LookupWordResponse>);
+
+  @override
+  _i7.Future<Map<String, dynamic>> addWordRaw(_i8.AddWordRequest? request) =>
       (super.noSuchMethod(
             Invocation.method(#addWordRaw, [request]),
-            returnValue: _i6.Future<Map<String, dynamic>>.value(
+            returnValue: _i7.Future<Map<String, dynamic>>.value(
               <String, dynamic>{},
             ),
           )
-          as _i6.Future<Map<String, dynamic>>);
+          as _i7.Future<Map<String, dynamic>>);
 
   @override
-  _i6.Future<_i3.PageData<_i2.WordExplanation>> listWords(
+  _i7.Future<_i4.PageData<_i2.WordExplanation>> listWords(
     int? pageNumber,
     int? pageSize,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#listWords, [pageNumber, pageSize]),
-            returnValue: _i6.Future<_i3.PageData<_i2.WordExplanation>>.value(
-              _FakePageData_1<_i2.WordExplanation>(
+            returnValue: _i7.Future<_i4.PageData<_i2.WordExplanation>>.value(
+              _FakePageData_2<_i2.WordExplanation>(
                 this,
                 Invocation.method(#listWords, [pageNumber, pageSize]),
               ),
             ),
           )
-          as _i6.Future<_i3.PageData<_i2.WordExplanation>>);
+          as _i7.Future<_i4.PageData<_i2.WordExplanation>>);
 
   @override
-  _i6.Future<void> deleteWord(int? wordId) =>
+  _i7.Future<void> deleteWord(int? wordId) =>
       (super.noSuchMethod(
             Invocation.method(#deleteWord, [wordId]),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
-  _i6.Future<_i4.RefreshExplanationResult> refreshExplanation(
+  _i7.Future<_i5.RefreshExplanationResult> refreshExplanation(
     _i2.WordExplanation? explanation,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#refreshExplanation, [explanation]),
-            returnValue: _i6.Future<_i4.RefreshExplanationResult>.value(
-              _FakeRefreshExplanationResult_2(
+            returnValue: _i7.Future<_i5.RefreshExplanationResult>.value(
+              _FakeRefreshExplanationResult_3(
                 this,
                 Invocation.method(#refreshExplanation, [explanation]),
               ),
             ),
           )
-          as _i6.Future<_i4.RefreshExplanationResult>);
+          as _i7.Future<_i5.RefreshExplanationResult>);
 
   @override
-  _i6.Future<List<_i2.WordExplanation>> getMemories(String? localTimezone) =>
+  _i7.Future<List<_i2.WordExplanation>> getMemories(String? localTimezone) =>
       (super.noSuchMethod(
             Invocation.method(#getMemories, [localTimezone]),
-            returnValue: _i6.Future<List<_i2.WordExplanation>>.value(
+            returnValue: _i7.Future<List<_i2.WordExplanation>>.value(
               <_i2.WordExplanation>[],
             ),
           )
-          as _i6.Future<List<_i2.WordExplanation>>);
+          as _i7.Future<List<_i2.WordExplanation>>);
 
   @override
-  _i6.Future<List<_i2.WordExplanation>> getMemoriesOnDate(
+  _i7.Future<List<_i2.WordExplanation>> getMemoriesOnDate(
     String? localTimezone,
     String? yyyyMMdd,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#getMemoriesOnDate, [localTimezone, yyyyMMdd]),
-            returnValue: _i6.Future<List<_i2.WordExplanation>>.value(
+            returnValue: _i7.Future<List<_i2.WordExplanation>>.value(
               <_i2.WordExplanation>[],
             ),
           )
-          as _i6.Future<List<_i2.WordExplanation>>);
+          as _i7.Future<List<_i2.WordExplanation>>);
 
   @override
-  _i6.Future<_i5.ExplanationsResponse> getExplanationsForWord(
+  _i7.Future<_i6.ExplanationsResponse> getExplanationsForWord(
     int? wordCollectionId,
     String? learningLanguage,
     String? explanationLanguage,
@@ -164,8 +184,8 @@ class MockVocabularyServiceV2 extends _i1.Mock
               learningLanguage,
               explanationLanguage,
             ]),
-            returnValue: _i6.Future<_i5.ExplanationsResponse>.value(
-              _FakeExplanationsResponse_3(
+            returnValue: _i7.Future<_i6.ExplanationsResponse>.value(
+              _FakeExplanationsResponse_4(
                 this,
                 Invocation.method(#getExplanationsForWord, [
                   wordCollectionId,
@@ -175,10 +195,10 @@ class MockVocabularyServiceV2 extends _i1.Mock
               ),
             ),
           )
-          as _i6.Future<_i5.ExplanationsResponse>);
+          as _i7.Future<_i6.ExplanationsResponse>);
 
   @override
-  _i6.Future<void> switchDefaultExplanation(
+  _i7.Future<void> switchDefaultExplanation(
     int? wordCollectionId,
     int? explanationId,
   ) =>
@@ -187,16 +207,16 @@ class MockVocabularyServiceV2 extends _i1.Mock
               wordCollectionId,
               explanationId,
             ]),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
   String createErrorMessage(String? operation, String? details) =>
       (super.noSuchMethod(
             Invocation.method(#createErrorMessage, [operation, details]),
-            returnValue: _i8.dummyValue<String>(
+            returnValue: _i9.dummyValue<String>(
               this,
               Invocation.method(#createErrorMessage, [operation, details]),
             ),
@@ -204,10 +224,10 @@ class MockVocabularyServiceV2 extends _i1.Mock
           as String);
 
   @override
-  T processResponse<T>(_i9.ApiResponseV2<T>? response) =>
+  T processResponse<T>(_i10.ApiResponseV2<T>? response) =>
       (super.noSuchMethod(
             Invocation.method(#processResponse, [response]),
-            returnValue: _i8.dummyValue<T>(
+            returnValue: _i9.dummyValue<T>(
               this,
               Invocation.method(#processResponse, [response]),
             ),
@@ -215,7 +235,7 @@ class MockVocabularyServiceV2 extends _i1.Mock
           as T);
 
   @override
-  void processVoidResponse(_i9.ApiResponseV2<void>? response) =>
+  void processVoidResponse(_i10.ApiResponseV2<void>? response) =>
       super.noSuchMethod(
         Invocation.method(#processVoidResponse, [response]),
         returnValueForMissingStub: null,
@@ -223,15 +243,15 @@ class MockVocabularyServiceV2 extends _i1.Mock
 
   @override
   T processResponseWithCustomError<T>(
-    _i9.ApiResponseV2<T>? response,
-    _i9.ServiceException Function(String?, int?, int?)? errorFactory,
+    _i10.ApiResponseV2<T>? response,
+    _i10.ServiceException Function(String?, int?, int?)? errorFactory,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#processResponseWithCustomError, [
               response,
               errorFactory,
             ]),
-            returnValue: _i8.dummyValue<T>(
+            returnValue: _i9.dummyValue<T>(
               this,
               Invocation.method(#processResponseWithCustomError, [
                 response,
@@ -242,34 +262,34 @@ class MockVocabularyServiceV2 extends _i1.Mock
           as T);
 
   @override
-  _i6.Future<T> safeApiCall<T>(_i6.Future<_i9.ApiResponseV2<T>>? apiCall) =>
+  _i7.Future<T> safeApiCall<T>(_i7.Future<_i10.ApiResponseV2<T>>? apiCall) =>
       (super.noSuchMethod(
             Invocation.method(#safeApiCall, [apiCall]),
             returnValue:
-                _i8.ifNotNull(
-                  _i8.dummyValueOrNull<T>(
+                _i9.ifNotNull(
+                  _i9.dummyValueOrNull<T>(
                     this,
                     Invocation.method(#safeApiCall, [apiCall]),
                   ),
-                  (T v) => _i6.Future<T>.value(v),
+                  (T v) => _i7.Future<T>.value(v),
                 ) ??
-                _FakeFuture_4<T>(
+                _FakeFuture_5<T>(
                   this,
                   Invocation.method(#safeApiCall, [apiCall]),
                 ),
           )
-          as _i6.Future<T>);
+          as _i7.Future<T>);
 
   @override
-  _i6.Future<void> safeVoidApiCall(
-    _i6.Future<_i9.ApiResponseV2<void>>? apiCall,
+  _i7.Future<void> safeVoidApiCall(
+    _i7.Future<_i10.ApiResponseV2<void>>? apiCall,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#safeVoidApiCall, [apiCall]),
-            returnValue: _i6.Future<void>.value(),
-            returnValueForMissingStub: _i6.Future<void>.value(),
+            returnValue: _i7.Future<void>.value(),
+            returnValueForMissingStub: _i7.Future<void>.value(),
           )
-          as _i6.Future<void>);
+          as _i7.Future<void>);
 
   @override
   R transformData<T, R>(
@@ -283,7 +303,7 @@ class MockVocabularyServiceV2 extends _i1.Mock
               [data, transformer],
               {#operationName: operationName},
             ),
-            returnValue: _i8.dummyValue<R>(
+            returnValue: _i9.dummyValue<R>(
               this,
               Invocation.method(
                 #transformData,
@@ -293,6 +313,24 @@ class MockVocabularyServiceV2 extends _i1.Mock
             ),
           )
           as R);
+
+  @override
+  void logOperation(String? operation, {Map<String, dynamic>? parameters}) =>
+      super.noSuchMethod(
+        Invocation.method(
+          #logOperation,
+          [operation],
+          {#parameters: parameters},
+        ),
+        returnValueForMissingStub: null,
+      );
+
+  @override
+  void logError(String? operation, _i10.ServiceException? error) =>
+      super.noSuchMethod(
+        Invocation.method(#logError, [operation, error]),
+        returnValueForMissingStub: null,
+      );
 
   @override
   void validateInput(Map<String, dynamic>? validations) => super.noSuchMethod(
@@ -356,22 +394,4 @@ class MockVocabularyServiceV2 extends _i1.Mock
             returnValue: <String, dynamic>{},
           )
           as Map<String, dynamic>);
-
-  @override
-  void logOperation(String? operation, {Map<String, dynamic>? parameters}) =>
-      super.noSuchMethod(
-        Invocation.method(
-          #logOperation,
-          [operation],
-          {#parameters: parameters},
-        ),
-        returnValueForMissingStub: null,
-      );
-
-  @override
-  void logError(String? operation, _i9.ServiceException? error) =>
-      super.noSuchMethod(
-        Invocation.method(#logError, [operation, error]),
-        returnValueForMissingStub: null,
-      );
 }
