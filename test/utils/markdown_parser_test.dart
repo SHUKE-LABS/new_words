@@ -6,46 +6,40 @@ void main() {
     test('English text returns true for en', () {
       expect(
         MarkdownParser.isLanguageText(
-            'The architect designed a beautiful library.', 'en'),
+          'The architect designed a beautiful library.',
+          'en',
+        ),
         isTrue,
       );
     });
 
     test('Chinese text returns false for en', () {
-      expect(
-        MarkdownParser.isLanguageText('形容运动员的表现远超常规水平。', 'en'),
-        isFalse,
-      );
+      expect(MarkdownParser.isLanguageText('形容运动员的表现远超常规水平。', 'en'), isFalse);
     });
 
     test('Mixed text with majority English returns true for en', () {
       expect(
         MarkdownParser.isLanguageText(
-            'The performance was extraordinary, breaking records.', 'en'),
+          'The performance was extraordinary, breaking records.',
+          'en',
+        ),
         isTrue,
       );
     });
 
     test('Mixed text with majority Chinese returns false for en', () {
       expect(
-        MarkdownParser.isLanguageText(
-            '描述实验结果或技术性能显著优于标准。', 'en'),
+        MarkdownParser.isLanguageText('描述实验结果或技术性能显著优于标准。', 'en'),
         isFalse,
       );
     });
 
     test('Chinese text returns true for zh-CN', () {
-      expect(
-        MarkdownParser.isLanguageText('形容运动员的表现远超常规水平。', 'zh-CN'),
-        isTrue,
-      );
+      expect(MarkdownParser.isLanguageText('形容运动员的表现远超常规水平。', 'zh-CN'), isTrue);
     });
 
     test('Short text returns false', () {
-      expect(
-        MarkdownParser.isLanguageText('Hi there', 'en'),
-        isFalse,
-      );
+      expect(MarkdownParser.isLanguageText('Hi there', 'en'), isFalse);
     });
   });
 
@@ -55,7 +49,10 @@ void main() {
         '- The architect designed a beautiful new library for the city.',
         'en',
       );
-      expect(result, 'The architect designed a beautiful new library for the city.');
+      expect(
+        result,
+        'The architect designed a beautiful new library for the city.',
+      );
     });
 
     test('List item with Chinese-only text returns empty for en', () {
@@ -66,14 +63,16 @@ void main() {
       expect(result, isEmpty);
     });
 
-    test('List item with English + parenthesized Chinese returns English only',
-        () {
-      final result = MarkdownParser.extractLearningLanguageSentence(
-        '- The performance was extraordinary. (表现非凡)',
-        'en',
-      );
-      expect(result, 'The performance was extraordinary.');
-    });
+    test(
+      'List item with English + parenthesized Chinese returns English only',
+      () {
+        final result = MarkdownParser.extractLearningLanguageSentence(
+          '- The performance was extraordinary. (表现非凡)',
+          'en',
+        );
+        expect(result, 'The performance was extraordinary.');
+      },
+    );
 
     test('Ordered list item works', () {
       final result = MarkdownParser.extractLearningLanguageSentence(
@@ -99,12 +98,95 @@ void main() {
       expect(result, '他的超凡能力让所有人惊叹。');
     });
 
-    test('List item with English + trailing Chinese (no separator) returns English only', () {
-      final result = MarkdownParser.extractLearningLanguageSentence(
-        '- English content here. 中文翻译内容',
-        'en',
+    test(
+      'List item with English + trailing Chinese (no separator) returns English only',
+      () {
+        final result = MarkdownParser.extractLearningLanguageSentence(
+          '- English content here. 中文翻译内容',
+          'en',
+        );
+        expect(result, 'English content here.');
+      },
+    );
+  });
+
+  group('extractLearningLanguageRuns', () {
+    test('extracts short terms and indented example lines in order', () {
+      const lines = [
+        '- **Quebec**：魁北克',
+        '  Quebec is a province in Canada. —— 魁北克是加拿大的一个省。',
+        '- **Quebec City**：魁北克市',
+        '  Quebec City is the capital of Quebec. —— 魁北克市是魁北克的首府。',
+        '- **French-speaking**：讲法语的',
+        '  French-speaking communities are common in Quebec. —— 魁北克有很多讲法语的社区。',
+        '- **bilingual**：双语的',
+        '  Bilingual services are common in Greater Montreal. —— 大蒙特利尔地区常见双语服务。',
+        '- **Greater Montreal**：大蒙特利尔地区',
+        '  Greater Montreal has a large bilingual population. —— 大蒙特利尔地区有大量双语人口。',
+      ];
+
+      final runs =
+          lines
+              .expand(
+                (line) =>
+                    MarkdownParser.extractLearningLanguageRuns(line, 'en'),
+              )
+              .map((run) => run.text)
+              .toList();
+
+      expect(runs, [
+        'Quebec',
+        'Quebec is a province in Canada.',
+        'Quebec City',
+        'Quebec City is the capital of Quebec.',
+        'French-speaking',
+        'French-speaking communities are common in Quebec.',
+        'bilingual',
+        'Bilingual services are common in Greater Montreal.',
+        'Greater Montreal',
+        'Greater Montreal has a large bilingual population.',
+      ]);
+    });
+
+    test(
+      'extracts a numbered example and rejects phonetics and translations',
+      () {
+        expect(
+          MarkdownParser.extractLearningLanguageRuns(
+            '4. Montreal has a widely used bilingual public transport system.',
+            'en',
+          ).map((run) => run.text),
+          ['Montreal has a widely used bilingual public transport system.'],
+        );
+        expect(
+          MarkdownParser.extractLearningLanguageRuns(
+            '  蒙特利尔拥有广泛使用的双语公共交通系统。',
+            'en',
+          ),
+          isEmpty,
+        );
+        expect(
+          MarkdownParser.extractLearningLanguageRuns('- /ˌmʌntriˈɔːl/', 'en'),
+          isEmpty,
+        );
+      },
+    );
+
+    test('keeps colons in continuation examples and bare em dashes', () {
+      expect(
+        MarkdownParser.extractLearningLanguageRuns(
+          '  There are two official languages: English and French. —— 有两种官方语言。',
+          'en',
+        ).map((run) => run.text),
+        ['There are two official languages: English and French.'],
       );
-      expect(result, 'English content here.');
+      expect(
+        MarkdownParser.extractLearningLanguageRuns(
+          '- Montreal—the largest city—is in Quebec.',
+          'en',
+        ).map((run) => run.text),
+        ['Montreal—the largest city—is in Quebec.'],
+      );
     });
   });
 }

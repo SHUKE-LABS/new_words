@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:new_words/entities/word_explanation.dart';
@@ -6,6 +7,15 @@ import 'package:new_words/features/word_detail/widgets/tts_markdown_builder.dart
 import 'package:new_words/theme/new_words_theme.dart';
 
 void main() {
+  setUpAll(() async {
+    final nunito =
+        FontLoader('Nunito')
+          ..addFont(rootBundle.load('assets/fonts/Nunito-Regular.ttf'))
+          ..addFont(rootBundle.load('assets/fonts/Nunito-Bold.ttf'))
+          ..addFont(rootBundle.load('assets/fonts/Nunito-ExtraBold.ttf'));
+    await nunito.load();
+  });
+
   WordExplanation explanation(String markdown) {
     return WordExplanation(
       id: 1,
@@ -45,6 +55,17 @@ void main() {
       if (match != null) return match;
     }
     return null;
+  }
+
+  bool containsWidgetSpan(InlineSpan? span) {
+    if (span is WidgetSpan) return true;
+    if (span is! TextSpan) return false;
+    return (span.children ?? const <InlineSpan>[]).any(containsWidgetSpan);
+  }
+
+  List<InlineSpan> flattenSpans(InlineSpan span) {
+    if (span is! TextSpan || span.children == null) return [span];
+    return span.children!.expand(flattenSpans).toList();
   }
 
   testWidgets('keeps ordinary bold text and its stylesheet style', (
@@ -137,5 +158,86 @@ void main() {
     await tester.pump();
 
     expect(spoken, ['a b c with enough words']);
+  });
+
+  testWidgets('keeps Montreal term and example buttons inline and mapped', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(800, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final spoken = <String>[];
+    const expected = [
+      'Quebec',
+      'Quebec is a province in Canada.',
+      'Quebec City',
+      'Quebec City is the capital of Quebec.',
+      'French-speaking',
+      'French-speaking communities are common in Quebec.',
+      'bilingual',
+      'Bilingual services are common in Greater Montreal.',
+      'Greater Montreal',
+      'Greater Montreal has a large bilingual population.',
+    ];
+
+    await tester.pumpWidget(
+      wrap(
+        wordExplanation: explanation(
+          '- **Quebec**：魁北克\n'
+          '  Quebec is a province in Canada. —— 魁北克是加拿大的一个省。\n'
+          '- **Quebec City**：魁北克市\n'
+          '  Quebec City is the capital of Quebec. —— 魁北克市是魁北克的首府。\n'
+          '- **French-speaking**：讲法语的\n'
+          '  French-speaking communities are common in Quebec. —— 魁北克有很多讲法语的社区。\n'
+          '- **bilingual**：双语的\n'
+          '  Bilingual services are common in Greater Montreal. —— 大蒙特利尔地区常见双语服务。\n'
+          '- **Greater Montreal**：大蒙特利尔地区\n'
+          '  Greater Montreal has a large bilingual population. —— 大蒙特利尔地区有大量双语人口。',
+        ),
+        onSpeak: (sentence) async => spoken.add(sentence),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.volume_up), findsNWidgets(expected.length));
+
+    final inlineParagraphs =
+        tester
+            .widgetList<SelectableText>(find.byType(SelectableText))
+            .where((text) => containsWidgetSpan(text.textSpan))
+            .toList();
+    expect(inlineParagraphs, isNotEmpty);
+    final leaves = flattenSpans(inlineParagraphs.first.textSpan!);
+    final widgetIndexes = [
+      for (var index = 0; index < leaves.length; index++)
+        if (leaves[index] is WidgetSpan) index,
+    ];
+    expect(widgetIndexes, isNotEmpty);
+    for (final index in widgetIndexes) {
+      var previousTextIndex = index - 1;
+      while (previousTextIndex >= 0 &&
+          leaves[previousTextIndex].toPlainText().trim().isEmpty) {
+        previousTextIndex--;
+      }
+      expect(previousTextIndex, greaterThanOrEqualTo(0));
+      expect(leaves[previousTextIndex], isA<TextSpan>());
+      expect(leaves[previousTextIndex].toPlainText().trim(), isNotEmpty);
+      expect(
+        leaves.sublist(previousTextIndex + 1, index).whereType<WidgetSpan>(),
+        isEmpty,
+      );
+    }
+
+    await expectLater(
+      find.byType(TtsMarkdownWidget),
+      matchesGoldenFile('goldens/tts_markdown_montreal.png'),
+    );
+
+    for (var index = 0; index < expected.length; index++) {
+      await tester.tap(find.byIcon(Icons.volume_up).at(index));
+      await tester.pump();
+    }
+
+    expect(spoken, expected);
   });
 }
