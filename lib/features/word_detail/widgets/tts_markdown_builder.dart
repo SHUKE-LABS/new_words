@@ -69,20 +69,40 @@ class _TtsMarkdownWidgetState extends State<TtsMarkdownWidget> {
   ) {
     final lines = markdown.split('\n');
     final processed = <String>[];
+    int? activeListIndent;
 
     for (final line in lines) {
-      // Check if this is a list item (unordered or ordered)
-      if (_isListItem(line)) {
-        final sentence = MarkdownParser.extractLearningLanguageSentence(
+      final isListItem = _isListItem(line);
+      final isContinuation =
+          !isListItem &&
+          activeListIndent != null &&
+          line.trim().isNotEmpty &&
+          _leadingWhitespace(line) > activeListIndent;
+
+      if (isListItem) {
+        activeListIndent = _leadingWhitespace(line);
+      }
+
+      if (isListItem || isContinuation) {
+        final runs = MarkdownParser.extractLearningLanguageRuns(
           line,
           learningLanguage,
         );
-        if (sentence.isNotEmpty) {
-          sentencesWithTts.add(sentence);
-          // Add a bold emoji marker at the end
-          processed.add('$line **🔊**');
+        if (runs.isNotEmpty) {
+          var annotatedLine = line;
+          for (final run in runs.reversed) {
+            annotatedLine =
+                '${annotatedLine.substring(0, run.end)} **🔊**'
+                '${annotatedLine.substring(run.end)}';
+          }
+          sentencesWithTts.addAll(runs.map((run) => run.text));
+          processed.add(annotatedLine);
           continue;
         }
+      }
+
+      if (!isListItem && !isContinuation && line.trim().isNotEmpty) {
+        activeListIndent = null;
       }
       processed.add(line);
     }
@@ -98,6 +118,10 @@ class _TtsMarkdownWidgetState extends State<TtsMarkdownWidget> {
     // Ordered list: 1. 2. 3. etc.
     if (RegExp(r'^\d+[\.\)]\s+').hasMatch(trimmed)) return true;
     return false;
+  }
+
+  int _leadingWhitespace(String line) {
+    return line.length - line.trimLeft().length;
   }
 }
 
@@ -174,15 +198,25 @@ class _TtsStrongBuilder extends MarkdownElementBuilder {
       if (index >= 0 && index < sentencesWithTts.length) {
         final sentence = sentencesWithTts[index];
 
-        return GestureDetector(
-          onTap: () => onSpeak(sentence),
-          child: Padding(
-            padding: const EdgeInsets.only(left: 4, right: 4),
-            child: Icon(
-              Icons.volume_up,
-              size: 16,
-              color: context.newWordsPalette.accent,
-            ),
+        return Text.rich(
+          TextSpan(
+            children: [
+              WidgetSpan(
+                alignment: PlaceholderAlignment.middle,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onSpeak(sentence),
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 4, right: 4),
+                    child: Icon(
+                      Icons.volume_up,
+                      size: 16,
+                      color: context.newWordsPalette.accent,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         );
       }
