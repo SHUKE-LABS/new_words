@@ -2,17 +2,19 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v1.24.10 … v1.24.8 (2026-12-19)
+## v1.24.11 … v1.24.8 (2026-12-19)
 
 ### Fixes
 - fix: upgrade Play Billing dependency (#171)
 - fix(ci): remove obsolete Play review flag (#173)
+- fix: inline word detail TTS runs (#180)
 
 ### Other Changes
 - release: v1.24.8
 - release: v1.24.9
 - ci: add mobile release cadence gate (#175)
 - release: v1.24.10
+- release: v1.24.11
 
 ## v1.24.7 … v1.24.3 (2026-12-18)
 
