@@ -73,14 +73,13 @@ class MarkdownParser {
       r'[:：]',
     ).firstMatch(text.substring(body.start, body.end));
 
-    if (colon != null) {
+    if (colon != null && _hasListPrefix(text)) {
       final colonIndex = body.start + colon.start;
       final term = _trimRange(text, body.start, colonIndex);
       if (term != null &&
           _isLanguageRun(
             text.substring(term.start, term.end),
             learningLanguage,
-            wholeTerm: true,
           )) {
         ranges.add(term);
       }
@@ -95,7 +94,6 @@ class MarkdownParser {
           _isLanguageRun(
             text.substring(remainder.start, remainder.end),
             learningLanguage,
-            wholeTerm: false,
           )) {
         ranges.add(remainder);
       }
@@ -110,7 +108,6 @@ class MarkdownParser {
           _isLanguageRun(
             text.substring(candidate.start, candidate.end),
             learningLanguage,
-            wholeTerm: false,
           )) {
         ranges.add(candidate);
       }
@@ -124,6 +121,10 @@ class MarkdownParser {
       r'^\s*(?:[-*+]\s+|\d+[.)]\s+)',
     ).matchAsPrefix(text);
     return listPrefix?.end ?? 0;
+  }
+
+  static bool _hasListPrefix(String text) {
+    return _contentStart(text) > 0;
   }
 
   static _TextRange? _learningPrefixRange(
@@ -141,7 +142,7 @@ class MarkdownParser {
     final parenthesized = RegExp(r'\s*[（(][^()（）]*[)）]\s*$').firstMatch(value);
     if (parenthesized != null) boundaries.add(parenthesized.start);
 
-    final dash = RegExp(r'\s*(?:——+|—|–)\s*|\s+-\s+').firstMatch(value);
+    final dash = RegExp(r'——+|\s+[—–]\s+|\s+-\s+').firstMatch(value);
     if (dash != null) boundaries.add(dash.start);
 
     final langPrefix = learningLanguage.toLowerCase().substring(0, 2);
@@ -162,11 +163,7 @@ class MarkdownParser {
     return range;
   }
 
-  static bool _isLanguageRun(
-    String text,
-    String learningLanguage, {
-    required bool wholeTerm,
-  }) {
+  static bool _isLanguageRun(String text, String learningLanguage) {
     final value = text.trim();
     if (value.isEmpty || _looksLikePhonetic(value)) return false;
 
@@ -174,12 +171,9 @@ class MarkdownParser {
     if (totalChars == 0) return false;
 
     final langPrefix = learningLanguage.toLowerCase().substring(0, 2);
-    if (!_matchesLanguageRatio(value, langPrefix, totalChars)) return false;
-
-    // Whole terms intentionally have no ten-character floor. Fragments still
-    // need at least one non-space language character, which the ratio check
-    // above enforces.
-    return wholeTerm || totalChars >= 1;
+    // Runs intentionally have no ten-character floor. The ratio check above
+    // still requires at least one non-space language character.
+    return _matchesLanguageRatio(value, langPrefix, totalChars);
   }
 
   static bool _looksLikePhonetic(String text) {

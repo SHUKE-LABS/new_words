@@ -171,5 +171,22 @@ void main() {
         );
       },
     );
+
+    test('keeps colons in continuation examples and bare em dashes', () {
+      expect(
+        MarkdownParser.extractLearningLanguageRuns(
+          '  There are two official languages: English and French. —— 有两种官方语言。',
+          'en',
+        ).map((run) => run.text),
+        ['There are two official languages: English and French.'],
+      );
+      expect(
+        MarkdownParser.extractLearningLanguageRuns(
+          '- Montreal—the largest city—is in Quebec.',
+          'en',
+        ).map((run) => run.text),
+        ['Montreal—the largest city—is in Quebec.'],
+      );
+    });
   });
 }
