@@ -20,6 +20,8 @@ import 'package:new_words/services/vocabulary_service_v2.dart';
 import 'package:new_words/theme/new_words_theme.dart';
 import 'package:provider/provider.dart';
 
+import '../../helpers/text_span_finder.dart';
+
 class _FakeVocabularyService extends VocabularyServiceV2 {
   _FakeVocabularyService({required this.response})
     : super(VocabularyApiV2(Dio()));
@@ -136,17 +138,6 @@ void main() {
       wrap(initial: initial, service: service, theme: theme),
     );
     await tester.pumpAndSettle();
-  }
-
-  TextSpan? findTextSpan(InlineSpan span, String text) {
-    if (span is! TextSpan) return null;
-    if (span.text == text) return span;
-
-    for (final child in span.children ?? const <InlineSpan>[]) {
-      final match = findTextSpan(child, text);
-      if (match != null) return match;
-    }
-    return null;
   }
 
   testWidgets(
