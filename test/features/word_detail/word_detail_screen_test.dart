@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -135,6 +136,17 @@ void main() {
       wrap(initial: initial, service: service, theme: theme),
     );
     await tester.pumpAndSettle();
+  }
+
+  TextSpan? findTextSpan(InlineSpan span, String text) {
+    if (span is! TextSpan) return null;
+    if (span.text == text) return span;
+
+    for (final child in span.children ?? const <InlineSpan>[]) {
+      final match = findTextSpan(child, text);
+      if (match != null) return match;
+    }
+    return null;
   }
 
   testWidgets(
@@ -324,6 +336,14 @@ void main() {
       expect(linkStyle.color, colors.accent);
       expect(linkStyle.fontWeight, FontWeight.normal);
       expect(linkStyle.decoration, TextDecoration.none);
+
+      final selectable = tester.widget<SelectableText>(
+        find.byType(SelectableText).first,
+      );
+      final calmSpan = findTextSpan(selectable.textSpan!, 'calm');
+      expect(calmSpan, isNotNull);
+      expect(calmSpan!.recognizer, isA<TapGestureRecognizer>());
+      expect(calmSpan.style?.color, colors.accent);
     }
   });
 
