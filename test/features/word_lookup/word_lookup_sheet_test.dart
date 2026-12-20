@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:new_words/apis/vocabulary_api_v2.dart';
 import 'package:new_words/common/foundation/foundation.dart';
 import 'package:new_words/entities/add_word_request.dart';
@@ -105,9 +106,13 @@ void main() {
     UserSession().nativeLanguage = null;
   });
 
-  Widget wrap({required VocabularyProvider provider, required TtsService tts}) {
+  Widget wrap({
+    required VocabularyProvider provider,
+    required TtsService tts,
+    ThemeData? theme,
+  }) {
     return MaterialApp(
-      theme: newWordsTheme(),
+      theme: theme ?? newWordsTheme(),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(
@@ -148,6 +153,33 @@ void main() {
     await tester.tap(find.byIcon(Icons.volume_up));
     await tester.pump();
     expect(tts.spoken, ['A calm river.']);
+  });
+
+  testWidgets('uses the palette accent for links in both themes', (
+    tester,
+  ) async {
+    for (final theme in [newWordsLightTheme(), newWordsDarkTheme()]) {
+      final service = _LookupService(
+        result: LookupWordResponse(explanation: explanation, inMyList: false),
+      );
+      final provider = VocabularyProvider(service);
+
+      await tester.pumpWidget(
+        wrap(provider: provider, tts: _LookupTtsService(), theme: theme),
+      );
+      await tester.pumpAndSettle();
+
+      final markdown = tester.widget<MarkdownBody>(find.byType(MarkdownBody));
+      final linkStyle = markdown.styleSheet!.a!;
+      final colors =
+          Theme.of(
+            tester.element(find.byType(WordLookupSheet)),
+          ).newWordsPalette;
+
+      expect(linkStyle.color, colors.accent);
+      expect(linkStyle.fontWeight, FontWeight.normal);
+      expect(linkStyle.decoration, TextDecoration.none);
+    }
   });
 
   testWidgets('adds a loaded word and changes the action to Added', (
