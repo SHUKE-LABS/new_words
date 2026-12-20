@@ -37,6 +37,23 @@ class NewWordsColors extends ThemeExtension<NewWordsColors> {
     cardShadow: Color(0x0D2A2D3A),
   );
 
+  static const dark = NewWordsColors(
+    background: Color(0xFF15171E),
+    surface: Color(0xFF1D2029),
+    card: Color(0xFF222632),
+    ink: Color(0xFFE9EAF0),
+    muted: Color(0xFFA0A5B5),
+    line: Color(0xFF323644),
+    tagBackground: Color(0xFF292D38),
+    accent: Color(0xFF3DD68C),
+    accentSoft: Color(0xFF1C3A2C),
+    warn: Color(0xFFF0A050),
+    warnBackground: Color(0xFF3A2D1B),
+    danger: Color(0xFFFF8073),
+    successBackground: Color(0xFF22482F),
+    cardShadow: Color(0x33000000),
+  );
+
   final Color background;
   final Color surface;
   final Color card;
@@ -182,8 +199,10 @@ extension NewWordsThemeContext on BuildContext {
   NewWordsRadii get newWordsRadii => Theme.of(this).newWordsRadii;
 }
 
-ThemeData newWordsTheme() {
-  final colors = NewWordsColors.light;
+ThemeData newWordsTheme({
+  NewWordsColors colors = NewWordsColors.light,
+  Brightness brightness = Brightness.light,
+}) {
   final radii = NewWordsRadii.light;
   final textTheme = TextTheme(
     headlineLarge: TextStyle(
@@ -262,31 +281,55 @@ ThemeData newWordsTheme() {
     ),
   );
 
-  final colorScheme = ColorScheme.light(
-    primary: colors.accent,
-    onPrimary: colors.surface,
-    primaryContainer: colors.accentSoft,
-    onPrimaryContainer: colors.ink,
-    secondary: colors.accent,
-    onSecondary: colors.surface,
-    secondaryContainer: colors.tagBackground,
-    onSecondaryContainer: colors.ink,
-    surface: colors.surface,
-    onSurface: colors.ink,
-    surfaceContainerHighest: colors.tagBackground,
-    onSurfaceVariant: colors.muted,
-    outline: colors.muted,
-    outlineVariant: colors.line,
-    error: colors.danger,
-    onError: colors.surface,
-    errorContainer: colors.danger.withValues(alpha: 0.1),
-    onErrorContainer: colors.danger,
-  );
+  final colorScheme =
+      brightness == Brightness.dark
+          ? ColorScheme.dark(
+            primary: colors.accent,
+            onPrimary: colors.surface,
+            primaryContainer: colors.accentSoft,
+            onPrimaryContainer: colors.ink,
+            secondary: colors.accent,
+            onSecondary: colors.surface,
+            secondaryContainer: colors.tagBackground,
+            onSecondaryContainer: colors.ink,
+            surface: colors.surface,
+            onSurface: colors.ink,
+            surfaceContainerHighest: colors.tagBackground,
+            onSurfaceVariant: colors.muted,
+            outline: colors.muted,
+            outlineVariant: colors.line,
+            error: colors.danger,
+            onError: colors.surface,
+            errorContainer: colors.danger.withValues(alpha: 0.1),
+            onErrorContainer: colors.danger,
+          )
+          : ColorScheme.light(
+            primary: colors.accent,
+            onPrimary: colors.surface,
+            primaryContainer: colors.accentSoft,
+            onPrimaryContainer: colors.ink,
+            secondary: colors.accent,
+            onSecondary: colors.surface,
+            secondaryContainer: colors.tagBackground,
+            onSecondaryContainer: colors.ink,
+            surface: colors.surface,
+            onSurface: colors.ink,
+            surfaceContainerHighest: colors.tagBackground,
+            onSurfaceVariant: colors.muted,
+            outline: colors.muted,
+            outlineVariant: colors.line,
+            error: colors.danger,
+            onError: colors.surface,
+            errorContainer: colors.danger.withValues(alpha: 0.1),
+            onErrorContainer: colors.danger,
+          );
 
   final roundedButtonShape = RoundedRectangleBorder(borderRadius: radii.pill);
 
   return ThemeData(
+    brightness: brightness,
     colorScheme: colorScheme,
+    primaryColor: colors.accent,
     useMaterial3: true,
     scaffoldBackgroundColor: colors.background,
     canvasColor: colors.background,
@@ -433,3 +476,8 @@ ThemeData newWordsTheme() {
     ),
   );
 }
+
+ThemeData newWordsLightTheme() => newWordsTheme();
+
+ThemeData newWordsDarkTheme() =>
+    newWordsTheme(colors: NewWordsColors.dark, brightness: Brightness.dark);

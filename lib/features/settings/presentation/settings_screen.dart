@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:new_words/app_config.dart';
 import 'package:new_words/providers/auth_provider.dart';
 import 'package:new_words/providers/locale_provider.dart';
+import 'package:new_words/providers/theme_mode_provider.dart';
 import 'package:new_words/user_session.dart'; // Import UserSession
 import 'package:new_words/services/account_service_v2.dart';
 import 'package:new_words/services/settings_service_v2.dart';
@@ -176,6 +177,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
         return '한국어';
       default:
         return languageCode;
+    }
+  }
+
+  String _getThemeModeName(ThemeMode mode, AppLocalizations localizations) {
+    switch (mode) {
+      case ThemeMode.system:
+        return localizations.themeModeSystem;
+      case ThemeMode.light:
+        return localizations.themeModeLight;
+      case ThemeMode.dark:
+        return localizations.themeModeDark;
     }
   }
 
@@ -367,6 +379,88 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       }),
                     ],
                   ),
+                ),
+              ),
+            ),
+            actionsPadding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                style: _dialogGhostButtonStyle(context),
+                child: Text(localizations.cancelButton),
+              ),
+            ],
+          ),
+    );
+  }
+
+  Future<void> _showThemeModeSelectionDialog(BuildContext context) async {
+    final themeModeProvider = Provider.of<ThemeModeProvider>(
+      context,
+      listen: false,
+    );
+    final localizations = AppLocalizations.of(context)!;
+    final colors = context.newWordsPalette;
+    final radii = context.newWordsRadii;
+    final theme = Theme.of(context);
+
+    Future<void> selectThemeMode(ThemeMode mode) async {
+      await themeModeProvider.setThemeMode(mode);
+      if (context.mounted) Navigator.of(context).pop();
+    }
+
+    await showDialog<void>(
+      context: context,
+      barrierColor: colors.ink.withValues(alpha: 0.28),
+      builder:
+          (context) => AlertDialog(
+            backgroundColor: colors.surface,
+            surfaceTintColor: Colors.transparent,
+            elevation: 18,
+            shape: RoundedRectangleBorder(borderRadius: radii.dialog),
+            titlePadding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            title: _dialogTitle(
+              context,
+              title: localizations.themeMode,
+              icon: Icons.brightness_6_outlined,
+            ),
+            contentPadding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+            content: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: RadioGroup<ThemeMode>(
+                groupValue: themeModeProvider.themeMode,
+                onChanged: (value) async {
+                  if (value != null) await selectThemeMode(value);
+                },
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final mode in const [
+                      ThemeMode.system,
+                      ThemeMode.light,
+                      ThemeMode.dark,
+                    ])
+                      ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        selected: themeModeProvider.themeMode == mode,
+                        selectedTileColor: colors.accentSoft,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: radii.input,
+                        ),
+                        title: Text(
+                          _getThemeModeName(mode, localizations),
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                        leading: Radio<ThemeMode>(
+                          value: mode,
+                          activeColor: colors.accent,
+                        ),
+                        onTap: () => selectThemeMode(mode),
+                      ),
+                  ],
                 ),
               ),
             ),
@@ -601,11 +695,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     return Scaffold(
       appBar: AppBar(title: Text(localizations.settingsTitle)),
-      body: Consumer2<AuthProvider, LocaleProvider>(
+      body: Consumer3<AuthProvider, LocaleProvider, ThemeModeProvider>(
         // Rebuild when auth or locale changes. The optional subscription
         // lookup keeps this screen usable in focused settings flows/tests
         // that do not build the authenticated app provider tree.
-        builder: (context, auth, localeProvider, child) {
+        builder: (context, auth, localeProvider, themeModeProvider, child) {
           final subscription = Provider.of<SubscriptionProvider?>(
             context,
             listen: true,
@@ -646,6 +740,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     subtitle: uiLang,
                     trailingIcon: Icons.edit,
                     onTap: () => _showUILanguageSelectionDialog(context),
+                  ),
+                  _SettingsTile(
+                    icon: Icons.brightness_6_outlined,
+                    title: localizations.themeMode,
+                    subtitle: _getThemeModeName(
+                      themeModeProvider.themeMode,
+                      localizations,
+                    ),
+                    trailingIcon: Icons.edit,
+                    onTap: () => _showThemeModeSelectionDialog(context),
                   ),
                   _SettingsTile(
                     icon: Icons.language,

@@ -16,6 +16,7 @@ import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/providers/auth_provider.dart';
 import 'package:new_words/providers/locale_provider.dart';
 import 'package:new_words/providers/subscription_provider.dart';
+import 'package:new_words/providers/theme_mode_provider.dart';
 import 'package:new_words/services/account_service_v2.dart';
 import 'package:new_words/services/settings_service_v2.dart';
 import 'package:new_words/services/tts_service.dart';
@@ -98,6 +99,7 @@ void main() {
         providers: [
           ChangeNotifierProvider(create: (_) => AuthProvider()),
           ChangeNotifierProvider.value(value: provider),
+          ChangeNotifierProvider(create: (_) => ThemeModeProvider()),
           ChangeNotifierProvider.value(value: subscription),
         ],
         child: MaterialApp(

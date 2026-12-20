@@ -11,6 +11,7 @@ import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/main.dart';
 import 'package:new_words/providers/auth_provider.dart';
 import 'package:new_words/providers/locale_provider.dart';
+import 'package:new_words/providers/theme_mode_provider.dart';
 import 'package:new_words/services/account_service_v2.dart';
 import 'package:new_words/services/session_expiry_notifier.dart';
 import 'package:new_words/user_session.dart';
@@ -75,6 +76,9 @@ void main() {
           providers: [
             ChangeNotifierProvider<LocaleProvider>(
               create: (_) => LocaleProvider(),
+            ),
+            ChangeNotifierProvider<ThemeModeProvider>(
+              create: (_) => ThemeModeProvider(),
             ),
             ChangeNotifierProvider<AuthProvider>.value(value: authProvider),
           ],
@@ -145,6 +149,9 @@ void main() {
           providers: [
             ChangeNotifierProvider<LocaleProvider>(
               create: (_) => LocaleProvider(),
+            ),
+            ChangeNotifierProvider<ThemeModeProvider>(
+              create: (_) => ThemeModeProvider(),
             ),
             ChangeNotifierProvider<AuthProvider>(create: (_) => AuthProvider()),
           ],

@@ -15,6 +15,7 @@ import 'package:new_words/features/settings/presentation/settings_screen.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/providers/auth_provider.dart';
 import 'package:new_words/providers/locale_provider.dart';
+import 'package:new_words/providers/theme_mode_provider.dart';
 import 'package:new_words/services/account_service_v2.dart';
 import 'package:new_words/services/settings_service_v2.dart';
 import 'package:new_words/services/tts_service.dart';
@@ -122,18 +123,26 @@ void main() {
         providers: [
           ChangeNotifierProvider(create: (_) => AuthProvider()),
           ChangeNotifierProvider(create: (_) => LocaleProvider()),
+          ChangeNotifierProvider(create: (_) => ThemeModeProvider()),
         ],
-        child: MaterialApp(
-          theme: newWordsTheme(),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          routes: {
-            Routes.subscriptionPaywall:
-                (_) => const Scaffold(body: Text('subscription destination')),
-            '/privacy-policy':
-                (_) => const Scaffold(body: Text('privacy destination')),
-          },
-          home: const SettingsScreen(),
+        child: Consumer<ThemeModeProvider>(
+          builder:
+              (context, themeModeProvider, child) => MaterialApp(
+                theme: newWordsLightTheme(),
+                darkTheme: newWordsDarkTheme(),
+                themeMode: themeModeProvider.themeMode,
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
+                routes: {
+                  Routes.subscriptionPaywall:
+                      (_) => const Scaffold(
+                        body: Text('subscription destination'),
+                      ),
+                  '/privacy-policy':
+                      (_) => const Scaffold(body: Text('privacy destination')),
+                },
+                home: const SettingsScreen(),
+              ),
         ),
       ),
     );
@@ -192,6 +201,7 @@ void main() {
             .toList();
     expect(titles, [
       'App Language',
+      'Theme',
       'Native Language',
       'Learning Language',
       'Read-aloud Voice',
@@ -201,6 +211,10 @@ void main() {
       'Privacy Policy',
     ]);
     expect(find.textContaining('Version:'), findsOneWidget);
+    expect(
+      tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+      ThemeMode.system,
+    );
 
     await tester.tap(find.text('Premium subscription'));
     await tester.pumpAndSettle();
@@ -211,6 +225,50 @@ void main() {
     await tester.tap(find.text('Privacy Policy'));
     await tester.pumpAndSettle();
     expect(find.text('privacy destination'), findsOneWidget);
+  });
+
+  testWidgets('Dark theme selection updates MaterialApp and palette', (
+    tester,
+  ) async {
+    await pumpSettings(tester, _FakeAccountService());
+
+    await tester.tap(find.widgetWithText(ListTile, 'Theme'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Dark'));
+    await tester.pumpAndSettle();
+
+    final materialApp = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(materialApp.themeMode, ThemeMode.dark);
+    final settingsContext = tester.element(find.byType(SettingsScreen));
+    expect(Theme.of(settingsContext).brightness, Brightness.dark);
+    expect(settingsContext.newWordsPalette, same(NewWordsColors.dark));
+  });
+
+  test('theme mode defaults to system with no saved preference', () async {
+    final provider = ThemeModeProvider();
+
+    await provider.initializeThemeMode();
+
+    expect(provider.themeMode, ThemeMode.system);
+  });
+
+  test('theme mode is restored after provider reinitialization', () async {
+    final firstProvider = ThemeModeProvider();
+    await firstProvider.setThemeMode(ThemeMode.dark);
+
+    final secondProvider = ThemeModeProvider();
+    await secondProvider.initializeThemeMode();
+
+    expect(secondProvider.themeMode, ThemeMode.dark);
+  });
+
+  test('unknown saved theme mode falls back to system', () async {
+    SharedPreferences.setMockInitialValues({StorageKeys.themeMode: 'sepia'});
+    final provider = ThemeModeProvider();
+
+    await provider.initializeThemeMode();
+
+    expect(provider.themeMode, ThemeMode.system);
   });
 
   testWidgets('Logout remains a direct action without a confirmation dialog', (

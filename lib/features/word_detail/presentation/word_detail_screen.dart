@@ -415,7 +415,12 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
     NewWordsColors colors,
   ) {
     final body = theme.textTheme.bodyMedium!;
-    return MarkdownStyleSheet.fromTheme(theme).copyWith(
+    final markdownStyle = MarkdownStyleSheet.fromTheme(theme);
+    return markdownStyle.copyWith(
+      a:
+          theme.brightness == Brightness.dark
+              ? markdownStyle.a?.copyWith(color: colors.accent)
+              : null,
       p: body,
       listBullet: body,
       strong: body.copyWith(color: colors.accent, fontWeight: FontWeight.w800),

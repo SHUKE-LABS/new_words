@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:new_words/providers/auth_provider.dart';
 import 'package:new_words/providers/locale_provider.dart';
+import 'package:new_words/providers/theme_mode_provider.dart';
 import 'package:new_words/services/vocabulary_service_v2.dart'; // Import VocabularyServiceV2
 import 'package:new_words/providers/vocabulary_provider.dart'; // Import VocabularyProvider
 import 'package:new_words/services/stories_service_v2.dart'; // Import StoriesServiceV2
@@ -46,6 +47,7 @@ Future<void> main() async {
       providers: [
         // Create individual providers first
         ChangeNotifierProvider(create: (_) => LocaleProvider()),
+        ChangeNotifierProvider(create: (_) => ThemeModeProvider()),
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(
           create: (_) => VocabularyProvider(di.locator<VocabularyServiceV2>()),
@@ -111,7 +113,12 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         context,
         listen: false,
       );
-      localeProvider.initializeLocale();
+      final themeModeProvider = Provider.of<ThemeModeProvider>(
+        context,
+        listen: false,
+      );
+      unawaited(localeProvider.initializeLocale());
+      unawaited(themeModeProvider.initializeThemeMode());
     });
   }
 
@@ -135,13 +142,15 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<LocaleProvider>(
-      builder: (context, localeProvider, child) {
+    return Consumer2<LocaleProvider, ThemeModeProvider>(
+      builder: (context, localeProvider, themeModeProvider, child) {
         return MaterialApp(
           // Lets session expiry unwind pushed routes from outside the tree.
           navigatorKey: AppNavigator.key,
           title: 'New Words',
-          theme: newWordsTheme(),
+          theme: newWordsLightTheme(),
+          darkTheme: newWordsDarkTheme(),
+          themeMode: themeModeProvider.themeMode,
           locale: localeProvider.locale,
           localizationsDelegates: const [
             AppLocalizations.delegate,

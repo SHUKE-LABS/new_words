@@ -20,18 +20,31 @@ class Hedgehog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.newWordsPalette;
-
-    return ExcludeSemantics(
-      child: SvgPicture.asset(
-        _assetPaths[pose]!,
-        width: size,
-        height: size,
-        fit: BoxFit.contain,
-        theme: SvgTheme(currentColor: colors.ink),
-        colorMapper: _HedgehogColorMapper(colors),
-      ),
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = isDark ? NewWordsColors.light : context.newWordsPalette;
+    final picture = SvgPicture.asset(
+      _assetPaths[pose]!,
+      width: size,
+      height: size,
+      fit: BoxFit.contain,
+      theme: SvgTheme(currentColor: colors.ink),
+      colorMapper: _HedgehogColorMapper(colors),
     );
+    final mascot =
+        isDark
+            ? SizedBox.square(
+              dimension: size * 1.15,
+              child: DecoratedBox(
+                decoration: const BoxDecoration(
+                  color: HedgehogSourceColors.moon,
+                  shape: BoxShape.circle,
+                ),
+                child: Center(child: picture),
+              ),
+            )
+            : picture;
+
+    return ExcludeSemantics(child: mascot);
   }
 }
 
