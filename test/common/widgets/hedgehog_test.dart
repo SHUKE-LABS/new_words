@@ -180,6 +180,87 @@ void main() {
     expect(differentMapper, isNot(equals(firstMapper)));
   });
 
+  testWidgets('dark hedgehog keeps its light palette on a circular moon', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: newWordsLightTheme(),
+        darkTheme: newWordsDarkTheme(),
+        themeMode: ThemeMode.dark,
+        home: const Hedgehog(pose: HedgehogPose.idle, size: 96),
+      ),
+    );
+    await _finishSvgLoad(tester);
+
+    final disc = tester.widget<DecoratedBox>(
+      find
+          .ancestor(
+            of: find.byType(SvgPicture),
+            matching: find.byType(DecoratedBox),
+          )
+          .first,
+    );
+    final decoration = disc.decoration as BoxDecoration;
+    expect(decoration.shape, BoxShape.circle);
+    expect(decoration.color, const Color(0xFFF4F1EA));
+
+    final picture = tester.widget<SvgPicture>(find.byType(SvgPicture));
+    final loader = picture.bytesLoader as SvgAssetLoader;
+    expect(loader.theme?.currentColor, const Color(0xFF2A2D3A));
+    final mapper = loader.colorMapper!;
+    expect(
+      mapper.substitute('', '', '', const Color(0xFFFFFFFF)),
+      const Color(0xFFFFFFFF),
+    );
+    expect(
+      mapper.substitute('', '', '', const Color(0xFF1FAF6E)),
+      const Color(0xFF1FAF6E),
+    );
+    expect(
+      mapper.substitute('', '', '', const Color(0xFFDDF5E9)),
+      const Color(0xFFDDF5E9),
+    );
+  });
+
+  testWidgets('light hedgehog has no moon and keeps the light mapping', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: newWordsLightTheme(),
+        darkTheme: newWordsDarkTheme(),
+        themeMode: ThemeMode.light,
+        home: const Hedgehog(pose: HedgehogPose.idle, size: 96),
+      ),
+    );
+    await _finishSvgLoad(tester);
+
+    expect(
+      find.ancestor(
+        of: find.byType(SvgPicture),
+        matching: find.byType(DecoratedBox),
+      ),
+      findsNothing,
+    );
+    final picture = tester.widget<SvgPicture>(find.byType(SvgPicture));
+    final loader = picture.bytesLoader as SvgAssetLoader;
+    expect(loader.theme?.currentColor, NewWordsColors.light.ink);
+    final mapper = loader.colorMapper!;
+    expect(
+      mapper.substitute('', '', '', const Color(0xFFFFFFFF)),
+      NewWordsColors.light.surface,
+    );
+    expect(
+      mapper.substitute('', '', '', const Color(0xFF1FAF6E)),
+      NewWordsColors.light.accent,
+    );
+    expect(
+      mapper.substitute('', '', '', const Color(0xFFDDF5E9)),
+      NewWordsColors.light.accentSoft,
+    );
+  });
+
   testWidgets('reuses the SVG cache when a parent rebuilds Hedgehog', (
     tester,
   ) async {

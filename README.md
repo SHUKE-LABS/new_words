@@ -39,6 +39,7 @@ story that uses it, or offers to generate one.
 
 Settings
  ├─ language ──────────→ English / Chinese UI
+ ├─ theme ──────────────→ System / Light / Dark appearance
  ├─ account ───────────→ register, login, token auto-refresh
  └─ subscription ──────→ Apple monthly/yearly premium plan and Restore
 ```

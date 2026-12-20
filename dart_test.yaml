@@ -1,0 +1,6 @@
+# Screenshot goldens are environment-sensitive. Keep them out of the default
+# suite; use `flutter test --tags screenshots --run-skipped` to verify them, or
+# add `--update-goldens` to regenerate them.
+tags:
+  screenshots:
+    skip: "Run with: flutter test --tags screenshots --run-skipped"
