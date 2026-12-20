@@ -306,7 +306,7 @@ void main() {
       final word = explanation(
         id: 1,
         word: 'calm',
-        markdown: 'A calm river today.',
+        markdown: '# heading\n\n**bold** means calm.',
       );
       final service = _FakeVocabularyService(
         response: ExplanationsResponse(
@@ -325,16 +325,36 @@ void main() {
           ).newWordsPalette;
 
       expect(linkStyle.color, colors.accent);
-      expect(linkStyle.fontWeight, FontWeight.normal);
+      expect(linkStyle.fontSize, isNull);
+      expect(linkStyle.fontWeight, isNull);
       expect(linkStyle.decoration, TextDecoration.none);
 
-      final selectable = tester.widget<SelectableText>(
-        find.byType(SelectableText).first,
-      );
-      final calmSpan = findTextSpan(selectable.textSpan!, 'calm');
-      expect(calmSpan, isNotNull);
-      expect(calmSpan!.recognizer, isA<TapGestureRecognizer>());
-      expect(calmSpan.style?.color, colors.accent);
+      TextSpan? findSpan(String text) {
+        for (final selectable in tester.widgetList<SelectableText>(
+          find.byType(SelectableText),
+        )) {
+          final textSpan = selectable.textSpan;
+          if (textSpan == null) continue;
+          final span = findTextSpan(textSpan, text);
+          if (span != null) return span;
+        }
+        return null;
+      }
+
+      final headingSpan = findSpan('heading');
+      final boldSpan = findSpan('bold');
+      final headingStyle = markdown.styleSheet!.h1!;
+
+      expect(headingSpan, isNotNull);
+      expect(headingSpan!.recognizer, isA<TapGestureRecognizer>());
+      expect(headingSpan.style?.fontSize, headingStyle.fontSize);
+      expect(headingSpan.style?.fontWeight, headingStyle.fontWeight);
+      expect(headingSpan.style?.color, colors.accent);
+
+      expect(boldSpan, isNotNull);
+      expect(boldSpan!.recognizer, isA<TapGestureRecognizer>());
+      expect(boldSpan.style?.fontWeight, FontWeight.w800);
+      expect(boldSpan.style?.color, colors.accent);
     }
   });
 

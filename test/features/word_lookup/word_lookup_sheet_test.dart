@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,6 +19,8 @@ import 'package:new_words/services/tts_service.dart';
 import 'package:new_words/services/vocabulary_service_v2.dart';
 import 'package:new_words/theme/new_words_theme.dart';
 import 'package:new_words/user_session.dart';
+
+import '../../helpers/text_span_finder.dart';
 
 class _LookupService extends VocabularyServiceV2 {
   _LookupService({required this.result}) : super(VocabularyApiV2(Dio()));
@@ -158,9 +161,25 @@ void main() {
   testWidgets('uses the palette accent for links in both themes', (
     tester,
   ) async {
+    final styledExplanation = WordExplanation(
+      id: explanation.id,
+      wordCollectionId: explanation.wordCollectionId,
+      wordText: explanation.wordText,
+      learningLanguage: explanation.learningLanguage,
+      explanationLanguage: explanation.explanationLanguage,
+      markdownExplanation:
+          '# [heading](lookup:heading)\n\n'
+          '**[bold](lookup:bold)** means calm.',
+      createdAt: explanation.createdAt,
+      updatedAt: explanation.updatedAt,
+    );
+
     for (final theme in [newWordsLightTheme(), newWordsDarkTheme()]) {
       final service = _LookupService(
-        result: LookupWordResponse(explanation: explanation, inMyList: false),
+        result: LookupWordResponse(
+          explanation: styledExplanation,
+          inMyList: false,
+        ),
       );
       final provider = VocabularyProvider(service);
 
@@ -177,8 +196,36 @@ void main() {
           ).newWordsPalette;
 
       expect(linkStyle.color, colors.accent);
-      expect(linkStyle.fontWeight, FontWeight.normal);
+      expect(linkStyle.fontSize, isNull);
+      expect(linkStyle.fontWeight, isNull);
       expect(linkStyle.decoration, TextDecoration.none);
+
+      TextSpan? findSpan(String text) {
+        for (final selectable in tester.widgetList<SelectableText>(
+          find.byType(SelectableText),
+        )) {
+          final textSpan = selectable.textSpan;
+          if (textSpan == null) continue;
+          final span = findTextSpan(textSpan, text);
+          if (span != null) return span;
+        }
+        return null;
+      }
+
+      final headingSpan = findSpan('heading');
+      final boldSpan = findSpan('bold');
+      final h1Style = markdown.styleSheet!.h1!;
+
+      expect(headingSpan, isNotNull);
+      expect(headingSpan!.recognizer, isA<TapGestureRecognizer>());
+      expect(headingSpan.style?.fontSize, h1Style.fontSize);
+      expect(headingSpan.style?.fontWeight, h1Style.fontWeight);
+      expect(headingSpan.style?.color, colors.accent);
+
+      expect(boldSpan, isNotNull);
+      expect(boldSpan!.recognizer, isA<TapGestureRecognizer>());
+      expect(boldSpan.style?.fontWeight, FontWeight.w800);
+      expect(boldSpan.style?.color, colors.accent);
     }
   });
 

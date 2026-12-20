@@ -418,11 +418,7 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
     return MarkdownStyleSheet.fromTheme(theme).copyWith(
       p: body,
       listBullet: body,
-      a: body.copyWith(
-        color: colors.accent,
-        fontWeight: FontWeight.normal,
-        decoration: TextDecoration.none,
-      ),
+      a: TextStyle(color: colors.accent, decoration: TextDecoration.none),
       strong: body.copyWith(color: colors.accent, fontWeight: FontWeight.w800),
     );
   }
