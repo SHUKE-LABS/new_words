@@ -7,6 +7,8 @@ import 'package:new_words/entities/word_explanation.dart';
 import 'package:new_words/features/word_detail/widgets/tts_markdown_builder.dart';
 import 'package:new_words/theme/new_words_theme.dart';
 
+import '../../helpers/text_span_finder.dart';
+
 void main() {
   setUpAll(() async {
     final nunito =
@@ -51,17 +53,6 @@ void main() {
         ),
       ),
     );
-  }
-
-  TextSpan? findTextSpan(InlineSpan span, String text) {
-    if (span is! TextSpan) return null;
-    if (span.text == text) return span;
-
-    for (final child in span.children ?? const <InlineSpan>[]) {
-      final match = findTextSpan(child, text);
-      if (match != null) return match;
-    }
-    return null;
   }
 
   bool containsWidgetSpan(InlineSpan? span) {

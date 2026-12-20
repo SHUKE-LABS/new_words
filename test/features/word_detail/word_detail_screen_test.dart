@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,6 +19,8 @@ import 'package:new_words/services/tts_service.dart';
 import 'package:new_words/services/vocabulary_service_v2.dart';
 import 'package:new_words/theme/new_words_theme.dart';
 import 'package:provider/provider.dart';
+
+import '../../helpers/text_span_finder.dart';
 
 class _FakeVocabularyService extends VocabularyServiceV2 {
   _FakeVocabularyService({required this.response})
@@ -324,6 +327,14 @@ void main() {
       expect(linkStyle.color, colors.accent);
       expect(linkStyle.fontWeight, FontWeight.normal);
       expect(linkStyle.decoration, TextDecoration.none);
+
+      final selectable = tester.widget<SelectableText>(
+        find.byType(SelectableText).first,
+      );
+      final calmSpan = findTextSpan(selectable.textSpan!, 'calm');
+      expect(calmSpan, isNotNull);
+      expect(calmSpan!.recognizer, isA<TapGestureRecognizer>());
+      expect(calmSpan.style?.color, colors.accent);
     }
   });
 
