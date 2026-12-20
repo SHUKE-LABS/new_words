@@ -2,7 +2,7 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v1.26.3 … v1.26.0 (2026-12-20)
+## v1.26.4 … v1.26.0 (2026-12-20)
 
 ### Features
 - feat: add dark mode theme preference (#183)
@@ -10,6 +10,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 ### Fixes
 - fix: use palette accent for markdown links (#185)
 - fix: align memories dates with configured timezone (#186) (#187)
+- fix: preserve markdown link text styles (#190) (#191)
 
 ### Other Changes
 - release: v1.26.0
@@ -17,6 +18,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - release: v1.26.2
 - test: verify word detail link palette color (#188) (#189)
 - release: v1.26.3
+- release: v1.26.4
 
 ## v1.25.0 … v1.24.8 (2026-12-19)
 
