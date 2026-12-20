@@ -115,13 +115,16 @@ class _WordLookupSheetState extends State<WordLookupSheet> {
     final explanation = _lookup!.explanation;
     final theme = Theme.of(context);
     final colors = context.newWordsPalette;
+    final body = theme.textTheme.bodyMedium!;
     final styleSheet = MarkdownStyleSheet.fromTheme(theme).copyWith(
-      p: theme.textTheme.bodyMedium,
-      listBullet: theme.textTheme.bodyMedium,
-      strong: theme.textTheme.bodyMedium?.copyWith(
+      p: body,
+      listBullet: body,
+      a: body.copyWith(
         color: colors.accent,
-        fontWeight: FontWeight.w800,
+        fontWeight: FontWeight.normal,
+        decoration: TextDecoration.none,
       ),
+      strong: body.copyWith(color: colors.accent, fontWeight: FontWeight.w800),
     );
 
     return TtsMarkdownWidget(

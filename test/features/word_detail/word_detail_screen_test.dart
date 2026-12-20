@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:get_it/get_it.dart';
 import 'package:new_words/apis/vocabulary_api_v2.dart';
 import 'package:new_words/common/widgets/hedgehog.dart';
@@ -111,11 +112,12 @@ void main() {
   Widget wrap({
     required WordExplanation initial,
     required _FakeVocabularyService service,
+    ThemeData? theme,
   }) {
     return ChangeNotifierProvider<VocabularyProvider>(
       create: (_) => VocabularyProvider(service),
       child: MaterialApp(
-        theme: newWordsTheme(),
+        theme: theme ?? newWordsTheme(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: WordDetailScreen(wordExplanation: initial),
@@ -127,8 +129,11 @@ void main() {
     WidgetTester tester, {
     required WordExplanation initial,
     required _FakeVocabularyService service,
+    ThemeData? theme,
   }) async {
-    await tester.pumpWidget(wrap(initial: initial, service: service));
+    await tester.pumpWidget(
+      wrap(initial: initial, service: service, theme: theme),
+    );
     await tester.pumpAndSettle();
   }
 
@@ -289,6 +294,37 @@ void main() {
 
     expect(tts.spoken, contains('calm'));
     expect(tts.spoken, contains('The river is calm today.'));
+  });
+
+  testWidgets('uses the palette accent for links in both themes', (
+    tester,
+  ) async {
+    for (final theme in [newWordsLightTheme(), newWordsDarkTheme()]) {
+      final word = explanation(
+        id: 1,
+        word: 'calm',
+        markdown: 'A calm river today.',
+      );
+      final service = _FakeVocabularyService(
+        response: ExplanationsResponse(
+          explanations: [word],
+          userDefaultExplanationId: word.id,
+        ),
+      );
+
+      await pumpDetail(tester, initial: word, service: service, theme: theme);
+
+      final markdown = tester.widget<MarkdownBody>(find.byType(MarkdownBody));
+      final linkStyle = markdown.styleSheet!.a!;
+      final colors =
+          Theme.of(
+            tester.element(find.byType(WordDetailScreen)),
+          ).newWordsPalette;
+
+      expect(linkStyle.color, colors.accent);
+      expect(linkStyle.fontWeight, FontWeight.normal);
+      expect(linkStyle.decoration, TextDecoration.none);
+    }
   });
 
   testWidgets('uses selectable fallback markdown when TTS is unavailable', (
