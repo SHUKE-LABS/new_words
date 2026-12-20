@@ -1,7 +1,8 @@
+import 'package:intl/intl.dart';
+import 'package:new_words/app_config.dart';
 import 'package:new_words/entities/word_explanation.dart';
 import 'package:new_words/services/memories_service_v2.dart';
-import 'package:new_words/utils/device_timezone.dart';
-import 'package:new_words/utils/util.dart';
+import 'package:new_words/utils/timezone_helper.dart';
 import 'package:new_words/providers/provider_base.dart';
 
 class MemoriesProvider extends AuthAwareProvider {
@@ -45,7 +46,7 @@ class MemoriesProvider extends AuthAwareProvider {
       setError: (error) => _memoriesError = error,
       operationName: 'load memories',
     );
-    
+
     if (result != null) {
       _memoryWords = result;
     }
@@ -56,14 +57,14 @@ class MemoriesProvider extends AuthAwareProvider {
     if (_isLoadingDate) return;
 
     _selectedDate = date;
-    
+
     final result = await executeWithErrorHandling<List<WordExplanation>>(
       operation: () => _memoriesService.getWordsFromDate(date),
       setLoading: (loading) => _isLoadingDate = loading,
       setError: (error) => _dateError = error,
       operationName: 'load words for date',
     );
-    
+
     if (result != null) {
       _dateWords = result;
     }
@@ -71,8 +72,10 @@ class MemoriesProvider extends AuthAwareProvider {
 
   /// Extract date from a word's createdAt timestamp and load words for that date
   Future<void> loadWordsForWordDate(WordExplanation word) async {
-    final learnedDate = word.learnedDate;
-    await loadWordsForDate(learnedDate);
+    // Wait for the configured-zone database so the query key and card date
+    // cannot diverge when the device timezone differs from AppConfig.timezone.
+    await TimezoneHelper.initialize();
+    await loadWordsForDate(TimezoneHelper.dateOnlyFromKey(word.createdDate));
   }
 
   /// Refresh memories
@@ -112,16 +115,16 @@ class MemoriesProvider extends AuthAwareProvider {
 
   /// Get spaced repetition text for a word
   String getSpacedRepetitionText(WordExplanation word) {
-    return DeviceTimezone.getSpacedRepetitionText(word.learnedDate);
+    return TimezoneHelper.getSpacedRepetitionText(
+      word.createdAt,
+      timezone: AppConfig.timezone,
+    );
   }
 
   /// Get formatted date string for selected date
   String get selectedDateString {
     if (_selectedDate == null) return '';
-    return Util.formatUnixTimestampToLocalDate(
-      _selectedDate!.millisecondsSinceEpoch ~/ 1000,
-      'EEEE, MMM d, yyyy',
-    );
+    return DateFormat('EEEE, MMM d, yyyy').format(_selectedDate!);
   }
 
   /// Check if there are any memory words available

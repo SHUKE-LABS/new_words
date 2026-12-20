@@ -46,6 +46,7 @@ dependencies:
 
   # Internationalization utilities
   intl: ^0.20.2
+  timezone: 0.10.0
 
   # State management
   provider: ^6.1.1
@@ -107,6 +108,7 @@ flutter:
     - .env # Main .env file
     - assets/fonts/OFL.txt
     - assets/mascot/
+    - packages/timezone/data/latest.tzf
 
   fonts:
     - family: Baloo 2

@@ -1,3 +1,6 @@
+import 'package:new_words/app_config.dart';
+import 'package:new_words/utils/timezone_helper.dart';
+
 class WordExplanation {
   final int id;
   final int wordCollectionId;
@@ -65,6 +68,12 @@ class WordExplanation {
   DateTime get learnedDate =>
       DateTime.fromMillisecondsSinceEpoch(createdAt * 1000);
 
+  /// Calendar date key for this word in the configured application timezone.
+  String get createdDate => TimezoneHelper.dateKeyFromUnixTimestamp(
+    createdAt,
+    timezone: AppConfig.timezone,
+  );
+
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
@@ -85,17 +94,17 @@ class WordExplanation {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        wordCollectionId,
-        wordText,
-        learningLanguage,
-        explanationLanguage,
-        markdownExplanation,
-        pronunciation,
-        definitions,
-        examples,
-        createdAt,
-        updatedAt,
-        providerModelName,
-      );
+    id,
+    wordCollectionId,
+    wordText,
+    learningLanguage,
+    explanationLanguage,
+    markdownExplanation,
+    pronunciation,
+    definitions,
+    examples,
+    createdAt,
+    updatedAt,
+    providerModelName,
+  );
 }

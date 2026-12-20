@@ -1,9 +1,10 @@
 import 'package:new_words/apis/vocabulary_api_v2.dart';
+import 'package:new_words/app_config.dart';
 import 'package:new_words/common/foundation/foundation.dart';
 import 'package:new_words/entities/word_explanation.dart';
 import 'package:new_words/utils/app_logger.dart';
 import 'package:new_words/utils/app_logger_interface.dart';
-import 'package:new_words/utils/device_timezone.dart';
+import 'package:new_words/utils/timezone_helper.dart';
 
 /// Modern memories service implementation using BaseService foundation
 ///
@@ -25,9 +26,9 @@ class MemoriesServiceV2 extends BaseService {
     logOperation('getSpacedRepetitionWords');
 
     try {
-      final timezone = DeviceTimezone.getTimezoneForApi();
+      final timezone = AppConfig.timezone;
       final response = await _vocabularyApi.getMemories(timezone);
-      return processResponse(response);
+      return await processResponse(response);
     } catch (e) {
       final error = ServiceExceptionFactory.fromException(e);
       _logger.e('MemoriesServiceV2: getSpacedRepetitionWords failed: $e');
@@ -45,14 +46,14 @@ class MemoriesServiceV2 extends BaseService {
     );
 
     try {
-      final timezone = DeviceTimezone.getTimezoneForApi();
-      final dateString = DeviceTimezone.formatDateForApi(date);
+      final timezone = AppConfig.timezone;
+      final dateString = TimezoneHelper.formatDateForApi(date);
 
       final response = await _vocabularyApi.getMemoriesOnDate(
         timezone,
         dateString,
       );
-      return processResponse(response);
+      return await processResponse(response);
     } catch (e) {
       final error = ServiceExceptionFactory.fromException(e);
       _logger.e('MemoriesServiceV2: getWordsFromDate failed: $e');

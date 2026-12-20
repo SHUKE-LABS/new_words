@@ -29,6 +29,7 @@ import 'package:new_words/common/widgets/hedgehog.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/dependency_injection.dart' as di;
 import 'package:new_words/theme/new_words_theme.dart';
+import 'package:new_words/utils/timezone_helper.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 Future<void> main() async {
@@ -40,6 +41,7 @@ Future<void> main() async {
   }
 
   await dotenv.load(fileName: ".env");
+  unawaited(TimezoneHelper.initialize());
   di.init();
 
   runApp(

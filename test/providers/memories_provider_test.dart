@@ -5,18 +5,35 @@ import 'package:new_words/entities/word_explanation.dart';
 import 'package:new_words/providers/memories_provider.dart';
 import 'package:new_words/services/memories_service_v2.dart';
 import 'package:new_words/common/foundation/service_exceptions.dart';
+import 'package:new_words/entities/user_settings.dart';
+import 'package:new_words/common/constants/setting_keys.dart';
+import 'package:new_words/user_session.dart';
 
 import 'memories_provider_test.mocks.dart';
 
 @GenerateMocks([MemoriesServiceV2])
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('MemoriesProvider', () {
     late MemoriesProvider provider;
     late MockMemoriesServiceV2 mockService;
 
     setUp(() {
+      UserSession().userSettings = [
+        UserSettings(
+          id: 1,
+          userId: 1,
+          settingName: SettingKeys.timezone,
+          settingValue: 'Pacific/Auckland',
+        ),
+      ];
       mockService = MockMemoriesServiceV2();
       provider = MemoriesProvider(mockService);
+    });
+
+    tearDown(() {
+      UserSession().userSettings = null;
     });
 
     group('loadSpacedRepetitionWords', () {
@@ -132,6 +149,31 @@ void main() {
         expect(provider.isLoadingDate, isFalse);
         expect(provider.dateError, isNull);
         verify(mockService.getWordsFromDate(testDate)).called(1);
+      });
+
+      test('loads a word using its configured-zone calendar date', () async {
+        final word = WordExplanation(
+          id: 3,
+          wordCollectionId: 300,
+          wordText: 'new year',
+          learningLanguage: 'en',
+          explanationLanguage: 'zh',
+          markdownExplanation: 'New year explanation',
+          // 2024-01-01 11:00 UTC is 2024-01-02 00:00 in NZDT.
+          createdAt:
+              DateTime.utc(2024, 1, 1, 11).millisecondsSinceEpoch ~/ 1000,
+          updatedAt:
+              DateTime.utc(2024, 1, 1, 11).millisecondsSinceEpoch ~/ 1000,
+        );
+        when(
+          mockService.getWordsFromDate(any),
+        ).thenAnswer((_) async => <WordExplanation>[]);
+
+        await provider.loadWordsForWordDate(word);
+
+        final expectedDate = DateTime.utc(2024, 1, 2);
+        expect(provider.selectedDate, expectedDate);
+        verify(mockService.getWordsFromDate(expectedDate)).called(1);
       });
 
       test('should handle ServiceException correctly', () async {
