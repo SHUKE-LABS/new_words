@@ -3,9 +3,12 @@ import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:new_words/apis/vocabulary_api_v2.dart';
 import 'package:new_words/entities/word_explanation.dart';
+import 'package:new_words/entities/user_settings.dart';
+import 'package:new_words/common/constants/setting_keys.dart';
 import 'package:new_words/services/memories_service_v2.dart';
 import 'package:new_words/common/foundation/foundation.dart';
 import 'package:new_words/utils/app_logger_interface.dart';
+import 'package:new_words/user_session.dart';
 
 import 'memories_service_v2_test.mocks.dart';
 
@@ -17,6 +20,7 @@ void main() {
     late MockAppLoggerInterface mockLogger;
 
     setUp(() {
+      UserSession().userSettings = null;
       mockVocabularyApi = MockVocabularyApiV2();
       mockLogger = MockAppLoggerInterface();
       memoriesService = MemoriesServiceV2(
@@ -25,7 +29,29 @@ void main() {
       );
     });
 
+    tearDown(() {
+      UserSession().userSettings = null;
+    });
+
     group('getSpacedRepetitionWords', () {
+      test('uses the configured timezone for the memories request', () async {
+        UserSession().userSettings = [
+          UserSettings(
+            id: 1,
+            userId: 1,
+            settingName: SettingKeys.timezone,
+            settingValue: 'Pacific/Kiritimati',
+          ),
+        ];
+        when(
+          mockVocabularyApi.getMemories(any),
+        ).thenAnswer((_) async => ApiResponseV2.success(<WordExplanation>[]));
+
+        await memoriesService.getSpacedRepetitionWords();
+
+        verify(mockVocabularyApi.getMemories('Pacific/Kiritimati')).called(1);
+      });
+
       test('should return list of words when API call succeeds', () async {
         // Arrange
         final words = <WordExplanation>[
@@ -41,11 +67,14 @@ void main() {
             providerModelName: 'test-model',
           ),
         ];
-        
-        final successResponse = ApiResponseV2<List<WordExplanation>>.success(words);
 
-        when(mockVocabularyApi.getMemories(any))
-            .thenAnswer((_) async => successResponse);
+        final successResponse = ApiResponseV2<List<WordExplanation>>.success(
+          words,
+        );
+
+        when(
+          mockVocabularyApi.getMemories(any),
+        ).thenAnswer((_) async => successResponse);
 
         // Act
         final result = await memoriesService.getSpacedRepetitionWords();
@@ -53,7 +82,7 @@ void main() {
         // Assert
         expect(result.length, equals(1));
         expect(result[0].wordText, equals('test'));
-        verify(mockVocabularyApi.getMemories(any)).called(1);
+        verify(mockVocabularyApi.getMemories('Pacific/Auckland')).called(1);
       });
 
       test('should throw ServiceException when API call fails', () async {
@@ -64,8 +93,9 @@ void main() {
           errorCode: 404,
         );
 
-        when(mockVocabularyApi.getMemories(any))
-            .thenAnswer((_) async => errorResponse);
+        when(
+          mockVocabularyApi.getMemories(any),
+        ).thenAnswer((_) async => errorResponse);
 
         // Act & Assert
         expect(
@@ -78,8 +108,9 @@ void main() {
 
       test('should handle and convert exceptions correctly', () async {
         // Arrange
-        when(mockVocabularyApi.getMemories(any))
-            .thenThrow(const NetworkException('Connection failed'));
+        when(
+          mockVocabularyApi.getMemories(any),
+        ).thenThrow(const NetworkException('Connection failed'));
 
         // Act & Assert
         expect(
@@ -92,10 +123,13 @@ void main() {
 
       test('should return empty list when API returns empty data', () async {
         // Arrange
-        final emptyResponse = ApiResponseV2<List<WordExplanation>>.success(<WordExplanation>[]);
+        final emptyResponse = ApiResponseV2<List<WordExplanation>>.success(
+          <WordExplanation>[],
+        );
 
-        when(mockVocabularyApi.getMemories(any))
-            .thenAnswer((_) async => emptyResponse);
+        when(
+          mockVocabularyApi.getMemories(any),
+        ).thenAnswer((_) async => emptyResponse);
 
         // Act
         final result = await memoriesService.getSpacedRepetitionWords();
@@ -107,36 +141,44 @@ void main() {
     });
 
     group('getWordsFromDate', () {
-      test('should return list of words for specific date when API call succeeds', () async {
-        // Arrange
-        final testDate = DateTime(2023, 12, 25);
-        final words = <WordExplanation>[
-          WordExplanation(
-            id: 2,
-            wordCollectionId: 200,
-            wordText: 'christmas',
-            learningLanguage: 'en',
-            explanationLanguage: 'zh',
-            markdownExplanation: 'Christmas explanation',
-            createdAt: 1234567890,
-            updatedAt: 1234567890,
-            providerModelName: 'test-model',
-          ),
-        ];
-        
-        final successResponse = ApiResponseV2<List<WordExplanation>>.success(words);
+      test(
+        'should return list of words for specific date when API call succeeds',
+        () async {
+          // Arrange
+          final testDate = DateTime(2023, 12, 25);
+          final words = <WordExplanation>[
+            WordExplanation(
+              id: 2,
+              wordCollectionId: 200,
+              wordText: 'christmas',
+              learningLanguage: 'en',
+              explanationLanguage: 'zh',
+              markdownExplanation: 'Christmas explanation',
+              createdAt: 1234567890,
+              updatedAt: 1234567890,
+              providerModelName: 'test-model',
+            ),
+          ];
 
-        when(mockVocabularyApi.getMemoriesOnDate(any, any))
-            .thenAnswer((_) async => successResponse);
+          final successResponse = ApiResponseV2<List<WordExplanation>>.success(
+            words,
+          );
 
-        // Act
-        final result = await memoriesService.getWordsFromDate(testDate);
+          when(
+            mockVocabularyApi.getMemoriesOnDate(any, any),
+          ).thenAnswer((_) async => successResponse);
 
-        // Assert
-        expect(result.length, equals(1));
-        expect(result[0].wordText, equals('christmas'));
-        verify(mockVocabularyApi.getMemoriesOnDate(any, any)).called(1);
-      });
+          // Act
+          final result = await memoriesService.getWordsFromDate(testDate);
+
+          // Assert
+          expect(result.length, equals(1));
+          expect(result[0].wordText, equals('christmas'));
+          verify(
+            mockVocabularyApi.getMemoriesOnDate('Pacific/Auckland', '20231225'),
+          ).called(1);
+        },
+      );
 
       test('should throw ServiceException when API call fails', () async {
         // Arrange
@@ -147,8 +189,9 @@ void main() {
           errorCode: 404,
         );
 
-        when(mockVocabularyApi.getMemoriesOnDate(any, any))
-            .thenAnswer((_) async => errorResponse);
+        when(
+          mockVocabularyApi.getMemoriesOnDate(any, any),
+        ).thenAnswer((_) async => errorResponse);
 
         // Act & Assert
         expect(
@@ -162,8 +205,9 @@ void main() {
       test('should handle and convert exceptions correctly', () async {
         // Arrange
         final testDate = DateTime(2023, 12, 25);
-        when(mockVocabularyApi.getMemoriesOnDate(any, any))
-            .thenThrow(const NetworkException('Connection failed'));
+        when(
+          mockVocabularyApi.getMemoriesOnDate(any, any),
+        ).thenThrow(const NetworkException('Connection failed'));
 
         // Act & Assert
         expect(
@@ -174,21 +218,27 @@ void main() {
         verify(mockVocabularyApi.getMemoriesOnDate(any, any)).called(1);
       });
 
-      test('should return empty list when API returns empty data for date', () async {
-        // Arrange
-        final testDate = DateTime(2023, 12, 25);
-        final emptyResponse = ApiResponseV2<List<WordExplanation>>.success(<WordExplanation>[]);
+      test(
+        'should return empty list when API returns empty data for date',
+        () async {
+          // Arrange
+          final testDate = DateTime(2023, 12, 25);
+          final emptyResponse = ApiResponseV2<List<WordExplanation>>.success(
+            <WordExplanation>[],
+          );
 
-        when(mockVocabularyApi.getMemoriesOnDate(any, any))
-            .thenAnswer((_) async => emptyResponse);
+          when(
+            mockVocabularyApi.getMemoriesOnDate(any, any),
+          ).thenAnswer((_) async => emptyResponse);
 
-        // Act
-        final result = await memoriesService.getWordsFromDate(testDate);
+          // Act
+          final result = await memoriesService.getWordsFromDate(testDate);
 
-        // Assert
-        expect(result.isEmpty, isTrue);
-        verify(mockVocabularyApi.getMemoriesOnDate(any, any)).called(1);
-      });
+          // Assert
+          expect(result.isEmpty, isTrue);
+          verify(mockVocabularyApi.getMemoriesOnDate(any, any)).called(1);
+        },
+      );
     });
   });
 }
