@@ -67,6 +67,8 @@ void main() {
       FontLoader('Space Mono')
         ..addFont(rootBundle.load('assets/fonts/SpaceMono-Regular.ttf'))
         ..addFont(rootBundle.load('assets/fonts/SpaceMono-Bold.ttf')),
+      FontLoader('MaterialIcons')
+        ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf')),
     ]) {
       await loader.load();
     }
@@ -92,6 +94,7 @@ void main() {
       theme: newWordsLightTheme(),
       darkTheme: newWordsDarkTheme(),
       themeMode: ThemeMode.dark,
+      debugShowCheckedModeBanner: false,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: home,
@@ -221,6 +224,7 @@ void main() {
                 theme: newWordsLightTheme(),
                 darkTheme: newWordsDarkTheme(),
                 themeMode: mode.themeMode,
+                debugShowCheckedModeBanner: false,
                 localizationsDelegates: AppLocalizations.localizationsDelegates,
                 supportedLocales: AppLocalizations.supportedLocales,
                 home: const SettingsScreen(),
