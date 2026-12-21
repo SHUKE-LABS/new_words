@@ -28,7 +28,7 @@ class LearningWordTokenizer {
 
   static bool supportsWordLinks(String languageCode) {
     final prefix = languageCode.toLowerCase().split(RegExp(r'[-_]')).first;
-    return prefix.isNotEmpty && !_nonSpaceLanguagePrefixes.contains(prefix);
+    return prefix.length >= 2 && !_nonSpaceLanguagePrefixes.contains(prefix);
   }
 
   static List<LearningWordToken> tokenize(String text) {
@@ -48,12 +48,17 @@ class LearningWordTokenizer {
   ///
   /// Existing Markdown links are left untouched so callers can continue to
   /// handle them with the normal link callback.
-  static String annotateMarkdownLine(String line, String learningLanguage) {
+  static String annotateMarkdownLine(
+    String line,
+    String learningLanguage, {
+    bool allowNonProseForLookup = false,
+  }) {
     if (!supportsWordLinks(learningLanguage)) return line;
 
     final runs = MarkdownParser.extractLearningLanguageRuns(
       line,
       learningLanguage,
+      allowNonProseForLookup: allowNonProseForLookup,
     );
     var annotated = line;
     for (final run in runs.reversed) {

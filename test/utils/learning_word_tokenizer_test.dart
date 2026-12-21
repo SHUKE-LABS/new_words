@@ -42,6 +42,32 @@ void main() {
     expect(LearningWordTokenizer.supportsWordLinks('ko'), isTrue);
   });
 
+  test('handles missing language metadata without creating links', () {
+    expect(LearningWordTokenizer.supportsWordLinks(''), isFalse);
+    expect(LearningWordTokenizer.supportsWordLinks('e'), isFalse);
+    expect(
+      LearningWordTokenizer.annotateMarkdownLine('English phrase', ''),
+      'English phrase',
+    );
+  });
+
+  test('annotates each distinct prose run in source order', () {
+    const line =
+        '接近 **overestimate** 或 **overvalue**，更自然的是 '
+        '**I really appreciate it.**';
+    final annotated = LearningWordTokenizer.annotateMarkdownLine(line, 'en');
+
+    expect(annotated, contains('[overestimate](lookup:overestimate)'));
+    expect(annotated, contains('[overvalue](lookup:overvalue)'));
+    expect(
+      annotated,
+      contains(
+        '[I](lookup:I) [really](lookup:really) '
+        '[appreciate](lookup:appreciate) [it](lookup:it).',
+      ),
+    );
+  });
+
   test(
     'annotates learning-language runs without changing existing Markdown links',
     () {
