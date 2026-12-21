@@ -57,7 +57,8 @@ void main() {
         expect(authEndpoints.contains(ApiConstants.authLogin), isTrue);
         expect(authEndpoints.contains(ApiConstants.authRegister), isTrue);
         expect(authEndpoints.contains(ApiConstants.accountRefreshToken), isTrue);
-        expect(authEndpoints.contains(ApiConstants.accountMyInformation), isTrue);
+        expect(authEndpoints.contains(ApiConstants.userMyProfile), isTrue);
+        expect(authEndpoints.contains(ApiConstants.accountSendVerificationEmail), isTrue);
       });
 
       test('vocabulary endpoints are properly categorized', () {
@@ -211,7 +212,7 @@ void main() {
         expect(ApiConstants.authLogin, startsWith('/auth/'));
         expect(ApiConstants.authRegister, startsWith('/auth/'));
         expect(ApiConstants.accountRefreshToken, startsWith('/account/'));
-        expect(ApiConstants.accountMyInformation, startsWith('/account/'));
+        expect(ApiConstants.userMyProfile, startsWith('/User/'));
       });
 
       test('vocabulary endpoints follow pattern', () {

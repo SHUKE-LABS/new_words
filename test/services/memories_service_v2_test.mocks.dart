@@ -10,9 +10,11 @@ import 'package:mockito/mockito.dart' as _i1;
 import 'package:new_words/apis/vocabulary_api_v2.dart' as _i4;
 import 'package:new_words/common/foundation/foundation.dart' as _i2;
 import 'package:new_words/entities/add_word_request.dart' as _i7;
-import 'package:new_words/entities/page_data.dart' as _i8;
+import 'package:new_words/entities/explanations_response.dart' as _i10;
+import 'package:new_words/entities/lookup_word_response.dart' as _i8;
+import 'package:new_words/entities/page_data.dart' as _i9;
 import 'package:new_words/entities/word_explanation.dart' as _i6;
-import 'package:new_words/utils/app_logger_interface.dart' as _i9;
+import 'package:new_words/utils/app_logger_interface.dart' as _i11;
 
 // ignore_for_file: type=lint
 // ignore_for_file: avoid_redundant_argument_values
@@ -27,6 +29,7 @@ import 'package:new_words/utils/app_logger_interface.dart' as _i9;
 // ignore_for_file: unnecessary_parenthesis
 // ignore_for_file: camel_case_types
 // ignore_for_file: subtype_of_sealed_class
+// ignore_for_file: invalid_use_of_internal_member
 
 class _FakeApiResponseV2_0<T> extends _i1.SmartFake
     implements _i2.ApiResponseV2<T> {
@@ -64,6 +67,22 @@ class MockVocabularyApiV2 extends _i1.Mock implements _i4.VocabularyApiV2 {
           as _i5.Future<_i2.ApiResponseV2<_i6.WordExplanation>>);
 
   @override
+  _i5.Future<_i2.ApiResponseV2<_i8.LookupWordResponse>> lookupWord(
+    _i7.AddWordRequest? request,
+  ) =>
+      (super.noSuchMethod(
+            Invocation.method(#lookupWord, [request]),
+            returnValue:
+                _i5.Future<_i2.ApiResponseV2<_i8.LookupWordResponse>>.value(
+                  _FakeApiResponseV2_0<_i8.LookupWordResponse>(
+                    this,
+                    Invocation.method(#lookupWord, [request]),
+                  ),
+                ),
+          )
+          as _i5.Future<_i2.ApiResponseV2<_i8.LookupWordResponse>>);
+
+  @override
   _i5.Future<_i2.ApiResponseV2<Map<String, dynamic>>> addWordRaw(
     _i7.AddWordRequest? request,
   ) =>
@@ -80,22 +99,23 @@ class MockVocabularyApiV2 extends _i1.Mock implements _i4.VocabularyApiV2 {
           as _i5.Future<_i2.ApiResponseV2<Map<String, dynamic>>>);
 
   @override
-  _i5.Future<_i2.ApiResponseV2<_i8.PageData<_i6.WordExplanation>>> listWords(
+  _i5.Future<_i2.ApiResponseV2<_i9.PageData<_i6.WordExplanation>>> listWords(
     int? pageNumber,
     int? pageSize,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#listWords, [pageNumber, pageSize]),
-            returnValue: _i5.Future<
-              _i2.ApiResponseV2<_i8.PageData<_i6.WordExplanation>>
-            >.value(
-              _FakeApiResponseV2_0<_i8.PageData<_i6.WordExplanation>>(
-                this,
-                Invocation.method(#listWords, [pageNumber, pageSize]),
-              ),
-            ),
+            returnValue:
+                _i5.Future<
+                  _i2.ApiResponseV2<_i9.PageData<_i6.WordExplanation>>
+                >.value(
+                  _FakeApiResponseV2_0<_i9.PageData<_i6.WordExplanation>>(
+                    this,
+                    Invocation.method(#listWords, [pageNumber, pageSize]),
+                  ),
+                ),
           )
-          as _i5.Future<_i2.ApiResponseV2<_i8.PageData<_i6.WordExplanation>>>);
+          as _i5.Future<_i2.ApiResponseV2<_i9.PageData<_i6.WordExplanation>>>);
 
   @override
   _i5.Future<_i2.ApiResponseV2<void>> deleteWord(int? wordId) =>
@@ -163,67 +183,53 @@ class MockVocabularyApiV2 extends _i1.Mock implements _i4.VocabularyApiV2 {
           as _i5.Future<_i2.ApiResponseV2<List<_i6.WordExplanation>>>);
 
   @override
-  void validateInput(Map<String, dynamic>? validations) => super.noSuchMethod(
-    Invocation.method(#validateInput, [validations]),
-    returnValueForMissingStub: null,
-  );
-
-  @override
-  void validateStringField(
-    String? value,
-    String? fieldName, {
-    int? minLength,
-    int? maxLength,
-    bool? required = true,
-    Pattern? pattern,
-    String? patternDescription,
-  }) => super.noSuchMethod(
-    Invocation.method(
-      #validateStringField,
-      [value, fieldName],
-      {
-        #minLength: minLength,
-        #maxLength: maxLength,
-        #required: required,
-        #pattern: pattern,
-        #patternDescription: patternDescription,
-      },
-    ),
-    returnValueForMissingStub: null,
-  );
-
-  @override
-  void validateNumericField(
-    num? value,
-    String? fieldName, {
-    num? min,
-    num? max,
-    bool? required = true,
-  }) => super.noSuchMethod(
-    Invocation.method(
-      #validateNumericField,
-      [value, fieldName],
-      {#min: min, #max: max, #required: required},
-    ),
-    returnValueForMissingStub: null,
-  );
-
-  @override
-  Map<String, dynamic> processPaginationParams(
-    int? pageNumber,
-    int? pageSize, {
-    int? maxPageSize = 100,
-    int? minPageSize = 1,
-  }) =>
+  _i5.Future<_i2.ApiResponseV2<_i10.ExplanationsResponse>>
+  getExplanationsForWord(
+    int? wordCollectionId,
+    String? learningLanguage,
+    String? explanationLanguage,
+  ) =>
       (super.noSuchMethod(
-            Invocation.method(
-              #processPaginationParams,
-              [pageNumber, pageSize],
-              {#maxPageSize: maxPageSize, #minPageSize: minPageSize},
-            ),
-            returnValue: <String, dynamic>{},
+            Invocation.method(#getExplanationsForWord, [
+              wordCollectionId,
+              learningLanguage,
+              explanationLanguage,
+            ]),
+            returnValue:
+                _i5.Future<_i2.ApiResponseV2<_i10.ExplanationsResponse>>.value(
+                  _FakeApiResponseV2_0<_i10.ExplanationsResponse>(
+                    this,
+                    Invocation.method(#getExplanationsForWord, [
+                      wordCollectionId,
+                      learningLanguage,
+                      explanationLanguage,
+                    ]),
+                  ),
+                ),
           )
-          as Map<String, dynamic>);
+          as _i5.Future<_i2.ApiResponseV2<_i10.ExplanationsResponse>>);
+
+  @override
+  _i5.Future<_i2.ApiResponseV2<void>> switchExplanation(
+    int? wordCollectionId,
+    int? explanationId,
+  ) =>
+      (super.noSuchMethod(
+            Invocation.method(#switchExplanation, [
+              wordCollectionId,
+              explanationId,
+            ]),
+            returnValue: _i5.Future<_i2.ApiResponseV2<void>>.value(
+              _FakeApiResponseV2_0<void>(
+                this,
+                Invocation.method(#switchExplanation, [
+                  wordCollectionId,
+                  explanationId,
+                ]),
+              ),
+            ),
+          )
+          as _i5.Future<_i2.ApiResponseV2<void>>);
 
   @override
   _i5.Future<_i2.ApiResponseV2<T>> get<T>(
@@ -507,13 +513,76 @@ class MockVocabularyApiV2 extends _i1.Mock implements _i4.VocabularyApiV2 {
             ),
           )
           as _i3.Options);
+
+  @override
+  void validateInput(Map<String, dynamic>? validations) => super.noSuchMethod(
+    Invocation.method(#validateInput, [validations]),
+    returnValueForMissingStub: null,
+  );
+
+  @override
+  void validateStringField(
+    String? value,
+    String? fieldName, {
+    int? minLength,
+    int? maxLength,
+    bool? required = true,
+    Pattern? pattern,
+    String? patternDescription,
+  }) => super.noSuchMethod(
+    Invocation.method(
+      #validateStringField,
+      [value, fieldName],
+      {
+        #minLength: minLength,
+        #maxLength: maxLength,
+        #required: required,
+        #pattern: pattern,
+        #patternDescription: patternDescription,
+      },
+    ),
+    returnValueForMissingStub: null,
+  );
+
+  @override
+  void validateNumericField(
+    num? value,
+    String? fieldName, {
+    num? min,
+    num? max,
+    bool? required = true,
+  }) => super.noSuchMethod(
+    Invocation.method(
+      #validateNumericField,
+      [value, fieldName],
+      {#min: min, #max: max, #required: required},
+    ),
+    returnValueForMissingStub: null,
+  );
+
+  @override
+  Map<String, dynamic> processPaginationParams(
+    int? pageNumber,
+    int? pageSize, {
+    int? maxPageSize = 100,
+    int? minPageSize = 1,
+  }) =>
+      (super.noSuchMethod(
+            Invocation.method(
+              #processPaginationParams,
+              [pageNumber, pageSize],
+              {#maxPageSize: maxPageSize, #minPageSize: minPageSize},
+            ),
+            returnValue: <String, dynamic>{},
+          )
+          as Map<String, dynamic>);
 }
 
 /// A class which mocks [AppLoggerInterface].
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockAppLoggerInterface extends _i1.Mock
-    implements _i9.AppLoggerInterface {
+    implements _i11.AppLoggerInterface {
   MockAppLoggerInterface() {
     _i1.throwOnMissingStub(this);
   }

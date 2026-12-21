@@ -49,6 +49,39 @@ The Android and iOS jobs use the same build number, `github.run_number + 100`, a
 
 The iOS job runs on the self-hosted `macmini` runner with labels `self-hosted`, `macOS`, and `ARM64`. It uses the runner's installed Xcode 27.3, installs Flutter 3.44.x with `subosito/flutter-action`, and uses Homebrew Ruby/CocoaPods from `/opt/homebrew/bin`. It prepares `.env` from `.env.production`, exports with automatic App Store Connect signing, and waits for TestFlight processing. The job creates a run-scoped temporary signing keychain, restores the runner's original keychain configuration, deletes the keychain and API-key file in an always-run cleanup step, and checks the worktree for leaked signing or provisioning files. The Runner target uses Apple team `9KE8FSF9Z8` and bundle ID `com.shukebeta.newwords`.
 
+### Google sign-in release prerequisites
+
+The app configuration contains only public OAuth client IDs. Keep these key
+names aligned across every `.env.*` file:
+
+| Key | Required value |
+|---|---|
+| `GOOGLE_SIGN_IN_SERVER_CLIENT_ID` | The web client ID and the API audience (`GoogleOAuth:ClientId`). Use it as Android `serverClientId`; iOS ID tokens also use this audience. |
+| `GOOGLE_SIGN_IN_IOS_CLIENT_ID` | The native iOS client ID used for the reversed-client-ID URL scheme only. |
+
+The operator must hand over the existing NewWords.Api #62 values, not create a
+new client, and must set the NewWords.Api repository variable
+`PRODUCTION_GOOGLE_OAUTH_CLIENT_ID` to the server client ID. That variable is
+currently unset, so the deploy workflow retains its `GOOGLE_OAUTH_CLIENT_ID`
+placeholder. Until it is configured, `Invalid or expired sign-in ID token` is
+the expected server-side response for otherwise valid tokens.
+
+The `google_sign_in_ios` override pins the plugin graph to 6.3.8, keeping the
+committed lockfile compatible with the Flutter 3.44.x CI/release toolchain.
+Regenerate Mockito mocks with that same SDK. A newer SDK may emit
+`package:listen` for `VoidCallback`; keep the committed generated mock on its
+`dart:ui` alias instead, because Flutter 3.44 does not resolve that package.
+
+Before shipping, register `com.shukebeta.newwords` with the Android release
+SHA-1/SHA-256 fingerprints, configure the web client's deployed origins, and
+add the iOS reversed-client-ID scheme in Xcode/URL types. The scheme is a
+build-time operator value and must not be committed. The operator also owns
+the staging iOS Simulator sign-in and confirmation of one real verification
+email; those checks are the delivery condition for issue #176.
+Confirm the native Google action still meets Google's branding requirements
+before submitting the mobile builds; the web surface uses Google's official
+GIS-rendered button.
+
 ### Required repository secrets
 
 Set these seven secrets before dispatching the store workflow. Never commit their values:

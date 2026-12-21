@@ -32,10 +32,10 @@ class AccountServiceV2 extends BaseService {
     required UserSettingsServiceV2 userSettingsService,
     required TokenUtils tokenUtils,
     AppLoggerInterface? logger,
-  })  : _accountApi = accountApi,
-        _userSettingsService = userSettingsService,
-        _tokenUtils = tokenUtils,
-        _logger = logger ?? AppLogger.instance;
+  }) : _accountApi = accountApi,
+       _userSettingsService = userSettingsService,
+       _tokenUtils = tokenUtils,
+       _logger = logger ?? AppLogger.instance;
 
   /// Login user with email and password
   Future<void> login(String email, String password) async {
@@ -52,6 +52,29 @@ class AccountServiceV2 extends BaseService {
     }
   }
 
+  /// Authenticate with Google and populate the regular NewWords session.
+  Future<void> googleLogin(
+    String idToken, {
+    String? nativeLanguage,
+    String? learningLanguage,
+  }) async {
+    logOperation('googleLogin');
+
+    try {
+      final response = await _accountApi.googleLogin(
+        idToken,
+        nativeLanguage: nativeLanguage,
+        learningLanguage: learningLanguage,
+      );
+      final sessionData = processResponse(response);
+      await _processLoginOrRegisterSuccess(sessionData);
+    } catch (e) {
+      final error = ServiceExceptionFactory.fromException(e);
+      logError('googleLogin', error);
+      throw error;
+    }
+  }
+
   /// Register new user account
   Future<void> register(
     String email,
@@ -59,11 +82,14 @@ class AccountServiceV2 extends BaseService {
     String nativeLanguage,
     String learningLanguage,
   ) async {
-    logOperation('register', parameters: {
-      'email': email,
-      'nativeLanguage': nativeLanguage,
-      'learningLanguage': learningLanguage,
-    });
+    logOperation(
+      'register',
+      parameters: {
+        'email': email,
+        'nativeLanguage': nativeLanguage,
+        'learningLanguage': learningLanguage,
+      },
+    );
 
     try {
       final response = await _accountApi.register(
@@ -94,16 +120,30 @@ class AccountServiceV2 extends BaseService {
     }
   }
 
-  /// Get current user information
-  Future<User> getMyInformation() async {
-    logOperation('getMyInformation');
+  /// Get the current user's profile.
+  Future<User> getMyProfile() async {
+    logOperation('getMyProfile');
 
     try {
-      final response = await _accountApi.getMyInformation();
+      final response = await _accountApi.getMyProfile();
       return processResponse(response);
     } catch (e) {
       final error = ServiceExceptionFactory.fromException(e);
-      logError('getMyInformation', error);
+      logError('getMyProfile', error);
+      throw error;
+    }
+  }
+
+  /// Send a verification link to the current user's email address.
+  Future<void> sendVerificationEmail() async {
+    logOperation('sendVerificationEmail');
+
+    try {
+      final response = await _accountApi.sendVerificationEmail();
+      processVoidResponse(response);
+    } catch (e) {
+      final error = ServiceExceptionFactory.fromException(e);
+      logError('sendVerificationEmail', error);
       throw error;
     }
   }
@@ -133,10 +173,13 @@ class AccountServiceV2 extends BaseService {
     String nativeLanguage,
     String learningLanguage,
   ) async {
-    logOperation('updateUserLanguages', parameters: {
-      'nativeLanguage': nativeLanguage,
-      'learningLanguage': learningLanguage,
-    });
+    logOperation(
+      'updateUserLanguages',
+      parameters: {
+        'nativeLanguage': nativeLanguage,
+        'learningLanguage': learningLanguage,
+      },
+    );
 
     try {
       final response = await _accountApi.updateLanguages(
@@ -170,11 +213,11 @@ class AccountServiceV2 extends BaseService {
   ///
   /// Shared data like explanations and word collections will be preserved.
   /// After successful deletion, the user will be logged out automatically.
-  Future<void> deleteAccount() async {
+  Future<void> deleteAccount({String? idToken}) async {
     logOperation('deleteAccount');
 
     try {
-      final response = await _accountApi.deleteAccount();
+      final response = await _accountApi.deleteAccount(idToken: idToken);
       processVoidResponse(response);
 
       // Clear local data after successful deletion
@@ -199,15 +242,17 @@ class AccountServiceV2 extends BaseService {
     if (token != null && token.isNotEmpty) {
       // Check if token is about to expire and refresh if needed
       var remainingTime = await _tokenUtils.getTokenRemainingTime(token);
-      if (remainingTime.inMinutes < AppConstants.tokenRefreshThreshold ~/ 60000 &&
+      if (remainingTime.inMinutes <
+              AppConstants.tokenRefreshThreshold ~/ 60000 &&
           remainingTime.inSeconds > 0) {
         // Refresh if less than threshold time left but not expired
         try {
           _logger.i("Attempting to refresh token...");
-          final refresh =
-              _tokenRefreshInFlight ??= _runTokenRefresh(token);
+          final refresh = _tokenRefreshInFlight ??= _runTokenRefresh(token);
           await refresh;
-          return prefs.getString(StorageKeys.accessToken); // Return potentially new token
+          return prefs.getString(
+            StorageKeys.accessToken,
+          ); // Return potentially new token
         } catch (e) {
           _logger.e("Token refresh failed: $e");
           // Deliberately not falling back to the stored token: it is inside the
@@ -281,10 +326,15 @@ class AccountServiceV2 extends BaseService {
       UserSession().token = tokenToUse;
 
       // Load other details from SharedPreferences
-      UserSession().email = prefs.getString(StorageKeys.userEmail) ??
+      UserSession().email =
+          prefs.getString(StorageKeys.userEmail) ??
           payload[_payloadEmailKey]; // Fallback to token email
-      UserSession().nativeLanguage = prefs.getString(StorageKeys.userNativeLanguage);
-      UserSession().currentLearningLanguage = prefs.getString(StorageKeys.userLearningLanguage);
+      UserSession().nativeLanguage = prefs.getString(
+        StorageKeys.userNativeLanguage,
+      );
+      UserSession().currentLearningLanguage = prefs.getString(
+        StorageKeys.userLearningLanguage,
+      );
 
       // Load user settings
       UserSession().userSettings = await _userSettingsService.getAll();
@@ -303,7 +353,8 @@ class AccountServiceV2 extends BaseService {
     final userId = sessionData['userId'] as int?;
     final email = sessionData['email'] as String?;
     final nativeLanguage = sessionData['nativeLanguage'] as String?;
-    final currentLearningLanguage = sessionData['currentLearningLanguage'] as String?;
+    final currentLearningLanguage =
+        sessionData['currentLearningLanguage'] as String?;
 
     if (token == null || token.isEmpty) {
       throw DataException('Token not found in API response');
@@ -319,7 +370,10 @@ class AccountServiceV2 extends BaseService {
       await prefs.setString(StorageKeys.userNativeLanguage, nativeLanguage);
     }
     if (currentLearningLanguage != null) {
-      await prefs.setString(StorageKeys.userLearningLanguage, currentLearningLanguage);
+      await prefs.setString(
+        StorageKeys.userLearningLanguage,
+        currentLearningLanguage,
+      );
     }
 
     // Populate UserSession singleton

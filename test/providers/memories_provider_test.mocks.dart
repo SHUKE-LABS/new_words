@@ -24,6 +24,7 @@ import 'package:new_words/services/memories_service_v2.dart' as _i3;
 // ignore_for_file: unnecessary_parenthesis
 // ignore_for_file: camel_case_types
 // ignore_for_file: subtype_of_sealed_class
+// ignore_for_file: invalid_use_of_internal_member
 
 class _FakeFuture_0<T1> extends _i1.SmartFake implements _i2.Future<T1> {
   _FakeFuture_0(Object parent, Invocation parentInvocation)
@@ -150,6 +151,35 @@ class MockMemoriesServiceV2 extends _i1.Mock implements _i3.MemoriesServiceV2 {
           as R);
 
   @override
+  String createErrorMessage(String? operation, String? details) =>
+      (super.noSuchMethod(
+            Invocation.method(#createErrorMessage, [operation, details]),
+            returnValue: _i6.dummyValue<String>(
+              this,
+              Invocation.method(#createErrorMessage, [operation, details]),
+            ),
+          )
+          as String);
+
+  @override
+  void logOperation(String? operation, {Map<String, dynamic>? parameters}) =>
+      super.noSuchMethod(
+        Invocation.method(
+          #logOperation,
+          [operation],
+          {#parameters: parameters},
+        ),
+        returnValueForMissingStub: null,
+      );
+
+  @override
+  void logError(String? operation, _i5.ServiceException? error) =>
+      super.noSuchMethod(
+        Invocation.method(#logError, [operation, error]),
+        returnValueForMissingStub: null,
+      );
+
+  @override
   void validateInput(Map<String, dynamic>? validations) => super.noSuchMethod(
     Invocation.method(#validateInput, [validations]),
     returnValueForMissingStub: null,
@@ -211,33 +241,4 @@ class MockMemoriesServiceV2 extends _i1.Mock implements _i3.MemoriesServiceV2 {
             returnValue: <String, dynamic>{},
           )
           as Map<String, dynamic>);
-
-  @override
-  String createErrorMessage(String? operation, String? details) =>
-      (super.noSuchMethod(
-            Invocation.method(#createErrorMessage, [operation, details]),
-            returnValue: _i6.dummyValue<String>(
-              this,
-              Invocation.method(#createErrorMessage, [operation, details]),
-            ),
-          )
-          as String);
-
-  @override
-  void logOperation(String? operation, {Map<String, dynamic>? parameters}) =>
-      super.noSuchMethod(
-        Invocation.method(
-          #logOperation,
-          [operation],
-          {#parameters: parameters},
-        ),
-        returnValueForMissingStub: null,
-      );
-
-  @override
-  void logError(String? operation, _i5.ServiceException? error) =>
-      super.noSuchMethod(
-        Invocation.method(#logError, [operation, error]),
-        returnValueForMissingStub: null,
-      );
 }

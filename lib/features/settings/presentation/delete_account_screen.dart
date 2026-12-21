@@ -1,10 +1,13 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:new_words/common/foundation/service_exceptions.dart';
 import 'package:new_words/providers/auth_provider.dart';
 import 'package:new_words/services/account_service_v2.dart';
 import 'package:new_words/dependency_injection.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/theme/new_words_theme.dart';
+import 'package:new_words/services/google_auth_service.dart';
 
 /// Dedicated screen for account deletion accessible via deep link
 class DeleteAccountScreen extends StatefulWidget {
@@ -20,6 +23,12 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
   bool _isDeleting = false;
   final TextEditingController _confirmationController = TextEditingController();
   bool _isConfirmationValid = false;
+  late final GoogleAuthService _googleAuthService =
+      locator.isRegistered<GoogleAuthService>()
+      ? locator<GoogleAuthService>()
+      : GoogleAuthService();
+  String? _googleIdToken;
+  bool _isGoogleSigningIn = false;
   static const String _requiredText = 'I AGREE';
 
   @override
@@ -40,11 +49,43 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
     });
   }
 
+  Future<void> _signInWithGoogle() async {
+    if (_isGoogleSigningIn) return;
+    final localizations = AppLocalizations.of(context)!;
+    if (!_googleAuthService.isAvailable) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(localizations.googleSignInUnavailable)),
+      );
+      return;
+    }
+    setState(() => _isGoogleSigningIn = true);
+    try {
+      final idToken = await _googleAuthService.signInWithButton();
+      if (!mounted) return;
+      if (idToken == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(localizations.googleSignInCanceled)),
+        );
+      } else {
+        setState(() => _googleIdToken = idToken);
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(localizations.googleSignInFailed)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isGoogleSigningIn = false);
+    }
+  }
+
   Future<void> _proceedWithDeletion(BuildContext context) async {
     final colors = context.newWordsPalette;
     final theme = Theme.of(context);
     final radii = context.newWordsRadii;
     final localizations = AppLocalizations.of(context)!;
+    _googleIdToken = null;
     if (!_isConfirmationValid) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -59,94 +100,116 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
       context: context,
       barrierDismissible: false,
       barrierColor: colors.ink.withValues(alpha: 0.28),
-      builder:
-          (context) => AlertDialog(
-            backgroundColor: colors.surface,
-            surfaceTintColor: Colors.transparent,
-            elevation: 18,
-            shape: RoundedRectangleBorder(borderRadius: radii.dialog),
-            titlePadding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-            title: Row(
-              children: [
-                Icon(Icons.warning_amber, color: colors.danger, size: 24),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    localizations.deleteAccount,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: colors.ink,
-                      fontFamily: 'Baloo 2',
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
+      builder: (context) => AlertDialog(
+        backgroundColor: colors.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 18,
+        shape: RoundedRectangleBorder(borderRadius: radii.dialog),
+        titlePadding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+        title: Row(
+          children: [
+            Icon(Icons.warning_amber, color: colors.danger, size: 24),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                localizations.deleteAccount,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: colors.ink,
+                  fontFamily: 'Baloo 2',
+                  fontWeight: FontWeight.w800,
                 ),
-              ],
-            ),
-            contentPadding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-            content: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    localizations.finalWarningTitle,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: colors.danger,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 18,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(localizations.deleteAccountFinalWarning),
-                  const SizedBox(height: 16),
-                  Text(localizations.finalConfirmationQuestion),
-                ],
               ),
             ),
-            actionsPadding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
-            actions: [
-              Row(
-                children: [
-                  Expanded(
-                    child: TextButton(
-                      onPressed: () => Navigator.of(context).pop(false),
-                      style: TextButton.styleFrom(
-                        foregroundColor: colors.accent,
-                        textStyle: theme.textTheme.labelLarge?.copyWith(
-                          fontFamily: 'Nunito',
-                          fontWeight: FontWeight.w800,
-                        ),
-                        padding: const EdgeInsets.symmetric(vertical: 11),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: radii.pill,
-                          side: BorderSide(color: colors.accent, width: 2),
-                        ),
-                      ),
-                      child: Text(localizations.cancelButton),
-                    ),
+          ],
+        ),
+        contentPadding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                localizations.finalWarningTitle,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: colors.danger,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 18,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(localizations.deleteAccountFinalWarning),
+              const SizedBox(height: 16),
+              Text(localizations.finalConfirmationQuestion),
+              if (_googleAuthService.isAvailable) ...[
+                const SizedBox(height: 16),
+                Text(
+                  localizations.googleReauthOptional,
+                  style: theme.textTheme.bodySmall,
+                ),
+                const SizedBox(height: 8),
+                if (kIsWeb)
+                  _googleAuthService.buildWebSignInButton(
+                    onIdToken: (idToken) {
+                      if (mounted) setState(() => _googleIdToken = idToken);
+                    },
+                  )
+                else
+                  OutlinedButton(
+                    onPressed: _signInWithGoogle,
+                    child: Text(localizations.signInWithGoogleAgain),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () => Navigator.of(context).pop(true),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: colors.danger,
-                        foregroundColor: colors.surface,
-                        textStyle: theme.textTheme.labelLarge?.copyWith(
-                          fontFamily: 'Nunito',
-                          fontWeight: FontWeight.w800,
-                        ),
-                        padding: const EdgeInsets.symmetric(vertical: 11),
-                        shape: RoundedRectangleBorder(borderRadius: radii.pill),
-                      ),
-                      child: Text(localizations.deletePermanentlyButton),
-                    ),
-                  ),
+                if (_googleIdToken != null) ...[
+                  const SizedBox(height: 6),
+                  Text(localizations.googleSignInComplete),
                 ],
+              ],
+            ],
+          ),
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+        actions: [
+          Row(
+            children: [
+              Expanded(
+                child: TextButton(
+                  onPressed: () => Navigator.of(context).pop(false),
+                  style: TextButton.styleFrom(
+                    foregroundColor: colors.accent,
+                    textStyle: theme.textTheme.labelLarge?.copyWith(
+                      fontFamily: 'Nunito',
+                      fontWeight: FontWeight.w800,
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 11),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: radii.pill,
+                      side: BorderSide(color: colors.accent, width: 2),
+                    ),
+                  ),
+                  child: Text(localizations.cancelButton),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: () => Navigator.of(context).pop(true),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: colors.danger,
+                    foregroundColor: colors.surface,
+                    textStyle: theme.textTheme.labelLarge?.copyWith(
+                      fontFamily: 'Nunito',
+                      fontWeight: FontWeight.w800,
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 11),
+                    shape: RoundedRectangleBorder(borderRadius: radii.pill),
+                  ),
+                  child: Text(localizations.deletePermanentlyButton),
+                ),
               ),
             ],
           ),
+        ],
+      ),
     );
 
     if (confirmed == true && context.mounted) {
@@ -165,7 +228,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
     });
 
     try {
-      await accountService.deleteAccount();
+      await accountService.deleteAccount(idToken: _googleIdToken);
 
       if (context.mounted) {
         setState(() {
@@ -194,9 +257,10 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
           _isDeleting = false;
         });
 
+        final message = e is ServiceException ? e.message : e.toString();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('${localizations.accountDeletionFailed}: $e'),
+            content: Text('${localizations.accountDeletionFailed}: $message'),
             backgroundColor: colors.danger,
           ),
         );
@@ -273,10 +337,9 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                                 ),
                                 const SizedBox(height: 16),
                                 ElevatedButton(
-                                  onPressed:
-                                      () => Navigator.of(
-                                        context,
-                                      ).pushReplacementNamed('/login'),
+                                  onPressed: () => Navigator.of(
+                                    context,
+                                  ).pushReplacementNamed('/login'),
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: colors.accent,
                                     foregroundColor: colors.surface,
@@ -391,11 +454,12 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                                       children: [
                                         Text(
                                           localizations.typeToConfirm,
-                                          style: Theme.of(
-                                            context,
-                                          ).textTheme.bodyMedium?.copyWith(
-                                            fontWeight: FontWeight.w600,
-                                          ),
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodyMedium
+                                              ?.copyWith(
+                                                fontWeight: FontWeight.w600,
+                                              ),
                                         ),
                                         const SizedBox(height: 12),
                                         TextField(
@@ -427,10 +491,9 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                                             focusedBorder: OutlineInputBorder(
                                               borderRadius: radii.input,
                                               borderSide: BorderSide(
-                                                color:
-                                                    _isConfirmationValid
-                                                        ? colors.accent
-                                                        : colors.danger,
+                                                color: _isConfirmationValid
+                                                    ? colors.accent
+                                                    : colors.danger,
                                                 width: 2,
                                               ),
                                             ),
@@ -438,13 +501,13 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                                               _isConfirmationValid
                                                   ? Icons.check_circle
                                                   : Icons.error,
-                                              color:
-                                                  _isConfirmationValid
-                                                      ? colors.accent
-                                                      : colors.danger,
+                                              color: _isConfirmationValid
+                                                  ? colors.accent
+                                                  : colors.danger,
                                             ),
-                                            suffixText:
-                                                _isConfirmationValid ? '✓' : '',
+                                            suffixText: _isConfirmationValid
+                                                ? '✓'
+                                                : '',
                                             suffixStyle: theme
                                                 .textTheme
                                                 .titleSmall
@@ -457,37 +520,35 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                                           style: theme.textTheme.bodyMedium
                                               ?.copyWith(
                                                 fontWeight: FontWeight.bold,
-                                                color:
-                                                    _isConfirmationValid
-                                                        ? colors.accent
-                                                        : colors.ink,
+                                                color: _isConfirmationValid
+                                                    ? colors.accent
+                                                    : colors.ink,
                                               ),
                                         ),
                                         const SizedBox(height: 8),
                                         Text(
                                           _confirmationController.text.isEmpty
                                               ? localizations
-                                                  .pleaseTypeExactText
+                                                    .pleaseTypeExactText
                                               : _isConfirmationValid
                                               ? localizations
-                                                  .confirmationTextMatches
+                                                    .confirmationTextMatches
                                               : localizations
-                                                  .textMustMatchExactly,
+                                                    .textMustMatchExactly,
                                           style: theme.textTheme.bodySmall
                                               ?.copyWith(
                                                 fontSize: 12,
                                                 color:
                                                     _confirmationController
-                                                            .text
-                                                            .isEmpty
-                                                        ? colors.muted
-                                                        : _isConfirmationValid
-                                                        ? colors.accent
-                                                        : colors.danger,
-                                                fontWeight:
-                                                    _isConfirmationValid
-                                                        ? FontWeight.w500
-                                                        : FontWeight.normal,
+                                                        .text
+                                                        .isEmpty
+                                                    ? colors.muted
+                                                    : _isConfirmationValid
+                                                    ? colors.accent
+                                                    : colors.danger,
+                                                fontWeight: _isConfirmationValid
+                                                    ? FontWeight.w500
+                                                    : FontWeight.normal,
                                               ),
                                         ),
                                         const SizedBox(
@@ -498,12 +559,11 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                                           child: ElevatedButton(
                                             onPressed:
                                                 (_isDeleting ||
-                                                        !_isConfirmationValid)
-                                                    ? null
-                                                    : () =>
-                                                        _proceedWithDeletion(
-                                                          context,
-                                                        ),
+                                                    !_isConfirmationValid)
+                                                ? null
+                                                : () => _proceedWithDeletion(
+                                                    context,
+                                                  ),
                                             style: ElevatedButton.styleFrom(
                                               backgroundColor: colors.danger,
                                               foregroundColor: colors.surface,
@@ -519,47 +579,43 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                                               disabledForegroundColor:
                                                   colors.muted,
                                             ),
-                                            child:
-                                                _isDeleting
-                                                    ? Row(
-                                                      mainAxisSize:
-                                                          MainAxisSize.min,
-                                                      children: [
-                                                        SizedBox(
-                                                          width: 16,
-                                                          height: 16,
-                                                          child:
-                                                              CircularProgressIndicator(
-                                                                strokeWidth: 2,
-                                                                color:
-                                                                    colors
-                                                                        .surface,
-                                                              ),
-                                                        ),
-                                                        const SizedBox(
-                                                          width: 8,
-                                                        ),
-                                                        Text(
-                                                          localizations
-                                                              .deletingAccount,
-                                                        ),
-                                                      ],
-                                                    )
-                                                    : Text(
-                                                      _isConfirmationValid
-                                                          ? localizations
+                                            child: _isDeleting
+                                                ? Row(
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
+                                                    children: [
+                                                      SizedBox(
+                                                        width: 16,
+                                                        height: 16,
+                                                        child:
+                                                            CircularProgressIndicator(
+                                                              strokeWidth: 2,
+                                                              color: colors
+                                                                  .surface,
+                                                            ),
+                                                      ),
+                                                      const SizedBox(width: 8),
+                                                      Text(
+                                                        localizations
+                                                            .deletingAccount,
+                                                      ),
+                                                    ],
+                                                  )
+                                                : Text(
+                                                    _isConfirmationValid
+                                                        ? localizations
                                                               .deleteAccountPermanently
-                                                          : localizations
+                                                        : localizations
                                                               .typeIAgreeToEnable,
-                                                      style: theme
-                                                          .textTheme
-                                                          .labelLarge
-                                                          ?.copyWith(
-                                                            fontSize: 16,
-                                                            fontWeight:
-                                                                FontWeight.bold,
-                                                          ),
-                                                    ),
+                                                    style: theme
+                                                        .textTheme
+                                                        .labelLarge
+                                                        ?.copyWith(
+                                                          fontSize: 16,
+                                                          fontWeight:
+                                                              FontWeight.bold,
+                                                        ),
+                                                  ),
                                           ),
                                         ),
                                       ],
@@ -571,11 +627,9 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                                   SizedBox(
                                     width: double.infinity,
                                     child: OutlinedButton(
-                                      onPressed:
-                                          _isDeleting
-                                              ? null
-                                              : () =>
-                                                  Navigator.of(context).pop(),
+                                      onPressed: _isDeleting
+                                          ? null
+                                          : () => Navigator.of(context).pop(),
                                       style: OutlinedButton.styleFrom(
                                         foregroundColor: colors.accent,
                                         side: BorderSide(

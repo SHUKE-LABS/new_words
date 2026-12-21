@@ -104,14 +104,15 @@ class MockVocabularyApiV2 extends _i1.Mock implements _i4.VocabularyApiV2 {
   ) =>
       (super.noSuchMethod(
             Invocation.method(#listWords, [pageNumber, pageSize]),
-            returnValue: _i5.Future<
-              _i2.ApiResponseV2<_i9.PageData<_i6.WordExplanation>>
-            >.value(
-              _FakeApiResponseV2_0<_i9.PageData<_i6.WordExplanation>>(
-                this,
-                Invocation.method(#listWords, [pageNumber, pageSize]),
-              ),
-            ),
+            returnValue:
+                _i5.Future<
+                  _i2.ApiResponseV2<_i9.PageData<_i6.WordExplanation>>
+                >.value(
+                  _FakeApiResponseV2_0<_i9.PageData<_i6.WordExplanation>>(
+                    this,
+                    Invocation.method(#listWords, [pageNumber, pageSize]),
+                  ),
+                ),
           )
           as _i5.Future<_i2.ApiResponseV2<_i9.PageData<_i6.WordExplanation>>>);
 

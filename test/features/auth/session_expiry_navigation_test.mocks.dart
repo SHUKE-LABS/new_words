@@ -54,6 +54,26 @@ class MockAccountServiceV2 extends _i1.Mock implements _i4.AccountServiceV2 {
           as _i3.Future<void>);
 
   @override
+  _i3.Future<void> googleLogin(
+    String? idToken, {
+    String? nativeLanguage,
+    String? learningLanguage,
+  }) =>
+      (super.noSuchMethod(
+            Invocation.method(
+              #googleLogin,
+              [idToken],
+              {
+                #nativeLanguage: nativeLanguage,
+                #learningLanguage: learningLanguage,
+              },
+            ),
+            returnValue: _i3.Future<void>.value(),
+            returnValueForMissingStub: _i3.Future<void>.value(),
+          )
+          as _i3.Future<void>);
+
+  @override
   _i3.Future<void> register(
     String? email,
     String? password,
@@ -82,14 +102,23 @@ class MockAccountServiceV2 extends _i1.Mock implements _i4.AccountServiceV2 {
           as _i3.Future<void>);
 
   @override
-  _i3.Future<_i2.User> getMyInformation() =>
+  _i3.Future<_i2.User> getMyProfile() =>
       (super.noSuchMethod(
-            Invocation.method(#getMyInformation, []),
+            Invocation.method(#getMyProfile, []),
             returnValue: _i3.Future<_i2.User>.value(
-              _FakeUser_0(this, Invocation.method(#getMyInformation, [])),
+              _FakeUser_0(this, Invocation.method(#getMyProfile, [])),
             ),
           )
           as _i3.Future<_i2.User>);
+
+  @override
+  _i3.Future<void> sendVerificationEmail() =>
+      (super.noSuchMethod(
+            Invocation.method(#sendVerificationEmail, []),
+            returnValue: _i3.Future<void>.value(),
+            returnValueForMissingStub: _i3.Future<void>.value(),
+          )
+          as _i3.Future<void>);
 
   @override
   _i3.Future<void> changePassword(
@@ -119,9 +148,9 @@ class MockAccountServiceV2 extends _i1.Mock implements _i4.AccountServiceV2 {
           as _i3.Future<void>);
 
   @override
-  _i3.Future<void> deleteAccount() =>
+  _i3.Future<void> deleteAccount({String? idToken}) =>
       (super.noSuchMethod(
-            Invocation.method(#deleteAccount, []),
+            Invocation.method(#deleteAccount, [], {#idToken: idToken}),
             returnValue: _i3.Future<void>.value(),
             returnValueForMissingStub: _i3.Future<void>.value(),
           )

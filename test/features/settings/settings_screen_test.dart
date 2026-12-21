@@ -9,7 +9,9 @@ import 'package:new_words/apis/account_api_v2.dart';
 import 'package:new_words/apis/settings_api_v2.dart';
 import 'package:new_words/apis/user_settings_api_v2.dart';
 import 'package:new_words/common/constants/constants.dart';
+import 'package:new_words/common/foundation/service_exceptions.dart';
 import 'package:new_words/entities/language.dart';
+import 'package:new_words/entities/user.dart';
 import 'package:new_words/features/settings/presentation/delete_account_screen.dart';
 import 'package:new_words/features/settings/presentation/settings_screen.dart';
 import 'package:new_words/generated/app_localizations.dart';
@@ -17,6 +19,7 @@ import 'package:new_words/providers/auth_provider.dart';
 import 'package:new_words/providers/locale_provider.dart';
 import 'package:new_words/providers/theme_mode_provider.dart';
 import 'package:new_words/services/account_service_v2.dart';
+import 'package:new_words/services/google_auth_service.dart';
 import 'package:new_words/services/settings_service_v2.dart';
 import 'package:new_words/services/tts_service.dart';
 import 'package:new_words/services/user_settings_service_v2.dart';
@@ -56,14 +59,37 @@ class _FakeAccountService extends AccountServiceV2 {
   Object? deleteError;
   Completer<void>? deleteCompleter;
   int deleteCalls = 0;
+  String? lastDeleteIdToken;
   int logoutCalls = 0;
+  User? profile;
+  Object? profileError;
+  int profileCalls = 0;
+  int sendVerificationEmailCalls = 0;
+  Object? sendVerificationEmailError;
 
   @override
-  Future<void> deleteAccount() async {
+  Future<void> deleteAccount({String? idToken}) async {
     deleteCalls++;
+    lastDeleteIdToken = idToken;
     final error = deleteError;
     if (error != null) throw error;
     await deleteCompleter?.future;
+  }
+
+  @override
+  Future<User> getMyProfile() async {
+    profileCalls++;
+    final error = profileError;
+    if (error != null) throw error;
+    return profile ??
+        User(email: 'user@example.com', createdAt: 0, emailVerified: true);
+  }
+
+  @override
+  Future<void> sendVerificationEmail() async {
+    sendVerificationEmailCalls++;
+    final error = sendVerificationEmailError;
+    if (error != null) throw error;
   }
 
   @override
@@ -87,6 +113,25 @@ class _FakeAccountService extends AccountServiceV2 {
   Future<void> setUserSession({String? tokenFromInit}) async {}
 }
 
+class _FakeGoogleAuthService extends GoogleAuthService {
+  _FakeGoogleAuthService(this.idToken);
+
+  final String? idToken;
+  int signInCalls = 0;
+
+  @override
+  bool get isAvailable => true;
+
+  @override
+  Future<String?> signInWithButton() async {
+    signInCalls++;
+    return idToken;
+  }
+
+  @override
+  Future<void> signOut() async {}
+}
+
 void main() {
   setUpAll(() {
     dotenv.testLoad(fileInput: 'API_BASE_URL=https://test.example.com\n');
@@ -108,9 +153,13 @@ void main() {
 
   Future<void> pumpSettings(
     WidgetTester tester,
-    _FakeAccountService accountService,
-  ) async {
+    _FakeAccountService accountService, {
+    bool authenticated = false,
+  }) async {
     GetIt.I.registerSingleton<AccountServiceV2>(accountService);
+    SharedPreferences.setMockInitialValues(
+      authenticated ? {StorageKeys.accessToken: 'test-token'} : {},
+    );
     tester.view.physicalSize = const Size(900, 1400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() {
@@ -126,23 +175,20 @@ void main() {
           ChangeNotifierProvider(create: (_) => ThemeModeProvider()),
         ],
         child: Consumer<ThemeModeProvider>(
-          builder:
-              (context, themeModeProvider, child) => MaterialApp(
-                theme: newWordsLightTheme(),
-                darkTheme: newWordsDarkTheme(),
-                themeMode: themeModeProvider.themeMode,
-                localizationsDelegates: AppLocalizations.localizationsDelegates,
-                supportedLocales: AppLocalizations.supportedLocales,
-                routes: {
-                  Routes.subscriptionPaywall:
-                      (_) => const Scaffold(
-                        body: Text('subscription destination'),
-                      ),
-                  '/privacy-policy':
-                      (_) => const Scaffold(body: Text('privacy destination')),
-                },
-                home: const SettingsScreen(),
-              ),
+          builder: (context, themeModeProvider, child) => MaterialApp(
+            theme: newWordsLightTheme(),
+            darkTheme: newWordsDarkTheme(),
+            themeMode: themeModeProvider.themeMode,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            routes: {
+              Routes.subscriptionPaywall: (_) =>
+                  const Scaffold(body: Text('subscription destination')),
+              '/privacy-policy': (_) =>
+                  const Scaffold(body: Text('privacy destination')),
+            },
+            home: const SettingsScreen(),
+          ),
         ),
       ),
     );
@@ -193,12 +239,11 @@ void main() {
   ) async {
     await pumpSettings(tester, _FakeAccountService());
 
-    final titles =
-        tester
-            .widgetList<ListTile>(find.byType(ListTile))
-            .map((tile) => (tile.title as Text).data)
-            .whereType<String>()
-            .toList();
+    final titles = tester
+        .widgetList<ListTile>(find.byType(ListTile))
+        .map((tile) => (tile.title as Text).data)
+        .whereType<String>()
+        .toList();
     expect(titles, [
       'App Language',
       'Theme',
@@ -284,6 +329,61 @@ void main() {
     expect(find.byType(AlertDialog), findsNothing);
   });
 
+  testWidgets('shows the verification row only for an unverified profile', (
+    tester,
+  ) async {
+    final accountService = _FakeAccountService()
+      ..profile = User(
+        email: 'user@example.com',
+        createdAt: 0,
+        emailVerified: false,
+      );
+    await pumpSettings(tester, accountService, authenticated: true);
+
+    expect(accountService.profileCalls, 1);
+    expect(find.text('Verify email'), findsOneWidget);
+    expect(
+      find.text('Send a verification link to your email address.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Verify email'));
+    await tester.pumpAndSettle();
+
+    expect(accountService.sendVerificationEmailCalls, 1);
+    expect(find.text('Verification email sent.'), findsOneWidget);
+  });
+
+  testWidgets('hides verification for a verified profile', (tester) async {
+    final accountService = _FakeAccountService()
+      ..profile = User(email: 'user@example.com', createdAt: 0);
+    await pumpSettings(tester, accountService, authenticated: true);
+
+    expect(find.text('Verify email'), findsNothing);
+  });
+
+  testWidgets('preserves the verification server error message', (
+    tester,
+  ) async {
+    final accountService = _FakeAccountService()
+      ..profile = User(
+        email: 'user@example.com',
+        createdAt: 0,
+        emailVerified: false,
+      )
+      ..sendVerificationEmailError = const ApiBusinessException(
+        'Mail provider unavailable',
+      );
+    await pumpSettings(tester, accountService, authenticated: true);
+    await tester.tap(find.text('Verify email'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Could not send verification email. Mail provider unavailable'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('Settings deletion shows warning, blocks, and succeeds', (
     tester,
   ) async {
@@ -334,6 +434,27 @@ void main() {
       findsOneWidget,
     );
     expect(accountService.logoutCalls, 0);
+  });
+
+  testWidgets('Settings deletion forwards a Google re-authentication token', (
+    tester,
+  ) async {
+    final googleAuthService = _FakeGoogleAuthService('google-id-token');
+    GetIt.I.registerSingleton<GoogleAuthService>(googleAuthService);
+    final accountService = _FakeAccountService();
+    await pumpSettings(tester, accountService, authenticated: true);
+
+    await tester.tap(find.text('Delete Account').first);
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.widgetWithText(OutlinedButton, 'Sign in with Google again'),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Delete Account'));
+    await tester.pumpAndSettle();
+
+    expect(googleAuthService.signInCalls, 1);
+    expect(accountService.lastDeleteIdToken, 'google-id-token');
   });
 
   testWidgets('Delete page requires authentication before showing the gate', (
@@ -411,5 +532,30 @@ void main() {
     );
     expect(find.text('login destination'), findsNothing);
     expect(accountService.logoutCalls, 0);
+  });
+
+  testWidgets('Delete page forwards a Google re-authentication token', (
+    tester,
+  ) async {
+    final googleAuthService = _FakeGoogleAuthService('google-id-token');
+    GetIt.I.registerSingleton<GoogleAuthService>(googleAuthService);
+    final accountService = _FakeAccountService();
+    await pumpDeleteAccount(tester, accountService, authenticated: true);
+
+    await tester.enterText(find.byType(TextField), 'I AGREE');
+    await tester.pump();
+    await tester.tap(
+      find.widgetWithText(ElevatedButton, 'DELETE ACCOUNT PERMANENTLY'),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.widgetWithText(OutlinedButton, 'Sign in with Google again'),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ElevatedButton, 'DELETE PERMANENTLY'));
+    await tester.pumpAndSettle();
+
+    expect(googleAuthService.signInCalls, 1);
+    expect(accountService.lastDeleteIdToken, 'google-id-token');
   });
 }

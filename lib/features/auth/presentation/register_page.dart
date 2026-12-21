@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:new_words/common/constants/routes.dart';
 import 'package:new_words/common/widgets/hedgehog.dart';
@@ -76,16 +77,15 @@ class _RegisterPageState extends State<RegisterPage> {
       initialValue: currentValue,
       hint: Text(hintText),
       isExpanded: true,
-      items:
-          _controller.supportedLanguages.map((Language lang) {
-            return DropdownMenuItem<String>(
-              value: lang.code,
-              child: Text(lang.name),
-            );
-          }).toList(),
+      items: _controller.supportedLanguages.map((Language lang) {
+        return DropdownMenuItem<String>(
+          value: lang.code,
+          child: Text(lang.name),
+        );
+      }).toList(),
       onChanged: onChanged,
-      validator:
-          (value) => value == null ? localizations.pleaseSelectLanguage : null,
+      validator: (value) =>
+          value == null ? localizations.pleaseSelectLanguage : null,
     );
   }
 
@@ -119,9 +119,8 @@ class _RegisterPageState extends State<RegisterPage> {
                     labelText: localizations.emailLabel,
                   ),
                   keyboardType: TextInputType.emailAddress,
-                  validator:
-                      (value) =>
-                          _controller.validateEmail(value, localizations),
+                  validator: (value) =>
+                      _controller.validateEmail(value, localizations),
                   textInputAction: TextInputAction.next,
                 ),
                 const SizedBox(height: 12),
@@ -131,9 +130,8 @@ class _RegisterPageState extends State<RegisterPage> {
                     labelText: localizations.passwordLabel,
                   ),
                   obscureText: true,
-                  validator:
-                      (value) =>
-                          _controller.validatePassword(value, localizations),
+                  validator: (value) =>
+                      _controller.validatePassword(value, localizations),
                   textInputAction: TextInputAction.next,
                 ),
                 const SizedBox(height: 12),
@@ -143,11 +141,8 @@ class _RegisterPageState extends State<RegisterPage> {
                     labelText: localizations.confirmPasswordLabel,
                   ),
                   obscureText: true,
-                  validator:
-                      (value) => _controller.validateConfirmPassword(
-                        value,
-                        localizations,
-                      ),
+                  validator: (value) =>
+                      _controller.validateConfirmPassword(value, localizations),
                   textInputAction: TextInputAction.done,
                   onFieldSubmitted: (_) {
                     if (!_isLoadingLanguagesUI && !_isSubmittingUI) {
@@ -192,6 +187,27 @@ class _RegisterPageState extends State<RegisterPage> {
                       child: Text(localizations.registerButton),
                     ),
                   ),
+                if (!_isLoadingLanguagesUI &&
+                    _controller.googleSignInAvailable) ...[
+                  const SizedBox(height: 16),
+                  const Divider(),
+                  const SizedBox(height: 8),
+                  if (kIsWeb)
+                    _controller.googleAuthService.buildWebSignInButton(
+                      onIdToken: (idToken) =>
+                          _controller.handleGoogleIdToken(context, idToken),
+                    )
+                  else
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton(
+                        onPressed: _isSubmittingUI
+                            ? null
+                            : () => _controller.submitGoogleSignIn(context),
+                        child: Text(localizations.continueWithGoogle),
+                      ),
+                    ),
+                ],
                 const SizedBox(height: 20),
                 TextButton(
                   style: TextButton.styleFrom(foregroundColor: colors.accent),

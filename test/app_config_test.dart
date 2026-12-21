@@ -22,4 +22,31 @@ void main() {
       expect(AppConfig.apiBaseUrl, 'https://test.example.com');
     });
   });
+
+  group('Google OAuth client IDs', () {
+    test(
+      'reads the public server and iOS client IDs by their release keys',
+      () {
+        dotenv.testLoad(
+          fileInput: '''
+GOOGLE_SIGN_IN_SERVER_CLIENT_ID=server.apps.googleusercontent.com
+GOOGLE_SIGN_IN_IOS_CLIENT_ID=ios.apps.googleusercontent.com
+''',
+        );
+
+        expect(
+          AppConfig.googleServerClientId,
+          'server.apps.googleusercontent.com',
+        );
+        expect(AppConfig.googleIosClientId, 'ios.apps.googleusercontent.com');
+      },
+    );
+
+    test('returns empty IDs when dotenv has not supplied them', () {
+      dotenv.testLoad(fileInput: '');
+
+      expect(AppConfig.googleServerClientId, isEmpty);
+      expect(AppConfig.googleIosClientId, isEmpty);
+    });
+  });
 }

@@ -1,5 +1,8 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:new_words/app_config.dart';
+import 'package:new_words/common/foundation/service_exceptions.dart';
+import 'package:new_words/entities/user.dart';
 import 'package:new_words/providers/auth_provider.dart';
 import 'package:new_words/providers/locale_provider.dart';
 import 'package:new_words/providers/theme_mode_provider.dart';
@@ -12,6 +15,7 @@ import 'package:new_words/dependency_injection.dart';
 import 'package:new_words/features/settings/presentation/language_selection_dialog.dart';
 import 'package:new_words/features/settings/presentation/tts_voice_selection_dialog.dart';
 import 'package:new_words/services/tts_service.dart';
+import 'package:new_words/services/google_auth_service.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/providers/subscription_provider.dart';
 import 'package:new_words/common/constants/routes.dart';
@@ -30,8 +34,17 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   final SettingsServiceV2 _settingsService = locator<SettingsServiceV2>();
   final TtsService _ttsService = locator<TtsService>();
+  late final GoogleAuthService _googleAuthService =
+      locator.isRegistered<GoogleAuthService>()
+      ? locator<GoogleAuthService>()
+      : GoogleAuthService();
   List<Language> _availableLanguages = [];
   bool _isLoadingLanguages = true;
+  User? _currentUser;
+  bool _profileLoadStarted = false;
+  bool _isSendingVerificationEmail = false;
+  String? _googleIdToken;
+  bool _isGoogleSigningIn = false;
 
   /// The voices installed for the learning language, and which one is in use.
   /// A null [_selectedVoice] with voices present means automatic.
@@ -49,6 +62,90 @@ class _SettingsScreenState extends State<SettingsScreen> {
     super.initState();
     _loadLanguages();
     _loadVoices();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final authProvider = Provider.of<AuthProvider>(context);
+    if (authProvider.isAuthenticated && !_profileLoadStarted) {
+      _profileLoadStarted = true;
+      _loadCurrentUser();
+    }
+  }
+
+  Future<void> _loadCurrentUser() async {
+    try {
+      final user = await locator<AccountServiceV2>().getMyProfile();
+      if (!mounted) return;
+      setState(() => _currentUser = user);
+    } catch (error) {
+      debugPrint('Failed to load current user profile: $error');
+      if (mounted) {
+        // Let a later Settings mount or dependency change retry a transient
+        // profile failure instead of hiding the verification row forever.
+        setState(() => _profileLoadStarted = false);
+      }
+    }
+  }
+
+  Future<void> _sendVerificationEmail() async {
+    if (_isSendingVerificationEmail) return;
+    setState(() => _isSendingVerificationEmail = true);
+    try {
+      await locator<AccountServiceV2>().sendVerificationEmail();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context)!.verificationEmailSent),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      final message = error is ServiceException
+          ? error.message
+          : error.toString();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '${AppLocalizations.of(context)!.verificationEmailSendFailed} $message',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isSendingVerificationEmail = false);
+    }
+  }
+
+  Future<void> _signInWithGoogle() async {
+    if (_isGoogleSigningIn) return;
+    final localizations = AppLocalizations.of(context)!;
+    if (!_googleAuthService.isAvailable) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(localizations.googleSignInUnavailable)),
+      );
+      return;
+    }
+    setState(() => _isGoogleSigningIn = true);
+    try {
+      final idToken = await _googleAuthService.signInWithButton();
+      if (!mounted) return;
+      if (idToken == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(localizations.googleSignInCanceled)),
+        );
+        return;
+      }
+      setState(() => _googleIdToken = idToken);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(localizations.googleSignInFailed)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isGoogleSigningIn = false);
+    }
   }
 
   /// Reads the voice inventory for the current learning language.
@@ -271,126 +368,118 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await showDialog<void>(
       context: context,
       barrierColor: colors.ink.withValues(alpha: 0.28),
-      builder:
-          (context) => AlertDialog(
-            backgroundColor: colors.surface,
-            surfaceTintColor: Colors.transparent,
-            elevation: 18,
-            shape: RoundedRectangleBorder(borderRadius: radii.dialog),
-            titlePadding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-            title: _dialogTitle(
-              context,
-              title: localizations.uiLanguage,
-              icon: Icons.translate,
-            ),
-            contentPadding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-            content: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: 420,
-                maxHeight: MediaQuery.sizeOf(context).height * 0.6,
-              ),
-              child: SingleChildScrollView(
-                child: RadioGroup<String>(
-                  groupValue:
-                      localeProvider.isAutoDetectMode
-                          ? 'auto'
-                          : localeProvider.currentLanguageCode,
-                  onChanged: (value) async {
-                    if (value == 'auto') {
-                      await localeProvider.resetToAutoDetect();
-                      if (context.mounted) {
-                        Navigator.of(context).pop();
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              localizations.languageResetToAutoDetect,
-                            ),
-                            backgroundColor: colors.ink,
-                          ),
-                        );
-                      }
-                    } else if (value != null) {
-                      localeProvider.changeLocale(Locale(value, ''));
-                      Navigator.of(context).pop();
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            localizations.uiLanguageUpdatedSuccessfully,
-                          ),
-                          backgroundColor: colors.accent,
-                        ),
-                      );
-                    }
-                  },
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Auto Detection option
-                      ListTile(
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        selected:
-                            (localeProvider.isAutoDetectMode
-                                ? 'auto'
-                                : localeProvider.currentLanguageCode) ==
-                            'auto',
-                        selectedTileColor: colors.accentSoft,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: radii.input,
-                        ),
-                        title: Text(
-                          localizations.autoDetection,
-                          style: theme.textTheme.bodyMedium,
-                        ),
-                        leading: Radio<String>(
-                          value: 'auto',
-                          activeColor: colors.accent,
-                        ),
-                      ),
-                      Divider(color: colors.line),
-                      // Manual language selection options
-                      ...LocaleProvider.supportedLocales.map((locale) {
-                        final isSelected =
-                            (localeProvider.isAutoDetectMode
-                                ? 'auto'
-                                : localeProvider.currentLanguageCode) ==
-                            locale.languageCode;
-                        return ListTile(
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2,
-                          ),
-                          selected: isSelected,
-                          selectedTileColor: colors.accentSoft,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: radii.input,
-                          ),
-                          title: Text(
-                            _getUILanguageName(locale.languageCode),
-                            style: theme.textTheme.bodyMedium,
-                          ),
-                          leading: Radio<String>(
-                            value: locale.languageCode,
-                            activeColor: colors.accent,
-                          ),
-                        );
-                      }),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            actionsPadding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                style: _dialogGhostButtonStyle(context),
-                child: Text(localizations.cancelButton),
-              ),
-            ],
+      builder: (context) => AlertDialog(
+        backgroundColor: colors.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 18,
+        shape: RoundedRectangleBorder(borderRadius: radii.dialog),
+        titlePadding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+        title: _dialogTitle(
+          context,
+          title: localizations.uiLanguage,
+          icon: Icons.translate,
+        ),
+        contentPadding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+        content: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: 420,
+            maxHeight: MediaQuery.sizeOf(context).height * 0.6,
           ),
+          child: SingleChildScrollView(
+            child: RadioGroup<String>(
+              groupValue: localeProvider.isAutoDetectMode
+                  ? 'auto'
+                  : localeProvider.currentLanguageCode,
+              onChanged: (value) async {
+                if (value == 'auto') {
+                  await localeProvider.resetToAutoDetect();
+                  if (context.mounted) {
+                    Navigator.of(context).pop();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(localizations.languageResetToAutoDetect),
+                        backgroundColor: colors.ink,
+                      ),
+                    );
+                  }
+                } else if (value != null) {
+                  localeProvider.changeLocale(Locale(value, ''));
+                  Navigator.of(context).pop();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        localizations.uiLanguageUpdatedSuccessfully,
+                      ),
+                      backgroundColor: colors.accent,
+                    ),
+                  );
+                }
+              },
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Auto Detection option
+                  ListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
+                    selected:
+                        (localeProvider.isAutoDetectMode
+                            ? 'auto'
+                            : localeProvider.currentLanguageCode) ==
+                        'auto',
+                    selectedTileColor: colors.accentSoft,
+                    shape: RoundedRectangleBorder(borderRadius: radii.input),
+                    title: Text(
+                      localizations.autoDetection,
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                    leading: Radio<String>(
+                      value: 'auto',
+                      activeColor: colors.accent,
+                    ),
+                  ),
+                  Divider(color: colors.line),
+                  // Manual language selection options
+                  ...LocaleProvider.supportedLocales.map((locale) {
+                    final isSelected =
+                        (localeProvider.isAutoDetectMode
+                            ? 'auto'
+                            : localeProvider.currentLanguageCode) ==
+                        locale.languageCode;
+                    return ListTile(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      selected: isSelected,
+                      selectedTileColor: colors.accentSoft,
+                      shape: RoundedRectangleBorder(borderRadius: radii.input),
+                      title: Text(
+                        _getUILanguageName(locale.languageCode),
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                      leading: Radio<String>(
+                        value: locale.languageCode,
+                        activeColor: colors.accent,
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ),
+          ),
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            style: _dialogGhostButtonStyle(context),
+            child: Text(localizations.cancelButton),
+          ),
+        ],
+      ),
     );
   }
 
@@ -412,67 +501,64 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await showDialog<void>(
       context: context,
       barrierColor: colors.ink.withValues(alpha: 0.28),
-      builder:
-          (context) => AlertDialog(
-            backgroundColor: colors.surface,
-            surfaceTintColor: Colors.transparent,
-            elevation: 18,
-            shape: RoundedRectangleBorder(borderRadius: radii.dialog),
-            titlePadding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-            title: _dialogTitle(
-              context,
-              title: localizations.themeMode,
-              icon: Icons.brightness_6_outlined,
+      builder: (context) => AlertDialog(
+        backgroundColor: colors.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 18,
+        shape: RoundedRectangleBorder(borderRadius: radii.dialog),
+        titlePadding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+        title: _dialogTitle(
+          context,
+          title: localizations.themeMode,
+          icon: Icons.brightness_6_outlined,
+        ),
+        contentPadding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: RadioGroup<ThemeMode>(
+            groupValue: themeModeProvider.themeMode,
+            onChanged: (value) async {
+              if (value != null) await selectThemeMode(value);
+            },
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final mode in const [
+                  ThemeMode.system,
+                  ThemeMode.light,
+                  ThemeMode.dark,
+                ])
+                  ListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
+                    selected: themeModeProvider.themeMode == mode,
+                    selectedTileColor: colors.accentSoft,
+                    shape: RoundedRectangleBorder(borderRadius: radii.input),
+                    title: Text(
+                      _getThemeModeName(mode, localizations),
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                    leading: Radio<ThemeMode>(
+                      value: mode,
+                      activeColor: colors.accent,
+                    ),
+                    onTap: () => selectThemeMode(mode),
+                  ),
+              ],
             ),
-            contentPadding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-            content: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: RadioGroup<ThemeMode>(
-                groupValue: themeModeProvider.themeMode,
-                onChanged: (value) async {
-                  if (value != null) await selectThemeMode(value);
-                },
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final mode in const [
-                      ThemeMode.system,
-                      ThemeMode.light,
-                      ThemeMode.dark,
-                    ])
-                      ListTile(
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        selected: themeModeProvider.themeMode == mode,
-                        selectedTileColor: colors.accentSoft,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: radii.input,
-                        ),
-                        title: Text(
-                          _getThemeModeName(mode, localizations),
-                          style: theme.textTheme.bodyMedium,
-                        ),
-                        leading: Radio<ThemeMode>(
-                          value: mode,
-                          activeColor: colors.accent,
-                        ),
-                        onTap: () => selectThemeMode(mode),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-            actionsPadding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                style: _dialogGhostButtonStyle(context),
-                child: Text(localizations.cancelButton),
-              ),
-            ],
           ),
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            style: _dialogGhostButtonStyle(context),
+            child: Text(localizations.cancelButton),
+          ),
+        ],
+      ),
     );
   }
 
@@ -491,86 +577,109 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final colors = context.newWordsPalette;
     final radii = context.newWordsRadii;
     final theme = Theme.of(context);
+    _googleIdToken = null;
 
     final confirmed = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
       barrierColor: colors.ink.withValues(alpha: 0.28),
-      builder:
-          (context) => AlertDialog(
-            backgroundColor: colors.surface,
-            surfaceTintColor: Colors.transparent,
-            elevation: 18,
-            shape: RoundedRectangleBorder(borderRadius: radii.dialog),
-            titlePadding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-            title: _dialogTitle(
-              context,
-              title: localizations.deleteAccount,
-              icon: Icons.delete_forever,
-              iconColor: colors.danger,
-            ),
-            contentPadding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-            content: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    localizations.deleteAccountWarning,
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    localizations.deleteAccountDataList,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colors.ink,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text('• ${localizations.deleteAccountData}'),
-                  Text('• ${localizations.deleteSettingsData}'),
-                  Text('• ${localizations.deleteVocabularyData}'),
-                  Text('• ${localizations.deleteStoriesData}'),
-                  Text('• ${localizations.deleteLearningProgressData}'),
-                  const SizedBox(height: 16),
-                  Text(
-                    localizations.deleteAccountFinalWarning,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colors.danger,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
+      builder: (context) => AlertDialog(
+        backgroundColor: colors.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 18,
+        shape: RoundedRectangleBorder(borderRadius: radii.dialog),
+        titlePadding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+        title: _dialogTitle(
+          context,
+          title: localizations.deleteAccount,
+          icon: Icons.delete_forever,
+          iconColor: colors.danger,
+        ),
+        contentPadding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                localizations.deleteAccountWarning,
+                style: theme.textTheme.bodyMedium,
               ),
-            ),
-            actionsPadding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
-            actions: [
-              Row(
-                children: [
-                  Expanded(
-                    child: TextButton(
-                      onPressed: () => Navigator.of(context).pop(false),
-                      style: _dialogGhostButtonStyle(context),
-                      child: Text(localizations.cancelButton),
-                    ),
+              const SizedBox(height: 16),
+              Text(
+                localizations.deleteAccountDataList,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colors.ink,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text('• ${localizations.deleteAccountData}'),
+              Text('• ${localizations.deleteSettingsData}'),
+              Text('• ${localizations.deleteVocabularyData}'),
+              Text('• ${localizations.deleteStoriesData}'),
+              Text('• ${localizations.deleteLearningProgressData}'),
+              const SizedBox(height: 16),
+              Text(
+                localizations.deleteAccountFinalWarning,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colors.danger,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              if (_googleAuthService.isAvailable) ...[
+                const SizedBox(height: 16),
+                Text(
+                  localizations.googleReauthOptional,
+                  style: theme.textTheme.bodySmall,
+                ),
+                const SizedBox(height: 8),
+                if (kIsWeb)
+                  _googleAuthService.buildWebSignInButton(
+                    onIdToken: (idToken) {
+                      if (mounted) setState(() => _googleIdToken = idToken);
+                    },
+                  )
+                else
+                  OutlinedButton(
+                    onPressed: _signInWithGoogle,
+                    child: Text(localizations.signInWithGoogleAgain),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () => Navigator.of(context).pop(true),
-                      style: _dialogFilledButtonStyle(
-                        context,
-                        backgroundColor: colors.danger,
-                      ),
-                      child: Text(localizations.deleteAccountConfirm),
-                    ),
-                  ),
+                if (_googleIdToken != null) ...[
+                  const SizedBox(height: 6),
+                  Text(localizations.googleSignInComplete),
                 ],
+              ],
+            ],
+          ),
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+        actions: [
+          Row(
+            children: [
+              Expanded(
+                child: TextButton(
+                  onPressed: () => Navigator.of(context).pop(false),
+                  style: _dialogGhostButtonStyle(context),
+                  child: Text(localizations.cancelButton),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: () => Navigator.of(context).pop(true),
+                  style: _dialogFilledButtonStyle(
+                    context,
+                    backgroundColor: colors.danger,
+                  ),
+                  child: Text(localizations.deleteAccountConfirm),
+                ),
               ),
             ],
           ),
+        ],
+      ),
     );
 
     if (confirmed == true && context.mounted) {
@@ -589,38 +698,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       barrierDismissible: false,
       barrierColor: colors.ink.withValues(alpha: 0.28),
-      builder:
-          (context) => AlertDialog(
-            backgroundColor: colors.surface,
-            surfaceTintColor: Colors.transparent,
-            elevation: 18,
-            shape: RoundedRectangleBorder(
-              borderRadius: context.newWordsRadii.dialog,
-            ),
-            titlePadding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-            title: _dialogTitle(
-              context,
-              title: localizations.deleteAccount,
-              icon: Icons.delete_forever,
-              iconColor: colors.danger,
-            ),
-            contentPadding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-            content: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CircularProgressIndicator(
-                  color: colors.accent,
-                  strokeWidth: 2.5,
-                ),
-                const SizedBox(width: 16),
-                Text(localizations.deletingAccount),
-              ],
-            ),
-          ),
+      builder: (context) => AlertDialog(
+        backgroundColor: colors.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 18,
+        shape: RoundedRectangleBorder(
+          borderRadius: context.newWordsRadii.dialog,
+        ),
+        titlePadding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+        title: _dialogTitle(
+          context,
+          title: localizations.deleteAccount,
+          icon: Icons.delete_forever,
+          iconColor: colors.danger,
+        ),
+        contentPadding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+        content: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircularProgressIndicator(color: colors.accent, strokeWidth: 2.5),
+            const SizedBox(width: 16),
+            Text(localizations.deletingAccount),
+          ],
+        ),
+      ),
     );
 
     try {
-      await accountService.deleteAccount();
+      await accountService.deleteAccount(idToken: _googleIdToken);
 
       if (context.mounted) {
         Navigator.of(context).pop(); // Close loading dialog
@@ -642,9 +747,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (context.mounted) {
         Navigator.of(context).pop(); // Close loading dialog
 
+        final message = e is ServiceException ? e.message : e.toString();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('${localizations.accountDeletionFailed}: $e'),
+            content: Text('${localizations.accountDeletionFailed}: $message'),
             backgroundColor: colors.danger,
           ),
         );
@@ -658,32 +764,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await showDialog<void>(
       context: context,
       barrierColor: colors.ink.withValues(alpha: 0.28),
-      builder:
-          (context) => LanguageSelectionDialog(
-            currentNativeLanguage: userSession.nativeLanguage,
-            currentLearningLanguage: userSession.currentLearningLanguage,
-            onLanguagesSelected: (nativeLanguage, learningLanguage) async {
-              final accountService = locator<AccountServiceV2>();
-              await accountService.updateUserLanguages(
-                nativeLanguage,
-                learningLanguage,
-              );
-              if (context.mounted) {
-                final localizations = AppLocalizations.of(context)!;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(localizations.languagesUpdatedSuccessfully),
-                    backgroundColor: colors.accent,
-                  ),
-                );
-                // Refresh the UI to show updated language names, and put the
-                // voice row back into loading: the inventory is per-language,
-                // so it is re-read for the language that was just chosen.
-                setState(() => _isLoadingVoices = true);
-                await _loadVoices();
-              }
-            },
-          ),
+      builder: (context) => LanguageSelectionDialog(
+        currentNativeLanguage: userSession.nativeLanguage,
+        currentLearningLanguage: userSession.currentLearningLanguage,
+        onLanguagesSelected: (nativeLanguage, learningLanguage) async {
+          final accountService = locator<AccountServiceV2>();
+          await accountService.updateUserLanguages(
+            nativeLanguage,
+            learningLanguage,
+          );
+          if (context.mounted) {
+            final localizations = AppLocalizations.of(context)!;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(localizations.languagesUpdatedSuccessfully),
+                backgroundColor: colors.accent,
+              ),
+            );
+            // Refresh the UI to show updated language names, and put the
+            // voice row back into loading: the inventory is per-language,
+            // so it is re-read for the language that was just chosen.
+            setState(() => _isLoadingVoices = true);
+            await _loadVoices();
+          }
+        },
+      ),
     );
   }
 
@@ -706,28 +811,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
           );
           // Access UserSession for language settings
           final userSession = UserSession();
-          final nativeLang =
-              _isLoadingLanguages
-                  ? localizations.loading
-                  : _getLanguageName(userSession.nativeLanguage, localizations);
-          final learningLang =
-              _isLoadingLanguages
-                  ? localizations.loading
-                  : _getLanguageName(
-                    userSession.currentLearningLanguage,
-                    localizations,
-                  );
-          final voiceSubtitle =
-              _isLoadingVoices
-                  ? localizations.loading
-                  : _voices.isEmpty
-                  ? localizations.readAloudVoiceUnavailable
-                  : (_selectedVoice?.name ??
-                      localizations.readAloudVoiceAutomatic);
-          final uiLang =
-              localeProvider.isAutoDetectMode
-                  ? '${localizations.autoDetection} (${_getUILanguageName(localeProvider.currentLanguageCode)})'
-                  : _getUILanguageName(localeProvider.currentLanguageCode);
+          final nativeLang = _isLoadingLanguages
+              ? localizations.loading
+              : _getLanguageName(userSession.nativeLanguage, localizations);
+          final learningLang = _isLoadingLanguages
+              ? localizations.loading
+              : _getLanguageName(
+                  userSession.currentLearningLanguage,
+                  localizations,
+                );
+          final voiceSubtitle = _isLoadingVoices
+              ? localizations.loading
+              : _voices.isEmpty
+              ? localizations.readAloudVoiceUnavailable
+              : (_selectedVoice?.name ?? localizations.readAloudVoiceAutomatic);
+          final uiLang = localeProvider.isAutoDetectMode
+              ? '${localizations.autoDetection} (${_getUILanguageName(localeProvider.currentLanguageCode)})'
+              : _getUILanguageName(localeProvider.currentLanguageCode);
 
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
@@ -756,20 +856,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     title: localizations.nativeLanguage,
                     subtitle: nativeLang,
                     trailingIcon: Icons.edit,
-                    onTap:
-                        _isLoadingLanguages
-                            ? null
-                            : () => _showLanguageSelectionDialog(context),
+                    onTap: _isLoadingLanguages
+                        ? null
+                        : () => _showLanguageSelectionDialog(context),
                   ),
                   _SettingsTile(
                     icon: Icons.school,
                     title: localizations.learningLanguage,
                     subtitle: learningLang,
                     trailingIcon: Icons.edit,
-                    onTap:
-                        _isLoadingLanguages
-                            ? null
-                            : () => _showLanguageSelectionDialog(context),
+                    onTap: _isLoadingLanguages
+                        ? null
+                        : () => _showLanguageSelectionDialog(context),
                   ),
                   _SettingsTile(
                     icon: Icons.record_voice_over,
@@ -779,26 +877,39 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     // Disabled while loading, and on a device with no voice
                     // for this language: the subtitle explains why rather
                     // than opening an empty picker.
-                    onTap:
-                        _isLoadingVoices || _voices.isEmpty
-                            ? null
-                            : () => _showVoiceSelectionDialog(context),
+                    onTap: _isLoadingVoices || _voices.isEmpty
+                        ? null
+                        : () => _showVoiceSelectionDialog(context),
                   ),
                 ],
               ),
+              if (_currentUser != null && !_currentUser!.emailVerified)
+                _SettingsCard(
+                  children: [
+                    _SettingsTile(
+                      icon: Icons.mark_email_unread_outlined,
+                      title: localizations.verifyEmail,
+                      subtitle: localizations.verifyEmailSubtitle,
+                      trailingIcon: _isSendingVerificationEmail
+                          ? null
+                          : Icons.send,
+                      onTap: _isSendingVerificationEmail
+                          ? null
+                          : _sendVerificationEmail,
+                    ),
+                  ],
+                ),
               _SettingsCard(
                 children: [
                   _SettingsTile(
                     icon: Icons.workspace_premium,
                     title: localizations.subscriptionSettingsEntry,
-                    subtitle:
-                        (subscription?.hasPremiumFeatures ?? false)
-                            ? localizations.subscriptionPremiumPlan
-                            : localizations.subscriptionFreePlan,
-                    onTap:
-                        () => Navigator.of(
-                          context,
-                        ).pushNamed(Routes.subscriptionPaywall),
+                    subtitle: (subscription?.hasPremiumFeatures ?? false)
+                        ? localizations.subscriptionPremiumPlan
+                        : localizations.subscriptionFreePlan,
+                    onTap: () => Navigator.of(
+                      context,
+                    ).pushNamed(Routes.subscriptionPaywall),
                   ),
                 ],
               ),
@@ -826,9 +937,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     title: localizations.privacyPolicy,
                     subtitle: localizations.privacyPolicySubtitle,
                     trailingIcon: Icons.open_in_new,
-                    onTap:
-                        () =>
-                            Navigator.of(context).pushNamed('/privacy-policy'),
+                    onTap: () =>
+                        Navigator.of(context).pushNamed('/privacy-policy'),
                   ),
                 ],
               ),
@@ -920,18 +1030,16 @@ class _SettingsTile extends StatelessWidget {
     final colors = context.newWordsPalette;
     final theme = Theme.of(context);
     final isEnabled = onTap != null;
-    final titleColor =
-        dangerous
-            ? colors.danger
-            : isEnabled
-            ? colors.ink
-            : colors.muted;
-    final iconColor =
-        dangerous
-            ? colors.danger
-            : isEnabled
-            ? colors.accent
-            : colors.muted;
+    final titleColor = dangerous
+        ? colors.danger
+        : isEnabled
+        ? colors.ink
+        : colors.muted;
+    final iconColor = dangerous
+        ? colors.danger
+        : isEnabled
+        ? colors.accent
+        : colors.muted;
 
     return ListTile(
       enabled: isEnabled,
@@ -945,23 +1053,18 @@ class _SettingsTile extends StatelessWidget {
           fontWeight: FontWeight.w700,
         ),
       ),
-      subtitle:
-          subtitle == null
-              ? null
-              : Text(
-                subtitle!,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colors.muted,
-                  fontFamily: 'Nunito',
-                ),
+      subtitle: subtitle == null
+          ? null
+          : Text(
+              subtitle!,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colors.muted,
+                fontFamily: 'Nunito',
               ),
-      trailing:
-          trailingIcon == null
-              ? null
-              : Icon(
-                trailingIcon,
-                color: dangerous ? colors.danger : colors.muted,
-              ),
+            ),
+      trailing: trailingIcon == null
+          ? null
+          : Icon(trailingIcon, color: dangerous ? colors.danger : colors.muted),
       onTap: onTap,
     );
   }

@@ -426,5 +426,16 @@
   "reportOpenEmail": "E-Mail öffnen",
   "reportEmailOpened": "Meldungs-E-Mail geöffnet. Tippe auf Senden, um sie abzugeben.",
   "reportEmailFailed": "Die E-Mail-App konnte nicht geöffnet werden. Deine Meldung wurde nicht abgegeben.",
+  "continueWithGoogle": "Mit Google fortfahren",
+  "googleSignInFailed": "Google-Anmeldung fehlgeschlagen.",
+  "googleSignInUnavailable": "Google-Anmeldung ist in diesem Build nicht verfügbar.",
+  "googleSignInCanceled": "Google-Anmeldung abgebrochen.",
+  "verifyEmail": "E-Mail verifizieren",
+  "verifyEmailSubtitle": "Sende einen Bestätigungslink an deine E-Mail-Adresse.",
+  "verificationEmailSent": "Bestätigungs-E-Mail gesendet.",
+  "verificationEmailSendFailed": "Bestätigungs-E-Mail konnte nicht gesendet werden.",
+  "googleReauthOptional": "Optional: Google-only-Konten können sich erneut mit Google authentifizieren.",
+  "signInWithGoogleAgain": "Erneut mit Google anmelden",
+  "googleSignInComplete": "Google-Anmeldung abgeschlossen.",
   "websiteLabel": "Website:"
 }

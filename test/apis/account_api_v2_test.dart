@@ -34,15 +34,19 @@ void main() {
           },
         };
 
-        when(mockDio.post(
-          any,
-          data: anyNamed('data'),
-          options: anyNamed('options'),
-        )).thenAnswer((_) async => Response(
-          requestOptions: RequestOptions(path: '/test'),
-          data: responseData,
-          statusCode: 200,
-        ));
+        when(
+          mockDio.post(
+            any,
+            data: anyNamed('data'),
+            options: anyNamed('options'),
+          ),
+        ).thenAnswer(
+          (_) async => Response(
+            requestOptions: RequestOptions(path: '/test'),
+            data: responseData,
+            statusCode: 200,
+          ),
+        );
 
         final result = await api.login(email, password);
 
@@ -50,14 +54,13 @@ void main() {
         expect(result.data!['token'], equals('mock-jwt-token'));
         expect(result.data!['email'], equals(email));
 
-        verify(mockDio.post(
-          ApiConstants.authLogin,
-          data: {
-            'email': email,
-            'password': password,
-          },
-          options: anyNamed('options'),
-        )).called(1);
+        verify(
+          mockDio.post(
+            ApiConstants.authLogin,
+            data: {'email': email, 'password': password},
+            options: anyNamed('options'),
+          ),
+        ).called(1);
       });
 
       test('throws DataException for empty email', () async {
@@ -113,15 +116,19 @@ void main() {
           },
         };
 
-        when(mockDio.post(
-          any,
-          data: anyNamed('data'),
-          options: anyNamed('options'),
-        )).thenAnswer((_) async => Response(
-          requestOptions: RequestOptions(path: '/test'),
-          data: responseData,
-          statusCode: 200,
-        ));
+        when(
+          mockDio.post(
+            any,
+            data: anyNamed('data'),
+            options: anyNamed('options'),
+          ),
+        ).thenAnswer(
+          (_) async => Response(
+            requestOptions: RequestOptions(path: '/test'),
+            data: responseData,
+            statusCode: 200,
+          ),
+        );
 
         final result = await api.register(
           email,
@@ -134,16 +141,18 @@ void main() {
         expect(result.data!['email'], equals(email));
         expect(result.data!['nativeLanguage'], equals(nativeLanguage));
 
-        verify(mockDio.post(
-          ApiConstants.authRegister,
-          data: {
-            'email': email,
-            'password': password,
-            'nativeLanguage': nativeLanguage,
-            'learningLanguage': learningLanguage,
-          },
-          options: anyNamed('options'),
-        )).called(1);
+        verify(
+          mockDio.post(
+            ApiConstants.authRegister,
+            data: {
+              'email': email,
+              'password': password,
+              'nativeLanguage': nativeLanguage,
+              'learningLanguage': learningLanguage,
+            },
+            options: anyNamed('options'),
+          ),
+        ).called(1);
       });
 
       test('throws DataException for invalid email', () async {
@@ -182,140 +191,277 @@ void main() {
       });
     });
 
+    group('googleLogin', () {
+      test('sends the ID token and both selected languages', () async {
+        when(
+          mockDio.post(
+            any,
+            data: anyNamed('data'),
+            options: anyNamed('options'),
+          ),
+        ).thenAnswer(
+          (_) async => Response(
+            requestOptions: RequestOptions(path: '/test'),
+            data: {
+              'successful': true,
+              'data': {'token': 'google-session-token'},
+            },
+            statusCode: 200,
+          ),
+        );
+
+        final result = await api.googleLogin(
+          'google-id-token',
+          nativeLanguage: 'en',
+          learningLanguage: 'zh',
+        );
+
+        expect(result.isSuccess, isTrue);
+        verify(
+          mockDio.post(
+            ApiConstants.authGoogleLogin,
+            data: {
+              'idToken': 'google-id-token',
+              'nativeLanguage': 'en',
+              'learningLanguage': 'zh',
+            },
+            options: anyNamed('options'),
+          ),
+        ).called(1);
+      });
+
+      test('omits languages when they are not selected', () async {
+        when(
+          mockDio.post(
+            any,
+            data: anyNamed('data'),
+            options: anyNamed('options'),
+          ),
+        ).thenAnswer(
+          (_) async => Response(
+            requestOptions: RequestOptions(path: '/test'),
+            data: <String, dynamic>{
+              'successful': true,
+              'data': <String, dynamic>{},
+            },
+            statusCode: 200,
+          ),
+        );
+
+        await api.googleLogin('google-id-token');
+
+        verify(
+          mockDio.post(
+            ApiConstants.authGoogleLogin,
+            data: {'idToken': 'google-id-token'},
+            options: anyNamed('options'),
+          ),
+        ).called(1);
+      });
+
+      test('rejects a blank ID token before making a request', () async {
+        expect(() => api.googleLogin('  '), throwsA(isA<DataException>()));
+        verifyNever(
+          mockDio.post(
+            any,
+            data: anyNamed('data'),
+            options: anyNamed('options'),
+          ),
+        );
+      });
+    });
+
     group('refreshToken', () {
       test('successfully refreshes token', () async {
         final responseData = {
           'successful': true,
-          'data': {
-            'token': 'new-jwt-token',
-          },
+          'data': {'token': 'new-jwt-token'},
         };
 
-        when(mockDio.post(
-          any,
-          data: anyNamed('data'),
-          options: anyNamed('options'),
-        )).thenAnswer((_) async => Response(
-          requestOptions: RequestOptions(path: '/test'),
-          data: responseData,
-          statusCode: 200,
-        ));
+        when(
+          mockDio.post(
+            any,
+            data: anyNamed('data'),
+            options: anyNamed('options'),
+          ),
+        ).thenAnswer(
+          (_) async => Response(
+            requestOptions: RequestOptions(path: '/test'),
+            data: responseData,
+            statusCode: 200,
+          ),
+        );
 
         final result = await api.refreshToken('current-jwt-token');
 
         expect(result.isSuccess, isTrue);
         expect(result.data!['token'], equals('new-jwt-token'));
 
-        verify(mockDio.post(
-          ApiConstants.accountRefreshToken,
-          data: {},
-          options: anyNamed('options'),
-        )).called(1);
+        verify(
+          mockDio.post(
+            ApiConstants.accountRefreshToken,
+            data: {},
+            options: anyNamed('options'),
+          ),
+        ).called(1);
       });
 
-      test('bypasses AuthInterceptor but still sends the bearer token',
-          () async {
-        when(mockDio.post(
-          any,
-          data: anyNamed('data'),
-          options: anyNamed('options'),
-        )).thenAnswer((_) async => Response(
-          requestOptions: RequestOptions(path: '/test'),
-          data: {
-            'successful': true,
-            'data': {'token': 'new-jwt-token'},
-          },
-          statusCode: 200,
-        ));
+      test(
+        'bypasses AuthInterceptor but still sends the bearer token',
+        () async {
+          when(
+            mockDio.post(
+              any,
+              data: anyNamed('data'),
+              options: anyNamed('options'),
+            ),
+          ).thenAnswer(
+            (_) async => Response(
+              requestOptions: RequestOptions(path: '/test'),
+              data: {
+                'successful': true,
+                'data': {'token': 'new-jwt-token'},
+              },
+              statusCode: 200,
+            ),
+          );
 
-        await api.refreshToken('current-jwt-token');
+          await api.refreshToken('current-jwt-token');
 
-        final captured = verify(mockDio.post(
-          ApiConstants.accountRefreshToken,
-          data: anyNamed('data'),
-          options: captureAnyNamed('options'),
-        )).captured.single as Options;
+          final captured =
+              verify(
+                    mockDio.post(
+                      ApiConstants.accountRefreshToken,
+                      data: anyNamed('data'),
+                      options: captureAnyNamed('options'),
+                    ),
+                  ).captured.single
+                  as Options;
 
-        // AllowAnonymous keeps AuthInterceptor from processing the refresh,
-        // which would otherwise trigger further refreshes.
-        expect(
-          captured.headers?[ApiConstants.headerAllowAnonymous],
-          equals('true'),
-        );
-        // Nothing else attaches Authorization once the interceptor is skipped,
-        // and the endpoint is authenticated.
-        expect(
-          captured.headers?[ApiConstants.headerAuthorization],
-          equals('Bearer current-jwt-token'),
-        );
-      });
+          // AllowAnonymous keeps AuthInterceptor from processing the refresh,
+          // which would otherwise trigger further refreshes.
+          expect(
+            captured.headers?[ApiConstants.headerAllowAnonymous],
+            equals('true'),
+          );
+          // Nothing else attaches Authorization once the interceptor is skipped,
+          // and the endpoint is authenticated.
+          expect(
+            captured.headers?[ApiConstants.headerAuthorization],
+            equals('Bearer current-jwt-token'),
+          );
+        },
+      );
     });
 
-    group('getMyInformation', () {
+    group('getMyProfile', () {
       test('successfully gets user information', () async {
         final responseData = {
           'successful': true,
           'data': {
             'email': 'user@example.com',
-            'gravatar': 'gravatar-url',
+            'userId': 7,
+            'emailVerified': 0,
             'createdAt': 1704067200,
             'nativeLanguage': 'en',
             'currentLearningLanguage': 'zh',
           },
         };
 
-        when(mockDio.get(
-          any,
-          queryParameters: anyNamed('queryParameters'),
-          options: anyNamed('options'),
-        )).thenAnswer((_) async => Response(
-          requestOptions: RequestOptions(path: '/test'),
-          data: responseData,
-          statusCode: 200,
-        ));
+        when(
+          mockDio.get(
+            any,
+            queryParameters: anyNamed('queryParameters'),
+            options: anyNamed('options'),
+          ),
+        ).thenAnswer(
+          (_) async => Response(
+            requestOptions: RequestOptions(path: '/test'),
+            data: responseData,
+            statusCode: 200,
+          ),
+        );
 
-        final result = await api.getMyInformation();
+        final result = await api.getMyProfile();
 
         expect(result.isSuccess, isTrue);
         expect(result.data!.email, equals('user@example.com'));
         expect(result.data!.nativeLanguage, equals('en'));
 
-        verify(mockDio.get(
-          ApiConstants.accountMyInformation,
-          queryParameters: anyNamed('queryParameters'),
-          options: anyNamed('options'),
-        )).called(1);
+        verify(
+          mockDio.get(
+            ApiConstants.userMyProfile,
+            queryParameters: anyNamed('queryParameters'),
+            options: anyNamed('options'),
+          ),
+        ).called(1);
+      });
+    });
+
+    group('sendVerificationEmail', () {
+      test('posts to the authenticated verification endpoint', () async {
+        when(
+          mockDio.post(
+            any,
+            data: anyNamed('data'),
+            options: anyNamed('options'),
+          ),
+        ).thenAnswer(
+          (_) async => Response(
+            requestOptions: RequestOptions(path: '/test'),
+            data: {'successful': true},
+            statusCode: 200,
+          ),
+        );
+
+        final result = await api.sendVerificationEmail();
+
+        expect(result.isSuccess, isTrue);
+        verify(
+          mockDio.post(
+            ApiConstants.accountSendVerificationEmail,
+            data: null,
+            options: anyNamed('options'),
+          ),
+        ).called(1);
       });
     });
 
     group('changePassword', () {
       test('successfully changes password', () async {
-        final responseData = {
-          'successful': true,
-        };
+        final responseData = {'successful': true};
 
-        when(mockDio.post(
-          any,
-          data: anyNamed('data'),
-          options: anyNamed('options'),
-        )).thenAnswer((_) async => Response(
-          requestOptions: RequestOptions(path: '/test'),
-          data: responseData,
-          statusCode: 200,
-        ));
+        when(
+          mockDio.post(
+            any,
+            data: anyNamed('data'),
+            options: anyNamed('options'),
+          ),
+        ).thenAnswer(
+          (_) async => Response(
+            requestOptions: RequestOptions(path: '/test'),
+            data: responseData,
+            statusCode: 200,
+          ),
+        );
 
-        final result = await api.changePassword('currentPass123!', 'newPass123!');
+        final result = await api.changePassword(
+          'currentPass123!',
+          'newPass123!',
+        );
 
         expect(result.isSuccess, isTrue);
 
-        verify(mockDio.post(
-          ApiConstants.accountChangePassword,
-          data: {
-            'CurrentPassword': 'currentPass123!',
-            'NewPassword': 'newPass123!',
-          },
-          options: anyNamed('options'),
-        )).called(1);
+        verify(
+          mockDio.post(
+            ApiConstants.accountChangePassword,
+            data: {
+              'CurrentPassword': 'currentPass123!',
+              'NewPassword': 'newPass123!',
+            },
+            options: anyNamed('options'),
+          ),
+        ).called(1);
       });
 
       test('throws DataException for empty current password', () async {
@@ -342,32 +488,33 @@ void main() {
 
     group('updateLanguages', () {
       test('successfully updates languages', () async {
-        final responseData = {
-          'successful': true,
-        };
+        final responseData = {'successful': true};
 
-        when(mockDio.put(
-          any,
-          data: anyNamed('data'),
-          options: anyNamed('options'),
-        )).thenAnswer((_) async => Response(
-          requestOptions: RequestOptions(path: '/test'),
-          data: responseData,
-          statusCode: 200,
-        ));
+        when(
+          mockDio.put(
+            any,
+            data: anyNamed('data'),
+            options: anyNamed('options'),
+          ),
+        ).thenAnswer(
+          (_) async => Response(
+            requestOptions: RequestOptions(path: '/test'),
+            data: responseData,
+            statusCode: 200,
+          ),
+        );
 
         final result = await api.updateLanguages('en', 'fr');
 
         expect(result.isSuccess, isTrue);
 
-        verify(mockDio.put(
-          ApiConstants.accountUpdateLanguages,
-          data: {
-            'nativeLanguage': 'en',
-            'learningLanguage': 'fr',
-          },
-          options: anyNamed('options'),
-        )).called(1);
+        verify(
+          mockDio.put(
+            ApiConstants.accountUpdateLanguages,
+            data: {'nativeLanguage': 'en', 'learningLanguage': 'fr'},
+            options: anyNamed('options'),
+          ),
+        ).called(1);
       });
 
       test('throws DataException for empty native language', () async {
@@ -392,13 +539,63 @@ void main() {
       });
     });
 
+    group('deleteAccount', () {
+      test('sends the optional Google re-authentication token', () async {
+        when(
+          mockDio.delete(
+            any,
+            data: anyNamed('data'),
+            options: anyNamed('options'),
+          ),
+        ).thenAnswer(
+          (_) async => Response(
+            requestOptions: RequestOptions(path: '/test'),
+            data: {'successful': true},
+            statusCode: 200,
+          ),
+        );
+
+        await api.deleteAccount(idToken: 'google-id-token');
+
+        verify(
+          mockDio.delete(
+            ApiConstants.accountDelete,
+            data: {'idToken': 'google-id-token'},
+            options: anyNamed('options'),
+          ),
+        ).called(1);
+      });
+
+      test('keeps the password-account request body empty', () async {
+        when(
+          mockDio.delete(
+            any,
+            data: anyNamed('data'),
+            options: anyNamed('options'),
+          ),
+        ).thenAnswer(
+          (_) async => Response(
+            requestOptions: RequestOptions(path: '/test'),
+            data: {'successful': true},
+            statusCode: 200,
+          ),
+        );
+
+        await api.deleteAccount();
+
+        verify(
+          mockDio.delete(
+            ApiConstants.accountDelete,
+            options: anyNamed('options'),
+          ),
+        ).called(1);
+      });
+    });
+
     group('validation methods', () {
       test('validateInput succeeds for valid data', () {
         expect(
-          () => api.validateInput({
-            'field1': 'value1',
-            'field2': 'value2',
-          }),
+          () => api.validateInput({'field1': 'value1', 'field2': 'value2'}),
           returnsNormally,
         );
       });

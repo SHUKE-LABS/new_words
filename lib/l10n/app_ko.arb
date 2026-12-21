@@ -426,5 +426,16 @@
   "reportOpenEmail": "이메일 열기",
   "reportEmailOpened": "신고 이메일을 열었습니다. 보내기를 눌러 제출하세요.",
   "reportEmailFailed": "이메일 앱을 열 수 없습니다. 신고가 제출되지 않았습니다.",
+  "continueWithGoogle": "Google로 계속하기",
+  "googleSignInFailed": "Google 로그인에 실패했습니다.",
+  "googleSignInUnavailable": "이 빌드에서는 Google 로그인을 사용할 수 없습니다.",
+  "googleSignInCanceled": "Google 로그인을 취소했습니다.",
+  "verifyEmail": "이메일 인증",
+  "verifyEmailSubtitle": "이메일 주소로 인증 링크를 보냅니다.",
+  "verificationEmailSent": "인증 이메일을 보냈습니다.",
+  "verificationEmailSendFailed": "인증 이메일을 보내지 못했습니다.",
+  "googleReauthOptional": "선택 사항: Google 전용 계정은 Google로 다시 인증할 수 있습니다.",
+  "signInWithGoogleAgain": "Google로 다시 로그인",
+  "googleSignInComplete": "Google 로그인이 완료되었습니다.",
   "websiteLabel": "웹사이트:"
 }
