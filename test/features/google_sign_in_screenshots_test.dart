@@ -132,7 +132,7 @@ void main() {
   testWidgets('captures the Linux unverified Settings row', (tester) async {
     SharedPreferences.setMockInitialValues({StorageKeys.accessToken: 'token'});
     when(accountService.isValidToken()).thenAnswer((_) async => true);
-    when(accountService.getMyInformation()).thenAnswer(
+    when(accountService.getMyProfile()).thenAnswer(
       (_) async => User(
         email: 'learner@example.com',
         createdAt: 0,

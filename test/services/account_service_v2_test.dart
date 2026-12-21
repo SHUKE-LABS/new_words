@@ -284,7 +284,7 @@ API_BASE_URL=https://test.example.com
       });
     });
 
-    group('getMyInformation', () {
+    group('getMyProfile', () {
       test('successfully gets user information', () async {
         final user = User(
           email: 'user@example.com',
@@ -296,13 +296,13 @@ API_BASE_URL=https://test.example.com
 
         final apiResponse = ApiResponseV2<User>.success(user, statusCode: 200);
 
-        when(mockApi.getMyInformation()).thenAnswer((_) async => apiResponse);
+        when(mockApi.getMyProfile()).thenAnswer((_) async => apiResponse);
 
-        final result = await service.getMyInformation();
+        final result = await service.getMyProfile();
 
         expect(result.email, equals('user@example.com'));
         expect(result.nativeLanguage, equals('en'));
-        verify(mockApi.getMyInformation()).called(1);
+        verify(mockApi.getMyProfile()).called(1);
       });
 
       test('throws exception for API error', () async {
@@ -311,10 +311,10 @@ API_BASE_URL=https://test.example.com
           statusCode: 401,
         );
 
-        when(mockApi.getMyInformation()).thenAnswer((_) async => apiResponse);
+        when(mockApi.getMyProfile()).thenAnswer((_) async => apiResponse);
 
         expect(
-          () => service.getMyInformation(),
+          () => service.getMyProfile(),
           throwsA(isA<AuthenticationException>()),
         );
       });

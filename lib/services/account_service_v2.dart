@@ -120,16 +120,16 @@ class AccountServiceV2 extends BaseService {
     }
   }
 
-  /// Get current user information
-  Future<User> getMyInformation() async {
-    logOperation('getMyInformation');
+  /// Get the current user's profile.
+  Future<User> getMyProfile() async {
+    logOperation('getMyProfile');
 
     try {
-      final response = await _accountApi.getMyInformation();
+      final response = await _accountApi.getMyProfile();
       return processResponse(response);
     } catch (e) {
       final error = ServiceExceptionFactory.fromException(e);
-      logError('getMyInformation', error);
+      logError('getMyProfile', error);
       throw error;
     }
   }

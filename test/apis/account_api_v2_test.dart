@@ -354,7 +354,7 @@ void main() {
       );
     });
 
-    group('getMyInformation', () {
+    group('getMyProfile', () {
       test('successfully gets user information', () async {
         final responseData = {
           'successful': true,
@@ -382,7 +382,7 @@ void main() {
           ),
         );
 
-        final result = await api.getMyInformation();
+        final result = await api.getMyProfile();
 
         expect(result.isSuccess, isTrue);
         expect(result.data!.email, equals('user@example.com'));

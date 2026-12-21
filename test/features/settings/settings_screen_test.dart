@@ -77,7 +77,7 @@ class _FakeAccountService extends AccountServiceV2 {
   }
 
   @override
-  Future<User> getMyInformation() async {
+  Future<User> getMyProfile() async {
     profileCalls++;
     final error = profileError;
     if (error != null) throw error;

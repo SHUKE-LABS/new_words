@@ -154,13 +154,13 @@ class MockAccountApiV2 extends _i1.Mock implements _i5.AccountApiV2 {
           as _i4.Future<_i2.ApiResponseV2<Map<String, dynamic>>>);
 
   @override
-  _i4.Future<_i2.ApiResponseV2<_i6.User>> getMyInformation() =>
+  _i4.Future<_i2.ApiResponseV2<_i6.User>> getMyProfile() =>
       (super.noSuchMethod(
-            Invocation.method(#getMyInformation, []),
+            Invocation.method(#getMyProfile, []),
             returnValue: _i4.Future<_i2.ApiResponseV2<_i6.User>>.value(
               _FakeApiResponseV2_0<_i6.User>(
                 this,
-                Invocation.method(#getMyInformation, []),
+                Invocation.method(#getMyProfile, []),
               ),
             ),
           )

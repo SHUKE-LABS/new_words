@@ -165,8 +165,8 @@ class AccountApiV2 extends BaseApi {
     );
   }
 
-  /// Get current user information
-  Future<ApiResponseV2<User>> getMyInformation() async {
+  /// Get the current user's profile.
+  Future<ApiResponseV2<User>> getMyProfile() async {
     return await get<User>(
       ApiConstants.userMyProfile,
       fromJson: (json) => User.fromJson(json as Map<String, dynamic>),

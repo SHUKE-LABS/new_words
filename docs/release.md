@@ -66,12 +66,21 @@ currently unset, so the deploy workflow retains its `GOOGLE_OAUTH_CLIENT_ID`
 placeholder. Until it is configured, `Invalid or expired sign-in ID token` is
 the expected server-side response for otherwise valid tokens.
 
+The `google_sign_in_ios` override pins the plugin graph to 6.3.8, keeping the
+committed lockfile compatible with the Flutter 3.44.x CI/release toolchain.
+Regenerate Mockito mocks with that same SDK. A newer SDK may emit
+`package:listen` for `VoidCallback`; keep the committed generated mock on its
+`dart:ui` alias instead, because Flutter 3.44 does not resolve that package.
+
 Before shipping, register `com.shukebeta.newwords` with the Android release
 SHA-1/SHA-256 fingerprints, configure the web client's deployed origins, and
 add the iOS reversed-client-ID scheme in Xcode/URL types. The scheme is a
 build-time operator value and must not be committed. The operator also owns
 the staging iOS Simulator sign-in and confirmation of one real verification
 email; those checks are the delivery condition for issue #176.
+Confirm the native Google action still meets Google's branding requirements
+before submitting the mobile builds; the web surface uses Google's official
+GIS-rendered button.
 
 ### Required repository secrets
 

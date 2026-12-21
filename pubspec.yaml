@@ -93,6 +93,9 @@ dev_dependencies:
 # which require AGP 8.9.1+. Keep the newest compatible release while this app
 # remains on AGP 8.7.0.
 dependency_overrides:
+  # google_sign_in_ios 6.4.x raises the floor above the Flutter 3.44.x
+  # toolchain used by CI and the release workflows.
+  google_sign_in_ios: 6.3.8
   url_launcher_android: 6.3.25
 
 # For information on the generic Dart part of this file, see the

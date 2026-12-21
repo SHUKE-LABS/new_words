@@ -102,11 +102,11 @@ class MockAccountServiceV2 extends _i1.Mock implements _i4.AccountServiceV2 {
           as _i3.Future<void>);
 
   @override
-  _i3.Future<_i2.User> getMyInformation() =>
+  _i3.Future<_i2.User> getMyProfile() =>
       (super.noSuchMethod(
-            Invocation.method(#getMyInformation, []),
+            Invocation.method(#getMyProfile, []),
             returnValue: _i3.Future<_i2.User>.value(
-              _FakeUser_0(this, Invocation.method(#getMyInformation, [])),
+              _FakeUser_0(this, Invocation.method(#getMyProfile, [])),
             ),
           )
           as _i3.Future<_i2.User>);

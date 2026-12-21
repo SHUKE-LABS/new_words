@@ -53,7 +53,7 @@ Settings
 
 ## Prerequisites
 
-- **Flutter 3.35.x or later** (stable channel)
+- **Flutter 3.44.x** (stable channel; the CI and release toolchain)
 - **Dart SDK ^3.9.0**
 - A running backend that speaks the new_words API (configure `API_BASE_URL` in `.env`)
 - For Android release builds: a signing keystore and Google Play credentials
@@ -115,6 +115,11 @@ Before a device release, the operator must:
 The Android plugin requires minSdk 21; this app already inherits Flutter's
 `flutter.minSdkVersion`. iOS already uses a compatible Podfile deployment
 target; its remaining Google-specific prerequisite is the reversed URL scheme.
+
+Keep generated Mockito mocks compatible with the Flutter 3.44.x toolchain. Run
+mock generation with that SDK; if a newer SDK emits `package:listen` for
+`VoidCallback`, retain the committed `dart:ui` alias so CI does not lose the
+mock's compile-time dependency.
 
 ## Subscriptions
 

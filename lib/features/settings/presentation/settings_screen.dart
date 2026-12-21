@@ -76,11 +76,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _loadCurrentUser() async {
     try {
-      final user = await locator<AccountServiceV2>().getMyInformation();
+      final user = await locator<AccountServiceV2>().getMyProfile();
       if (!mounted) return;
       setState(() => _currentUser = user);
     } catch (error) {
       debugPrint('Failed to load current user profile: $error');
+      if (mounted) {
+        // Let a later Settings mount or dependency change retry a transient
+        // profile failure instead of hiding the verification row forever.
+        setState(() => _profileLoadStarted = false);
+      }
     }
   }
 
