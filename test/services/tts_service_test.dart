@@ -1180,6 +1180,81 @@ void main() {
       expect((setVoiceCalls().single.arguments as Map)['locale'], 'en-US');
     });
 
+    test('prefers the exact requested region before voice quality', () async {
+      voices = [
+        voiceMap('simplified', 'zh-CN', quality: 'very high'),
+        voiceMap('traditional', 'zh-Hant-TW', quality: 'low'),
+      ];
+      final service = _SupportedTtsService();
+
+      await service.speakAndWait('你好。', language: 'zh-TW');
+
+      expect(setVoiceNames(), ['traditional']);
+      expect((setVoiceCalls().single.arguments as Map)['locale'], 'zh-Hant-TW');
+
+      calls = [];
+      await service.speakAndWait('你好。', language: 'zh-CN');
+
+      expect(setVoiceNames(), ['simplified']);
+      expect((setVoiceCalls().single.arguments as Map)['locale'], 'zh-CN');
+    });
+
+    test(
+      'falls back to a different region when the requested one is absent',
+      () async {
+        voices = [voiceMap('simplified', 'zh-CN', quality: 'normal')];
+        final service = _SupportedTtsService();
+
+        await service.speakAndWait('你好。', language: 'zh-TW');
+
+        expect(setVoiceNames(), ['simplified']);
+        expect((setVoiceCalls().single.arguments as Map)['locale'], 'zh-CN');
+      },
+    );
+
+    test('a bare language keeps quality ranking across regions', () async {
+      voices = [
+        voiceMap('american', 'en-US', quality: 'low'),
+        voiceMap('british', 'en-GB', quality: 'very high'),
+      ];
+      final service = _SupportedTtsService();
+
+      await service.speakAndWait('Hello.', language: 'en');
+
+      expect(setVoiceNames(), ['british']);
+      expect((setVoiceCalls().single.arguments as Map)['locale'], 'en-GB');
+    });
+
+    test(
+      'a refused regional voice retries another exact-region voice first',
+      () async {
+        refusedVoices = {'traditional-primary'};
+        voices = [
+          voiceMap('traditional-primary', 'zh-TW', quality: 'very high'),
+          voiceMap('traditional-backup', 'zh-TW', quality: 'low'),
+          voiceMap('simplified', 'zh-CN', quality: 'very high'),
+        ];
+        final service = _SupportedTtsService();
+
+        await service.speakAndWait('你好。', language: 'zh-TW');
+
+        expect(setVoiceNames(), ['traditional-primary', 'traditional-backup']);
+      },
+    );
+
+    test('an en-GB-only device reports en and serves its voice', () async {
+      languages = ['en-GB'];
+      voices = [voiceMap('british', 'en-GB')];
+      final service = _SupportedTtsService();
+
+      expect(await service.isLanguageAvailable('en'), isTrue);
+
+      await service.speakAndWait('Hello.', language: 'en');
+
+      expect(setVoiceNames(), ['british']);
+      expect((setVoiceCalls().single.arguments as Map)['locale'], 'en-GB');
+    });
+
     test(
       'a device offering only a basic voice still selects and speaks',
       () async {
