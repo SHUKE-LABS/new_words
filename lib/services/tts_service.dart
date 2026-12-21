@@ -477,6 +477,36 @@ class TtsService {
     return normalized.split('-').first == normalizedTarget.split('-').first;
   }
 
+  /// Returns the BCP 47 region subtag from [locale], if it has one.
+  ///
+  /// Region is compared separately from the complete locale so a voice such as
+  /// `zh-Hant-TW` still counts as an exact-region match for `zh-TW`.
+  static String? _regionSubtag(String locale) {
+    final subtags = _normalizeLocale(locale).split('-');
+    for (final subtag in subtags.skip(1)) {
+      if (RegExp(r'^[a-z]{2}$').hasMatch(subtag) ||
+          RegExp(r'^[0-9]{3}$').hasMatch(subtag)) {
+        return subtag;
+      }
+    }
+    return null;
+  }
+
+  /// Picks an automatic voice, preferring the request's exact region when it
+  /// carries one and retaining the language-level fallback otherwise.
+  static TtsVoice? _bestVoiceForRequest(
+    List<TtsVoice> voices,
+    String languageCode,
+  ) {
+    final requestedRegion = _regionSubtag(languageCode);
+    if (requestedRegion == null) return bestVoice(voices);
+
+    final regional = voices
+        .where((voice) => _regionSubtag(voice.locale) == requestedRegion)
+        .toList();
+    return bestVoice(regional) ?? bestVoice(voices);
+  }
+
   /// The voices installed for [languageCode], best-effort.
   ///
   /// Returns `[]` when the engine offers none, when `getVoices` answers null —
@@ -775,7 +805,7 @@ class TtsService {
 
       final stored = await _voicePrefs.load();
       final preferred = stored == null ? null : _matchStored(voices, stored);
-      final candidate = preferred ?? bestVoice(voices);
+      final candidate = preferred ?? _bestVoiceForRequest(voices, languageCode);
       if (candidate == null) return;
 
       if (await _trySetVoice(candidate)) return;
@@ -784,8 +814,10 @@ class TtsService {
       // it can be uninstalled between the two calls — so the next-best offline
       // voice is tried once, with the refused one excluded. If that fails too,
       // the engine keeps its own default rather than being asked a third time.
+      // Another exact-region voice still gets preference before the
+      // language-level fallback is considered.
       final remaining = voices.where((v) => v.name != candidate.name).toList();
-      final fallback = bestVoice(remaining);
+      final fallback = _bestVoiceForRequest(remaining, languageCode);
       if (fallback == null) return;
       await _trySetVoice(fallback);
     } catch (e) {
