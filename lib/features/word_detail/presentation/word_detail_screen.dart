@@ -20,6 +20,7 @@ import 'package:new_words/common/constants/language_constants.dart';
 import 'package:new_words/dependency_injection.dart';
 import 'package:new_words/theme/new_words_theme.dart';
 import 'package:new_words/utils/platform_info.dart';
+import 'package:new_words/utils/util.dart';
 
 class WordDetailScreen extends StatefulWidget {
   final WordExplanation wordExplanation;
@@ -312,9 +313,15 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
     if (normalized.isEmpty) return localizations.learningLanguage;
 
     for (final language in LanguageConstants.supportedLanguages) {
-      final candidate = language.code.toLowerCase();
-      if (candidate == normalized ||
-          candidate.split('-').first == normalized.split('-').first) {
+      final candidate = language.code.replaceAll('_', '-').toLowerCase();
+      if (candidate == normalized) {
+        return language.name;
+      }
+    }
+
+    for (final language in LanguageConstants.supportedLanguages) {
+      final candidate = language.code.replaceAll('_', '-').toLowerCase();
+      if (candidate.split('-').first == normalized.split('-').first) {
         return language.name;
       }
     }
@@ -322,10 +329,7 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
   }
 
   void _showTtsMessage(String message) {
-    final colors = context.newWordsPalette;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: colors.warn),
-    );
+    Util.showError(ScaffoldMessenger.of(context), message);
   }
 
   Future<void> _openWordLookup(String word) {

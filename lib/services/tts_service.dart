@@ -142,19 +142,16 @@ class _Utterance {
 }
 
 class _TtsVoiceQuery {
-  final List<TtsVoice> allVoices;
   final List<TtsVoice> matchingVoices;
   final bool isConclusive;
 
   const _TtsVoiceQuery({
-    required this.allVoices,
     required this.matchingVoices,
     required this.isConclusive,
   });
 
   const _TtsVoiceQuery.inconclusive()
-    : allVoices = const [],
-      matchingVoices = const [],
+    : matchingVoices = const [],
       isConclusive = false;
 }
 
@@ -524,7 +521,6 @@ class TtsService {
       if (all.isEmpty) return const _TtsVoiceQuery.inconclusive();
 
       return _TtsVoiceQuery(
-        allVoices: all,
         matchingVoices: all
             .where((voice) => _matchesLocale(voice.locale, target))
             .toList(),

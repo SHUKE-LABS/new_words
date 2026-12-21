@@ -119,12 +119,13 @@ void main() {
     required String word,
     required String markdown,
     String? model,
+    String learningLanguage = 'en',
   }) {
     return WordExplanation(
       id: id,
       wordCollectionId: 7,
       wordText: word,
-      learningLanguage: 'en',
+      learningLanguage: learningLanguage,
       explanationLanguage: 'zh',
       markdownExplanation: markdown,
       createdAt: 1700000000,
@@ -381,12 +382,43 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Voice not installed'), findsOneWidget);
     expect(find.text('Cancel'), findsOneWidget);
+    expect(find.textContaining('English'), findsOneWidget);
 
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
 
     expect(tts.installerCalls, 0);
     expect(tts.spoken, isEmpty);
+  });
+
+  testWidgets('names a regional learning language in missing voice guidance', (
+    tester,
+  ) async {
+    tts.availability = TtsVoiceAvailability.missing;
+    final word = explanation(
+      id: 1,
+      word: 'quiet',
+      markdown: 'quiet explanation',
+      learningLanguage: 'zh-TW',
+    );
+    final service = _FakeVocabularyService(
+      response: ExplanationsResponse(
+        explanations: [word],
+        userDefaultExplanationId: word.id,
+      ),
+    );
+
+    await pumpDetail(
+      tester,
+      initial: word,
+      service: service,
+      platform: PlatformInfo.android,
+    );
+    await tester.tap(find.byTooltip('Pronounce word'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Chinese (Traditional)'), findsOneWidget);
+    expect(find.textContaining('Chinese (Simplified)'), findsNothing);
   });
 
   testWidgets(
