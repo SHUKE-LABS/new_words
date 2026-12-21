@@ -16,17 +16,22 @@ import 'package:new_words/services/content_report_service.dart';
 import 'package:new_words/services/legal_link_launcher.dart';
 import 'package:new_words/features/word_detail/widgets/tts_markdown_builder.dart';
 import 'package:new_words/features/word_lookup/widgets/word_lookup_sheet.dart';
+import 'package:new_words/common/constants/language_constants.dart';
 import 'package:new_words/dependency_injection.dart';
 import 'package:new_words/theme/new_words_theme.dart';
+import 'package:new_words/utils/platform_info.dart';
+import 'package:new_words/utils/util.dart';
 
 class WordDetailScreen extends StatefulWidget {
   final WordExplanation wordExplanation;
   final LegalLinkLauncher? reportLauncher;
+  final PlatformInfo platform;
 
   const WordDetailScreen({
     super.key,
     required this.wordExplanation,
     this.reportLauncher,
+    this.platform = PlatformInfo.current,
   });
 
   static const routeName = '/word-detail';
@@ -103,8 +108,9 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
   void _previousExplanation() {
     setState(() {
       // Circular navigation: go to last if at first
-      _selectedIndex =
-          _selectedIndex > 0 ? _selectedIndex - 1 : _allExplanations.length - 1;
+      _selectedIndex = _selectedIndex > 0
+          ? _selectedIndex - 1
+          : _allExplanations.length - 1;
       _currentExplanation = _allExplanations[_selectedIndex];
     });
   }
@@ -112,8 +118,9 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
   void _nextExplanation() {
     setState(() {
       // Circular navigation: go to first if at last
-      _selectedIndex =
-          _selectedIndex < _allExplanations.length - 1 ? _selectedIndex + 1 : 0;
+      _selectedIndex = _selectedIndex < _allExplanations.length - 1
+          ? _selectedIndex + 1
+          : 0;
       _currentExplanation = _allExplanations[_selectedIndex];
     });
   }
@@ -216,20 +223,113 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
     }
   }
 
-  Future<void> _speakWord() async {
+  Future<void> _speakWord() {
+    return _speakText(_currentExplanation.wordText);
+  }
+
+  Future<void> _speakSentence(String sentence) {
+    return _speakText(sentence);
+  }
+
+  Future<void> _speakText(String text) async {
     if (!_ttsService.isSupported) return;
-    await _ttsService.speak(
-      _currentExplanation.wordText,
-      language: _currentExplanation.learningLanguage,
+
+    final languageCode = _currentExplanation.learningLanguage;
+    final availability = await _ttsService.checkVoiceAvailability(languageCode);
+    if (!mounted) return;
+
+    final localizations = AppLocalizations.of(context)!;
+    switch (availability) {
+      case TtsVoiceAvailability.available:
+        return _ttsService.speak(text, language: languageCode);
+      case TtsVoiceAvailability.queryFailed:
+        _showTtsMessage(localizations.ttsVoiceQueryFailed);
+        return;
+      case TtsVoiceAvailability.missing:
+        return _recoverMissingVoice(languageCode, localizations);
+    }
+  }
+
+  Future<void> _recoverMissingVoice(
+    String languageCode,
+    AppLocalizations localizations,
+  ) async {
+    final languageName = _languageName(languageCode, localizations);
+    if (widget.platform.isAndroid) {
+      final installRequested = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) {
+          return AlertDialog(
+            title: Text(localizations.ttsVoiceMissingTitle),
+            content: Text(localizations.ttsVoiceMissingMessage(languageName)),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text(localizations.cancelButton),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: Text(localizations.ttsVoiceInstallButton),
+              ),
+            ],
+          );
+        },
+      );
+      if (!mounted || installRequested != true) return;
+
+      final opened = await _ttsService.launchTtsDataInstaller();
+      if (!opened && mounted) {
+        _showTtsMessage(localizations.ttsVoiceInstallFailed(languageName));
+      }
+      return;
+    }
+
+    final guidance = widget.platform.isIOS
+        ? localizations.ttsVoiceIosInstructions(languageName)
+        : localizations.ttsVoiceManualInstructions(languageName);
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: Text(localizations.ttsVoiceMissingTitle),
+          content: Text(guidance),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(localizations.cancelButton),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(localizations.okButton),
+            ),
+          ],
+        );
+      },
     );
   }
 
-  Future<void> _speakSentence(String sentence) async {
-    if (!_ttsService.isSupported) return;
-    await _ttsService.speak(
-      sentence,
-      language: _currentExplanation.learningLanguage,
-    );
+  String _languageName(String languageCode, AppLocalizations localizations) {
+    final normalized = languageCode.trim().replaceAll('_', '-').toLowerCase();
+    if (normalized.isEmpty) return localizations.learningLanguage;
+
+    for (final language in LanguageConstants.supportedLanguages) {
+      final candidate = language.code.replaceAll('_', '-').toLowerCase();
+      if (candidate == normalized) {
+        return language.name;
+      }
+    }
+
+    for (final language in LanguageConstants.supportedLanguages) {
+      final candidate = language.code.replaceAll('_', '-').toLowerCase();
+      if (candidate.split('-').first == normalized.split('-').first) {
+        return language.name;
+      }
+    }
+    return languageCode;
+  }
+
+  void _showTtsMessage(String message) {
+    Util.showError(ScaffoldMessenger.of(context), message);
   }
 
   Future<void> _openWordLookup(String word) {
@@ -303,21 +403,20 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
   Future<bool?> _confirmGeneration(AppLocalizations l10n, String word) {
     return showDialog<bool>(
       context: context,
-      builder:
-          (context) => AlertDialog(
-            title: Text(l10n.practiceWordNoStoryTitle),
-            content: Text(l10n.practiceWordNoStoryMessage(word)),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(false),
-                child: Text(l10n.cancelButton),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.of(context).pop(true),
-                child: Text(l10n.generateButton),
-              ),
-            ],
+      builder: (context) => AlertDialog(
+        title: Text(l10n.practiceWordNoStoryTitle),
+        content: Text(l10n.practiceWordNoStoryMessage(word)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.cancelButton),
           ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.generateButton),
+          ),
+        ],
+      ),
     );
   }
 
@@ -481,8 +580,9 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
                             IconButton(
                               icon: const Icon(Icons.volume_up),
                               onPressed: _speakWord,
-                              tooltip:
-                                  AppLocalizations.of(context)!.pronounceWord,
+                              tooltip: AppLocalizations.of(
+                                context,
+                              )!.pronounceWord,
                               visualDensity: VisualDensity.compact,
                               padding: EdgeInsets.zero,
                               constraints: const BoxConstraints(
@@ -535,19 +635,17 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
             ),
             actions: [
               IconButton(
-                icon:
-                    _resolvingPractice
-                        ? const SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                        : const Icon(Icons.school),
+                icon: _resolvingPractice
+                    ? const SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.school),
                 onPressed: _resolvingPractice ? null : _practiseWord,
-                tooltip:
-                    _resolvingPractice
-                        ? AppLocalizations.of(context)!.practiceWordSearching
-                        : AppLocalizations.of(context)!.practiceWordTooltip,
+                tooltip: _resolvingPractice
+                    ? AppLocalizations.of(context)!.practiceWordSearching
+                    : AppLocalizations.of(context)!.practiceWordTooltip,
               ),
               ReportContentButton(
                 content: ReportableContent.wordExplanation(_currentExplanation),

@@ -18,6 +18,7 @@ import 'package:new_words/providers/vocabulary_provider.dart';
 import 'package:new_words/services/tts_service.dart';
 import 'package:new_words/services/vocabulary_service_v2.dart';
 import 'package:new_words/theme/new_words_theme.dart';
+import 'package:new_words/utils/platform_info.dart';
 import 'package:provider/provider.dart';
 
 import '../../helpers/text_span_finder.dart';
@@ -54,9 +55,15 @@ class _FakeVocabularyService extends VocabularyServiceV2 {
 }
 
 class _RecordingTtsService extends TtsService {
+  _RecordingTtsService({super.platform = PlatformInfo.current});
+
   bool supported = true;
   final List<String> spoken = [];
   int stopCount = 0;
+  int availabilityChecks = 0;
+  int installerCalls = 0;
+  TtsVoiceAvailability availability = TtsVoiceAvailability.available;
+  bool installerOpened = true;
 
   @override
   bool get isSupported => supported;
@@ -70,6 +77,20 @@ class _RecordingTtsService extends TtsService {
   @override
   Future<void> speak(String text, {String? language}) async {
     spoken.add(text);
+  }
+
+  @override
+  Future<TtsVoiceAvailability> checkVoiceAvailability(
+    String languageCode,
+  ) async {
+    availabilityChecks++;
+    return availability;
+  }
+
+  @override
+  Future<bool> launchTtsDataInstaller() async {
+    installerCalls++;
+    return installerOpened;
   }
 
   @override
@@ -98,12 +119,13 @@ void main() {
     required String word,
     required String markdown,
     String? model,
+    String learningLanguage = 'en',
   }) {
     return WordExplanation(
       id: id,
       wordCollectionId: 7,
       wordText: word,
-      learningLanguage: 'en',
+      learningLanguage: learningLanguage,
       explanationLanguage: 'zh',
       markdownExplanation: markdown,
       createdAt: 1700000000,
@@ -116,6 +138,7 @@ void main() {
     required WordExplanation initial,
     required _FakeVocabularyService service,
     ThemeData? theme,
+    PlatformInfo platform = PlatformInfo.current,
   }) {
     return ChangeNotifierProvider<VocabularyProvider>(
       create: (_) => VocabularyProvider(service),
@@ -123,7 +146,7 @@ void main() {
         theme: theme ?? newWordsTheme(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: WordDetailScreen(wordExplanation: initial),
+        home: WordDetailScreen(wordExplanation: initial, platform: platform),
       ),
     );
   }
@@ -133,9 +156,15 @@ void main() {
     required WordExplanation initial,
     required _FakeVocabularyService service,
     ThemeData? theme,
+    PlatformInfo platform = PlatformInfo.current,
   }) async {
     await tester.pumpWidget(
-      wrap(initial: initial, service: service, theme: theme),
+      wrap(
+        initial: initial,
+        service: service,
+        theme: theme,
+        platform: platform,
+      ),
     );
     await tester.pumpAndSettle();
   }
@@ -297,6 +326,209 @@ void main() {
 
     expect(tts.spoken, contains('calm'));
     expect(tts.spoken, contains('The river is calm today.'));
+    expect(tts.availabilityChecks, 2);
+  });
+
+  testWidgets('shows retry guidance when the voice query fails', (
+    tester,
+  ) async {
+    tts.availability = TtsVoiceAvailability.queryFailed;
+    final word = explanation(
+      id: 1,
+      word: 'quiet',
+      markdown: 'quiet explanation',
+    );
+    final service = _FakeVocabularyService(
+      response: ExplanationsResponse(
+        explanations: [word],
+        userDefaultExplanationId: word.id,
+      ),
+    );
+
+    await pumpDetail(tester, initial: word, service: service);
+    await tester.tap(find.byTooltip('Pronounce word'));
+    await tester.pump();
+
+    expect(
+      find.text("We couldn't check installed voices. Try again."),
+      findsOneWidget,
+    );
+    expect(tts.spoken, isEmpty);
+  });
+
+  testWidgets('offers cancel without launching when a voice is missing', (
+    tester,
+  ) async {
+    tts.availability = TtsVoiceAvailability.missing;
+    final word = explanation(
+      id: 1,
+      word: 'quiet',
+      markdown: 'quiet explanation',
+    );
+    final service = _FakeVocabularyService(
+      response: ExplanationsResponse(
+        explanations: [word],
+        userDefaultExplanationId: word.id,
+      ),
+    );
+
+    await pumpDetail(
+      tester,
+      initial: word,
+      service: service,
+      platform: PlatformInfo.android,
+    );
+    await tester.tap(find.byTooltip('Pronounce word'));
+    await tester.pumpAndSettle();
+    expect(find.text('Voice not installed'), findsOneWidget);
+    expect(find.text('Cancel'), findsOneWidget);
+    expect(find.textContaining('English'), findsOneWidget);
+
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    expect(tts.installerCalls, 0);
+    expect(tts.spoken, isEmpty);
+  });
+
+  testWidgets('names a regional learning language in missing voice guidance', (
+    tester,
+  ) async {
+    tts.availability = TtsVoiceAvailability.missing;
+    final word = explanation(
+      id: 1,
+      word: 'quiet',
+      markdown: 'quiet explanation',
+      learningLanguage: 'zh-TW',
+    );
+    final service = _FakeVocabularyService(
+      response: ExplanationsResponse(
+        explanations: [word],
+        userDefaultExplanationId: word.id,
+      ),
+    );
+
+    await pumpDetail(
+      tester,
+      initial: word,
+      service: service,
+      platform: PlatformInfo.android,
+    );
+    await tester.tap(find.byTooltip('Pronounce word'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Chinese (Traditional)'), findsOneWidget);
+    expect(find.textContaining('Chinese (Simplified)'), findsNothing);
+  });
+
+  testWidgets(
+    'rechecks after Android recovery and speaks only when available',
+    (tester) async {
+      tts.availability = TtsVoiceAvailability.missing;
+      final word = explanation(
+        id: 1,
+        word: 'quiet',
+        markdown: 'quiet explanation',
+      );
+      final service = _FakeVocabularyService(
+        response: ExplanationsResponse(
+          explanations: [word],
+          userDefaultExplanationId: word.id,
+        ),
+      );
+
+      await pumpDetail(
+        tester,
+        initial: word,
+        service: service,
+        platform: PlatformInfo.android,
+      );
+      await tester.tap(find.byTooltip('Pronounce word'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Install voice'));
+      await tester.pumpAndSettle();
+
+      expect(tts.installerCalls, 1);
+      expect(tts.spoken, isEmpty);
+
+      await tester.tap(find.byTooltip('Pronounce word'));
+      await tester.pumpAndSettle();
+      expect(find.text('Voice not installed'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      tts.availability = TtsVoiceAvailability.available;
+      await tester.tap(find.byTooltip('Pronounce word'));
+      await tester.pumpAndSettle();
+
+      expect(tts.availabilityChecks, 3);
+      expect(tts.spoken, ['quiet']);
+    },
+  );
+
+  testWidgets('shows Android manual guidance when the installer fails', (
+    tester,
+  ) async {
+    tts.availability = TtsVoiceAvailability.missing;
+    tts.installerOpened = false;
+    final word = explanation(
+      id: 1,
+      word: 'quiet',
+      markdown: 'quiet explanation',
+    );
+    final service = _FakeVocabularyService(
+      response: ExplanationsResponse(
+        explanations: [word],
+        userDefaultExplanationId: word.id,
+      ),
+    );
+
+    await pumpDetail(
+      tester,
+      initial: word,
+      service: service,
+      platform: PlatformInfo.android,
+    );
+    await tester.tap(find.byTooltip('Pronounce word'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Install voice'));
+    await tester.pump();
+
+    expect(
+      find.textContaining('voice installer could not be opened'),
+      findsOneWidget,
+    );
+    expect(tts.spoken, isEmpty);
+  });
+
+  testWidgets('gives iOS Settings guidance without opening it', (tester) async {
+    tts.availability = TtsVoiceAvailability.missing;
+    final word = explanation(
+      id: 1,
+      word: 'quiet',
+      markdown: 'quiet explanation',
+    );
+    final service = _FakeVocabularyService(
+      response: ExplanationsResponse(
+        explanations: [word],
+        userDefaultExplanationId: word.id,
+      ),
+    );
+
+    await pumpDetail(
+      tester,
+      initial: word,
+      service: service,
+      platform: PlatformInfo.ios,
+    );
+    await tester.tap(find.byTooltip('Pronounce word'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Settings > Accessibility'), findsOneWidget);
+    expect(tts.installerCalls, 0);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(tts.spoken, isEmpty);
   });
 
   testWidgets('uses the palette accent for links in both themes', (
@@ -319,10 +551,9 @@ void main() {
 
       final markdown = tester.widget<MarkdownBody>(find.byType(MarkdownBody));
       final linkStyle = markdown.styleSheet!.a!;
-      final colors =
-          Theme.of(
-            tester.element(find.byType(WordDetailScreen)),
-          ).newWordsPalette;
+      final colors = Theme.of(
+        tester.element(find.byType(WordDetailScreen)),
+      ).newWordsPalette;
 
       expect(linkStyle.color, colors.accent);
       expect(linkStyle.fontSize, isNull);

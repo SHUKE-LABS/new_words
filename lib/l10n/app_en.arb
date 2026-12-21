@@ -15,6 +15,37 @@
   "readAloudVoiceAutomatic": "Automatic (best available)",
   "readAloudVoiceUnavailable": "No voices available on this device",
   "readAloudVoiceNeedsConnection": "Needs internet",
+  "ttsVoiceMissingTitle": "Voice not installed",
+  "ttsVoiceMissingMessage": "No usable {language} text-to-speech voice is installed. Open the voice installer to download one, then try again.",
+  "@ttsVoiceMissingMessage": {
+    "description": "Explains that the learning-language speech voice is missing before offering recovery",
+    "placeholders": {
+      "language": { "type": "String" }
+    }
+  },
+  "ttsVoiceInstallButton": "Install voice",
+  "ttsVoiceQueryFailed": "We couldn't check installed voices. Try again.",
+  "ttsVoiceInstallFailed": "The voice installer could not be opened. Open your device's text-to-speech settings and install a {language} voice, then try again.",
+  "@ttsVoiceInstallFailed": {
+    "description": "Manual recovery after the Android text-to-speech installer could not be opened",
+    "placeholders": {
+      "language": { "type": "String" }
+    }
+  },
+  "ttsVoiceIosInstructions": "Open Settings > Accessibility > Read & Speak (Spoken Content on older systems) > Voices and download a {language} voice, then try again.",
+  "@ttsVoiceIosInstructions": {
+    "description": "Manual iOS path for installing a missing learning-language speech voice",
+    "placeholders": {
+      "language": { "type": "String" }
+    }
+  },
+  "ttsVoiceManualInstructions": "Open your device's text-to-speech settings and install a {language} voice, then try again.",
+  "@ttsVoiceManualInstructions": {
+    "description": "Manual recovery path for platforms without a direct speech-voice installer",
+    "placeholders": {
+      "language": { "type": "String" }
+    }
+  },
   "uiLanguage": "App Language",
   "themeMode": "Theme",
   "themeModeSystem": "System",
