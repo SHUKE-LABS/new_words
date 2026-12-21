@@ -2,6 +2,14 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
+## v1.27.0 (2026-12-21)
+
+### Features
+- feat: add Google sign-in and email verification (#192)
+
+### Other Changes
+- release: v1.27.0
+
 ## v1.26.4 … v1.26.0 (2026-12-20)
 
 ### Features
