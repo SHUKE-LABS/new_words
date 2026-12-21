@@ -318,6 +318,18 @@ void main() {
     expect(find.byIcon(Icons.volume_up), findsNothing);
   });
 
+  testWidgets('does not speak a mid-line www URL', (tester) async {
+    await tester.pumpWidget(
+      wrap(
+        wordExplanation: explanation('详见 www.example.com 文档。'),
+        onSpeak: (_) async {},
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.volume_up), findsNothing);
+  });
+
   testWidgets('speaks Cyrillic and CJK targets in English prose', (
     tester,
   ) async {

@@ -586,9 +586,7 @@ class MarkdownParser {
         index++;
         continue;
       }
-      if (!inCode &&
-          (source.startsWith('http://', index) ||
-              source.startsWith('https://', index))) {
+      if (!inCode && _urlPrefixPattern.matchAsPrefix(source, index) != null) {
         inUrl = true;
       }
       if (inUrl && source[index].trim().isEmpty) inUrl = false;
@@ -639,6 +637,7 @@ enum _LanguageScript {
 }
 
 final _latinPattern = RegExp(r'[A-Za-zÀ-ÖØ-öø-ÿĀ-žƀ-ɏḀ-ỿ]');
+final _urlPrefixPattern = RegExp(r'(?:https?://|www\.)', caseSensitive: false);
 final _cyrillicPattern = RegExp(r'[\u0400-\u052F]');
 final _cjkPattern = RegExp(r'[\u4E00-\u9FFF]');
 final _japanesePattern = RegExp(r'[\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF]');

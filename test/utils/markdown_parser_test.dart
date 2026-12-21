@@ -308,6 +308,14 @@ void main() {
       );
       expect(
         MarkdownParser.extractLearningLanguageRuns(
+          '详见 www.example.com 文档。',
+          'en',
+          explanationLanguage: 'zh-CN',
+        ),
+        isEmpty,
+      );
+      expect(
+        MarkdownParser.extractLearningLanguageRuns(
           '纯中文解释段落。',
           'en',
           explanationLanguage: 'zh-CN',

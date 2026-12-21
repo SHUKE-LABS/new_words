@@ -150,6 +150,8 @@ class _TtsMarkdownWidgetState extends State<TtsMarkdownWidget> {
       }
 
       if (widget.onWordTap != null && !inFencedCode) {
+        // Lookup-only fallback intentionally omits explanation metadata: it
+        // preserves legacy heading/target-only links without enabling TTS.
         final lookupLine = LearningWordTokenizer.annotateMarkdownLine(
           line,
           learningLanguage,
@@ -232,13 +234,8 @@ class _TtsMarkdownBody extends StatefulWidget {
 }
 
 class _TtsMarkdownBodyState extends State<_TtsMarkdownBody> {
-  int _buttonIndex = 0;
-
   @override
   Widget build(BuildContext context) {
-    // Reset button counter for each build
-    _buttonIndex = 0;
-
     return MarkdownBody(
       data: widget.data,
       selectable: widget.selectable,
@@ -254,11 +251,6 @@ class _TtsMarkdownBodyState extends State<_TtsMarkdownBody> {
         'strong': _TtsStrongBuilder(
           sentencesWithTts: widget.sentencesWithTts,
           onSpeak: widget.onSpeak,
-          onButtonRendered: () {
-            final index = _buttonIndex;
-            _buttonIndex++;
-            return index;
-          },
         ),
       },
     );
@@ -269,13 +261,8 @@ class _TtsMarkdownBodyState extends State<_TtsMarkdownBody> {
 class _TtsStrongBuilder extends MarkdownElementBuilder {
   final List<String> sentencesWithTts;
   final Future<void> Function(String sentence) onSpeak;
-  final int Function() onButtonRendered;
 
-  _TtsStrongBuilder({
-    required this.sentencesWithTts,
-    required this.onSpeak,
-    required this.onButtonRendered,
-  });
+  _TtsStrongBuilder({required this.sentencesWithTts, required this.onSpeak});
 
   @override
   Widget? visitElementAfterWithContext(
@@ -287,42 +274,41 @@ class _TtsStrongBuilder extends MarkdownElementBuilder {
     final text = _getElementText(element);
 
     final marker = RegExp(r'^🔊(\d+)$').firstMatch(text.trim());
-    if (marker != null || text.trim() == '🔊') {
-      final index = marker == null
-          ? onButtonRendered()
-          : int.parse(marker.group(1)!);
-      if (index >= 0 && index < sentencesWithTts.length) {
-        final sentence = sentencesWithTts[index];
-
-        return Text.rich(
-          TextSpan(
-            children: [
-              WidgetSpan(
-                alignment: PlaceholderAlignment.middle,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => onSpeak(sentence),
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: 4, right: 4),
-                    child: Icon(
-                      Icons.volume_up,
-                      size: 16,
-                      color: context.newWordsPalette.accent,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      }
+    if (marker == null) {
+      return super.visitElementAfterWithContext(
+        context,
+        element,
+        preferredStyle,
+        parentStyle,
+      );
     }
 
-    return super.visitElementAfterWithContext(
-      context,
-      element,
-      preferredStyle,
-      parentStyle,
+    final index = int.parse(marker.group(1)!);
+    if (index < 0 || index >= sentencesWithTts.length) {
+      return const SizedBox.shrink();
+    }
+    final sentence = sentencesWithTts[index];
+
+    return Text.rich(
+      TextSpan(
+        children: [
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => onSpeak(sentence),
+              child: Padding(
+                padding: const EdgeInsets.only(left: 4, right: 4),
+                child: Icon(
+                  Icons.volume_up,
+                  size: 16,
+                  color: context.newWordsPalette.accent,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
