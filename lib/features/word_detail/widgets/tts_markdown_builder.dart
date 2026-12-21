@@ -40,6 +40,7 @@ class _TtsMarkdownWidgetState extends State<TtsMarkdownWidget> {
     _processedMarkdown = _processMarkdown(
       widget.explanation.markdownExplanation,
       widget.explanation.learningLanguage,
+      widget.explanation.explanationLanguage,
       _sentencesWithTts,
     );
   }
@@ -54,6 +55,7 @@ class _TtsMarkdownWidgetState extends State<TtsMarkdownWidget> {
       _processedMarkdown = _processMarkdown(
         widget.explanation.markdownExplanation,
         widget.explanation.learningLanguage,
+        widget.explanation.explanationLanguage,
         _sentencesWithTts,
       );
     }
@@ -77,13 +79,23 @@ class _TtsMarkdownWidgetState extends State<TtsMarkdownWidget> {
   String _processMarkdown(
     String markdown,
     String learningLanguage,
+    String explanationLanguage,
     List<String> sentencesWithTts,
   ) {
     final lines = markdown.split('\n');
     final processed = <String>[];
     int? activeListIndent;
+    var inFencedCode = false;
 
     for (final line in lines) {
+      final isFence = _isFenceLine(line);
+      if (isFence) {
+        inFencedCode = !inFencedCode;
+        activeListIndent = null;
+        processed.add(line);
+        continue;
+      }
+
       final isListItem = _isListItem(line);
       final isContinuation =
           !isListItem &&
@@ -95,14 +107,20 @@ class _TtsMarkdownWidgetState extends State<TtsMarkdownWidget> {
         activeListIndent = _leadingWhitespace(line);
       }
 
-      final runs = MarkdownParser.extractLearningLanguageRuns(
-        line,
-        learningLanguage,
-      );
-      if (runs.isNotEmpty &&
-          (isListItem || isContinuation || widget.onWordTap != null)) {
+      final runs = _hasLanguageMetadata(learningLanguage, explanationLanguage)
+          ? MarkdownParser.extractLearningLanguageRuns(
+              line,
+              learningLanguage,
+              explanationLanguage: explanationLanguage,
+              allowUnmarkedSharedScript: isListItem || isContinuation,
+              isCodeLine: inFencedCode,
+            )
+          : const <MarkdownLanguageRun>[];
+      if (runs.isNotEmpty) {
         var annotatedLine = line;
-        for (final run in runs.reversed) {
+        final ttsStartIndex = sentencesWithTts.length;
+        for (var runIndex = runs.length - 1; runIndex >= 0; runIndex--) {
+          final run = runs[runIndex];
           var annotatedRun = line.substring(run.start, run.end);
           if (widget.onWordTap != null) {
             annotatedRun = LearningWordTokenizer.annotateRun(
@@ -110,17 +128,24 @@ class _TtsMarkdownWidgetState extends State<TtsMarkdownWidget> {
               learningLanguage,
             );
           }
-          if ((isListItem || isContinuation) && widget.showTts) {
-            annotatedRun = '$annotatedRun **🔊**';
+          if (widget.showTts) {
+            // Carry the source-order queue index in the hidden marker. The
+            // Markdown visitor may visit an inline node more than once while
+            // building selectable text, so a render-order counter alone can
+            // desynchronise the button from its sentence.
+            annotatedRun = '$annotatedRun **🔊${ttsStartIndex + runIndex}**';
           }
           annotatedLine =
               '${annotatedLine.substring(0, run.start)}$annotatedRun'
               '${annotatedLine.substring(run.end)}';
         }
-        if ((isListItem || isContinuation) && widget.showTts) {
+        if (widget.showTts) {
           sentencesWithTts.addAll(runs.map((run) => run.text));
         }
         processed.add(annotatedLine);
+        if (!isListItem && !isContinuation && line.trim().isNotEmpty) {
+          activeListIndent = null;
+        }
         continue;
       }
 
@@ -141,6 +166,19 @@ class _TtsMarkdownWidgetState extends State<TtsMarkdownWidget> {
     // Ordered list: 1. 2. 3. etc.
     if (RegExp(r'^\d+[\.\)]\s+').hasMatch(trimmed)) return true;
     return false;
+  }
+
+  bool _isFenceLine(String line) {
+    return RegExp(r'^\s*(?:```|~~~)').hasMatch(line);
+  }
+
+  bool _hasLanguageMetadata(
+    String learningLanguage,
+    String explanationLanguage,
+  ) {
+    final languageCode = RegExp(r'^[A-Za-z]{2}');
+    return languageCode.hasMatch(learningLanguage.trim()) &&
+        languageCode.hasMatch(explanationLanguage.trim());
   }
 
   int _leadingWhitespace(String line) {
@@ -229,8 +267,11 @@ class _TtsStrongBuilder extends MarkdownElementBuilder {
   ) {
     final text = _getElementText(element);
 
-    if (text.trim() == '🔊') {
-      final index = onButtonRendered();
+    final marker = RegExp(r'^🔊(\d+)$').firstMatch(text.trim());
+    if (marker != null || text.trim() == '🔊') {
+      final index = marker == null
+          ? onButtonRendered()
+          : int.parse(marker.group(1)!);
       if (index >= 0 && index < sentencesWithTts.length) {
         final sentence = sentencesWithTts[index];
 

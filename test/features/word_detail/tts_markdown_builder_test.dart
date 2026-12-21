@@ -11,21 +11,24 @@ import '../../helpers/text_span_finder.dart';
 
 void main() {
   setUpAll(() async {
-    final nunito =
-        FontLoader('Nunito')
-          ..addFont(rootBundle.load('assets/fonts/Nunito-Regular.ttf'))
-          ..addFont(rootBundle.load('assets/fonts/Nunito-Bold.ttf'))
-          ..addFont(rootBundle.load('assets/fonts/Nunito-ExtraBold.ttf'));
+    final nunito = FontLoader('Nunito')
+      ..addFont(rootBundle.load('assets/fonts/Nunito-Regular.ttf'))
+      ..addFont(rootBundle.load('assets/fonts/Nunito-Bold.ttf'))
+      ..addFont(rootBundle.load('assets/fonts/Nunito-ExtraBold.ttf'));
     await nunito.load();
   });
 
-  WordExplanation explanation(String markdown) {
+  WordExplanation explanation(
+    String markdown, {
+    String learningLanguage = 'en',
+    String explanationLanguage = 'zh',
+  }) {
     return WordExplanation(
       id: 1,
       wordCollectionId: 1,
       wordText: 'test',
-      learningLanguage: 'en',
-      explanationLanguage: 'zh',
+      learningLanguage: learningLanguage,
+      explanationLanguage: explanationLanguage,
       markdownExplanation: markdown,
       createdAt: 0,
       updatedAt: 0,
@@ -225,6 +228,134 @@ void main() {
     expect(spoken, ['a b c with enough words']);
   });
 
+  testWidgets(
+    'speaks mixed prose and list runs in source order on a narrow screen',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(360, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final spoken = <String>[];
+      const expected = [
+        'overestimate',
+        'overvalue',
+        'I really appreciate it.',
+        'calm',
+        'calm is useful.',
+        'over appreciate',
+      ];
+      const markdown =
+          '接近 **overestimate** 或 **overvalue**，更自然的是 '
+          '**I really appreciate it.**\n'
+          '- **calm**：平静\n'
+          '  calm is useful. —— 平静很有用。\n'
+          '注意，over appreciate 通常不写成两个词。';
+
+      await tester.pumpWidget(
+        wrap(
+          wordExplanation: explanation(markdown),
+          onSpeak: (sentence) async => spoken.add(sentence),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.volume_up), findsNWidgets(expected.length));
+      await expectLater(
+        find.byType(TtsMarkdownWidget),
+        matchesGoldenFile('goldens/tts_markdown_overappreciate.png'),
+      );
+
+      for (var index = 0; index < expected.length; index++) {
+        await tester.tap(find.byIcon(Icons.volume_up).at(index));
+        await tester.pump();
+      }
+      expect(spoken, expected);
+    },
+  );
+
+  testWidgets('keeps prose lookup links when TTS is unavailable', (
+    tester,
+  ) async {
+    final lookedUp = <String>[];
+
+    await tester.pumpWidget(
+      wrap(
+        wordExplanation: explanation(
+          '接近 **overestimate** 或 **overvalue**，更自然的是 '
+          '**I really appreciate it.**',
+        ),
+        onSpeak: (_) async {},
+        onWordTap: (word) async => lookedUp.add(word),
+        showTts: false,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.volume_up), findsNothing);
+    final selectable = tester.widget<SelectableText>(
+      find.byType(SelectableText).first,
+    );
+    final overestimate = findTextSpan(selectable.textSpan!, 'overestimate');
+    expect(overestimate?.recognizer, isA<TapGestureRecognizer>());
+    (overestimate!.recognizer! as TapGestureRecognizer).onTap!();
+    await tester.pump();
+    expect(lookedUp, ['overestimate']);
+  });
+
+  testWidgets('does not infer runs when language metadata is empty', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      wrap(
+        wordExplanation: explanation(
+          '接近 **overestimate**。',
+          explanationLanguage: '',
+        ),
+        onSpeak: (_) async {},
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.volume_up), findsNothing);
+  });
+
+  testWidgets('speaks Cyrillic and CJK targets in English prose', (
+    tester,
+  ) async {
+    final spoken = <String>[];
+
+    await tester.pumpWidget(
+      wrap(
+        wordExplanation: explanation(
+          'Say **Спасибо** to thank someone.',
+          learningLanguage: 'ru',
+          explanationLanguage: 'en',
+        ),
+        onSpeak: (sentence) async => spoken.add(sentence),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.volume_up), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.volume_up));
+    await tester.pump();
+
+    await tester.pumpWidget(
+      wrap(
+        wordExplanation: explanation(
+          'Use 你好 to greet someone.',
+          learningLanguage: 'zh-CN',
+          explanationLanguage: 'en',
+        ),
+        onSpeak: (sentence) async => spoken.add(sentence),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.volume_up), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.volume_up));
+    await tester.pump();
+
+    expect(spoken, ['Спасибо', '你好']);
+  });
+
   testWidgets('keeps Montreal term and example buttons inline and mapped', (
     tester,
   ) async {
@@ -266,11 +397,10 @@ void main() {
 
     expect(find.byIcon(Icons.volume_up), findsNWidgets(expected.length));
 
-    final inlineParagraphs =
-        tester
-            .widgetList<SelectableText>(find.byType(SelectableText))
-            .where((text) => containsWidgetSpan(text.textSpan))
-            .toList();
+    final inlineParagraphs = tester
+        .widgetList<SelectableText>(find.byType(SelectableText))
+        .where((text) => containsWidgetSpan(text.textSpan))
+        .toList();
     expect(inlineParagraphs, isNotEmpty);
     final leaves = flattenSpans(inlineParagraphs.first.textSpan!);
     final widgetIndexes = [

@@ -28,7 +28,7 @@ class LearningWordTokenizer {
 
   static bool supportsWordLinks(String languageCode) {
     final prefix = languageCode.toLowerCase().split(RegExp(r'[-_]')).first;
-    return prefix.isNotEmpty && !_nonSpaceLanguagePrefixes.contains(prefix);
+    return prefix.length >= 2 && !_nonSpaceLanguagePrefixes.contains(prefix);
   }
 
   static List<LearningWordToken> tokenize(String text) {

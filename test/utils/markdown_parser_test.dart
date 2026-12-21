@@ -125,14 +125,12 @@ void main() {
         '  Greater Montreal has a large bilingual population. —— 大蒙特利尔地区有大量双语人口。',
       ];
 
-      final runs =
-          lines
-              .expand(
-                (line) =>
-                    MarkdownParser.extractLearningLanguageRuns(line, 'en'),
-              )
-              .map((run) => run.text)
-              .toList();
+      final runs = lines
+          .expand(
+            (line) => MarkdownParser.extractLearningLanguageRuns(line, 'en'),
+          )
+          .map((run) => run.text)
+          .toList();
 
       expect(runs, [
         'Quebec',
@@ -186,6 +184,143 @@ void main() {
           'en',
         ).map((run) => run.text),
         ['Montreal—the largest city—is in Quebec.'],
+      );
+    });
+
+    test('extracts distinct learning-language runs from explanation prose', () {
+      const line =
+          '接近 **overestimate** 或 **overvalue**，更自然的是 '
+          '**I really appreciate it.**';
+
+      expect(
+        MarkdownParser.extractLearningLanguageRuns(
+          line,
+          'en',
+          explanationLanguage: 'zh-CN',
+        ).map((run) => run.text),
+        ['overestimate', 'overvalue', 'I really appreciate it.'],
+      );
+      expect(
+        MarkdownParser.extractLearningLanguageRuns(
+          '注意，over appreciate 通常不写成两个词。',
+          'en',
+          explanationLanguage: 'zh-CN',
+        ).map((run) => run.text),
+        ['over appreciate'],
+      );
+    });
+
+    test(
+      'uses the target script and explicit emphasis for ambiguous prose',
+      () {
+        expect(
+          MarkdownParser.extractLearningLanguageRuns(
+            'Say **Спасибо** to thank someone.',
+            'ru',
+            explanationLanguage: 'en',
+          ).map((run) => run.text),
+          ['Спасибо'],
+        );
+        expect(
+          MarkdownParser.extractLearningLanguageRuns(
+            'Use 你好 to greet someone.',
+            'zh-CN',
+            explanationLanguage: 'en',
+          ).map((run) => run.text),
+          ['你好'],
+        );
+        expect(
+          MarkdownParser.extractLearningLanguageRuns(
+            'Spanish: **buenos días**',
+            'es',
+            explanationLanguage: 'en',
+          ).map((run) => run.text),
+          ['buenos días'],
+        );
+        expect(
+          MarkdownParser.extractLearningLanguageRuns(
+            'Spanish: buenos días',
+            'es',
+            explanationLanguage: 'en',
+          ),
+          isEmpty,
+        );
+        expect(
+          MarkdownParser.extractLearningLanguageRuns(
+            '- **Спасибо**：谢谢',
+            'ru',
+            explanationLanguage: 'zh-CN',
+          ).map((run) => run.text),
+          ['Спасибо'],
+        );
+      },
+    );
+
+    test('rejects non-prose targets and handles missing metadata', () {
+      expect(
+        MarkdownParser.extractLearningLanguageRuns(
+          '# English heading',
+          'en',
+          explanationLanguage: 'zh-CN',
+        ),
+        isEmpty,
+      );
+      expect(
+        MarkdownParser.extractLearningLanguageRuns(
+          '`English code phrase`',
+          'en',
+          explanationLanguage: 'zh-CN',
+        ),
+        isEmpty,
+      );
+      expect(
+        MarkdownParser.extractLearningLanguageRuns(
+          '/ˌmʌntriˈɔːl/',
+          'en',
+          explanationLanguage: 'zh-CN',
+        ),
+        isEmpty,
+      );
+      expect(
+        MarkdownParser.extractLearningLanguageRuns(
+          'English code phrase',
+          'en',
+          explanationLanguage: 'zh-CN',
+          isCodeLine: true,
+        ),
+        isEmpty,
+      );
+      expect(
+        MarkdownParser.extractLearningLanguageRuns(
+          'https://example.com/English',
+          'en',
+          explanationLanguage: 'zh-CN',
+        ),
+        isEmpty,
+      );
+      expect(
+        MarkdownParser.extractLearningLanguageRuns(
+          '- https://example.com/English',
+          'en',
+          explanationLanguage: 'zh-CN',
+        ),
+        isEmpty,
+      );
+      expect(
+        MarkdownParser.extractLearningLanguageRuns(
+          '纯中文解释段落。',
+          'en',
+          explanationLanguage: 'zh-CN',
+        ),
+        isEmpty,
+      );
+      expect(
+        MarkdownParser.extractLearningLanguageRuns('English phrase', ''),
+        isEmpty,
+      );
+      expect(
+        MarkdownParser.extractLearningLanguageRuns('English phrase', 'e'),
+        isEmpty,
       );
     });
   });
