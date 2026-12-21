@@ -2,11 +2,12 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v1.28.1 … v1.27.0 (2026-12-21)
+## v1.29.0 … v1.27.0 (2026-12-21)
 
 ### Features
 - feat: add Google sign-in and email verification (#192)
 - feat: speak learning-language prose runs (#196)
+- feat: guide missing TTS voices from word detail (#199)
 
 ### Fixes
 - fix(tts): preserve regional language locales (#197)
@@ -15,6 +16,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - release: v1.27.0
 - release: v1.28.0
 - release: v1.28.1
+- release: v1.29.0
 
 ## v1.26.4 … v1.26.0 (2026-12-20)
 
