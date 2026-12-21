@@ -15,11 +15,7 @@ import 'package:new_words/common/constants/constants.dart';
 import 'package:new_words/entities/user.dart';
 import 'package:new_words/user_session.dart';
 
-@GenerateMocks([
-  AccountApiV2,
-  UserSettingsServiceV2,
-  TokenUtils,
-])
+@GenerateMocks([AccountApiV2, UserSettingsServiceV2, TokenUtils])
 import 'account_service_v2_test.mocks.dart';
 
 void main() {
@@ -32,9 +28,11 @@ void main() {
 
     setUpAll(() async {
       // Initialize dotenv for tests with mock values
-      dotenv.testLoad(fileInput: '''
+      dotenv.testLoad(
+        fileInput: '''
 API_BASE_URL=https://test.example.com
-''');
+''',
+      );
     });
 
     setUp(() {
@@ -80,7 +78,9 @@ API_BASE_URL=https://test.example.com
           statusCode: 200,
         );
 
-        when(mockApi.login(email, password)).thenAnswer((_) async => apiResponse);
+        when(
+          mockApi.login(email, password),
+        ).thenAnswer((_) async => apiResponse);
         when(mockUserSettingsService.getAll()).thenAnswer((_) async => []);
 
         await service.login(email, password);
@@ -97,7 +97,10 @@ API_BASE_URL=https://test.example.com
 
         // Verify SharedPreferences was updated
         final prefs = await SharedPreferences.getInstance();
-        expect(prefs.getString(StorageKeys.accessToken), equals('mock-jwt-token'));
+        expect(
+          prefs.getString(StorageKeys.accessToken),
+          equals('mock-jwt-token'),
+        );
         expect(prefs.getString(StorageKeys.userEmail), equals(email));
       });
 
@@ -158,14 +161,21 @@ API_BASE_URL=https://test.example.com
           statusCode: 200,
         );
 
-        when(mockApi.register(email, password, nativeLanguage, learningLanguage))
-            .thenAnswer((_) async => apiResponse);
+        when(
+          mockApi.register(email, password, nativeLanguage, learningLanguage),
+        ).thenAnswer((_) async => apiResponse);
         when(mockUserSettingsService.getAll()).thenAnswer((_) async => []);
 
-        await service.register(email, password, nativeLanguage, learningLanguage);
+        await service.register(
+          email,
+          password,
+          nativeLanguage,
+          learningLanguage,
+        );
 
-        verify(mockApi.register(email, password, nativeLanguage, learningLanguage))
-            .called(1);
+        verify(
+          mockApi.register(email, password, nativeLanguage, learningLanguage),
+        ).called(1);
 
         expect(UserSession().id, equals(2));
         expect(UserSession().email, equals(email));
@@ -180,13 +190,77 @@ API_BASE_URL=https://test.example.com
           errorCode: 1002,
         );
 
-        when(mockApi.register(any, any, any, any)).thenAnswer((_) async => apiResponse);
+        when(
+          mockApi.register(any, any, any, any),
+        ).thenAnswer((_) async => apiResponse);
 
         expect(
-          () => service.register('existing@example.com', 'password', 'en', 'zh'),
+          () =>
+              service.register('existing@example.com', 'password', 'en', 'zh'),
           throwsA(isA<ApiBusinessException>()),
         );
       });
+    });
+
+    group('googleLogin', () {
+      test('stores the regular NewWords session after Google login', () async {
+        final apiResponse = ApiResponseV2<Map<String, dynamic>>.success({
+          'token': 'google-session-token',
+          'userId': 9,
+          'email': 'google@example.com',
+          'nativeLanguage': 'en',
+          'currentLearningLanguage': 'zh',
+        }, statusCode: 200);
+
+        when(
+          mockApi.googleLogin(
+            'google-id-token',
+            nativeLanguage: 'en',
+            learningLanguage: 'zh',
+          ),
+        ).thenAnswer((_) async => apiResponse);
+        when(mockUserSettingsService.getAll()).thenAnswer((_) async => []);
+
+        await service.googleLogin(
+          'google-id-token',
+          nativeLanguage: 'en',
+          learningLanguage: 'zh',
+        );
+
+        verify(
+          mockApi.googleLogin(
+            'google-id-token',
+            nativeLanguage: 'en',
+            learningLanguage: 'zh',
+          ),
+        ).called(1);
+        expect(UserSession().token, 'google-session-token');
+        expect(UserSession().email, 'google@example.com');
+      });
+
+      test(
+        'preserves the server business message for an invalid token',
+        () async {
+          const message = 'Invalid or expired sign-in ID token';
+          when(mockApi.googleLogin('google-id-token')).thenAnswer(
+            (_) async => ApiResponseV2<Map<String, dynamic>>.error(
+              message,
+              statusCode: 200,
+            ),
+          );
+
+          await expectLater(
+            service.googleLogin('google-id-token'),
+            throwsA(
+              isA<ApiBusinessException>().having(
+                (error) => error.message,
+                'message',
+                message,
+              ),
+            ),
+          );
+        },
+      );
     });
 
     group('logout', () {
@@ -246,15 +320,49 @@ API_BASE_URL=https://test.example.com
       });
     });
 
+    group('sendVerificationEmail', () {
+      test('sends the link through the account API', () async {
+        when(mockApi.sendVerificationEmail()).thenAnswer(
+          (_) async => ApiResponseV2<void>.success(null, statusCode: 200),
+        );
+
+        await service.sendVerificationEmail();
+
+        verify(mockApi.sendVerificationEmail()).called(1);
+      });
+
+      test('preserves a verification error message', () async {
+        const message = 'Verification mail provider unavailable';
+        when(mockApi.sendVerificationEmail()).thenAnswer(
+          (_) async => ApiResponseV2<void>.error(message, statusCode: 200),
+        );
+
+        await expectLater(
+          service.sendVerificationEmail(),
+          throwsA(
+            isA<ApiBusinessException>().having(
+              (error) => error.message,
+              'message',
+              message,
+            ),
+          ),
+        );
+      });
+    });
+
     group('changePassword', () {
       test('successfully changes password', () async {
         final apiResponse = ApiResponseV2<void>.success(null, statusCode: 200);
 
-        when(mockApi.changePassword(any, any)).thenAnswer((_) async => apiResponse);
+        when(
+          mockApi.changePassword(any, any),
+        ).thenAnswer((_) async => apiResponse);
 
         await service.changePassword('currentPass123!', 'newPass123!');
 
-        verify(mockApi.changePassword('currentPass123!', 'newPass123!')).called(1);
+        verify(
+          mockApi.changePassword('currentPass123!', 'newPass123!'),
+        ).called(1);
       });
 
       test('throws exception for invalid current password', () async {
@@ -264,7 +372,9 @@ API_BASE_URL=https://test.example.com
           errorCode: 1003,
         );
 
-        when(mockApi.changePassword(any, any)).thenAnswer((_) async => apiResponse);
+        when(
+          mockApi.changePassword(any, any),
+        ).thenAnswer((_) async => apiResponse);
 
         expect(
           () => service.changePassword('wrongPass', 'newPass123!'),
@@ -277,7 +387,9 @@ API_BASE_URL=https://test.example.com
       test('successfully updates languages', () async {
         final apiResponse = ApiResponseV2<void>.success(null, statusCode: 200);
 
-        when(mockApi.updateLanguages(any, any)).thenAnswer((_) async => apiResponse);
+        when(
+          mockApi.updateLanguages(any, any),
+        ).thenAnswer((_) async => apiResponse);
 
         await service.updateUserLanguages('en', 'fr');
 
@@ -299,7 +411,9 @@ API_BASE_URL=https://test.example.com
           statusCode: 400,
         );
 
-        when(mockApi.updateLanguages(any, any)).thenAnswer((_) async => apiResponse);
+        when(
+          mockApi.updateLanguages(any, any),
+        ).thenAnswer((_) async => apiResponse);
 
         expect(
           () => service.updateUserLanguages('invalid', 'fr'),
@@ -312,13 +426,28 @@ API_BASE_URL=https://test.example.com
       });
     });
 
+    group('deleteAccount', () {
+      test('passes a Google re-authentication token to the API', () async {
+        UserSession().token = 'session-token';
+        when(mockApi.deleteAccount(idToken: 'google-id-token')).thenAnswer(
+          (_) async => ApiResponseV2<void>.success(null, statusCode: 200),
+        );
+
+        await service.deleteAccount(idToken: 'google-id-token');
+
+        verify(mockApi.deleteAccount(idToken: 'google-id-token')).called(1);
+        expect(UserSession().token, isNull);
+      });
+    });
+
     group('token management', () {
       test('getToken returns stored token', () async {
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString(StorageKeys.accessToken, 'stored-token');
 
-        when(mockTokenUtils.getTokenRemainingTime('stored-token'))
-            .thenAnswer((_) async => const Duration(hours: 2));
+        when(
+          mockTokenUtils.getTokenRemainingTime('stored-token'),
+        ).thenAnswer((_) async => const Duration(hours: 2));
 
         final token = await service.getToken();
 
@@ -329,18 +458,19 @@ API_BASE_URL=https://test.example.com
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString(StorageKeys.accessToken, 'old-token');
 
-        when(mockTokenUtils.getTokenRemainingTime('old-token'))
-            .thenAnswer((_) async => const Duration(minutes: 3)); // Less than 5 minutes
+        when(mockTokenUtils.getTokenRemainingTime('old-token')).thenAnswer(
+          (_) async => const Duration(minutes: 3),
+        ); // Less than 5 minutes
 
-        final refreshResponse = ApiResponseV2<Map<String, dynamic>>.success(
-          {'token': 'new-token'},
-          statusCode: 200,
-        );
+        final refreshResponse = ApiResponseV2<Map<String, dynamic>>.success({
+          'token': 'new-token',
+        }, statusCode: 200);
 
         // Stubbed on the exact stored token: an implementation that forwards a
         // different or empty token gets no stub and fails instead of passing.
-        when(mockApi.refreshToken('old-token'))
-            .thenAnswer((_) async => refreshResponse);
+        when(
+          mockApi.refreshToken('old-token'),
+        ).thenAnswer((_) async => refreshResponse);
 
         final token = await service.getToken();
 
@@ -437,8 +567,9 @@ API_BASE_URL=https://test.example.com
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString(StorageKeys.accessToken, 'fresh-token');
 
-        when(mockTokenUtils.getTokenRemainingTime('fresh-token'))
-            .thenAnswer((_) async => const Duration(hours: 2));
+        when(
+          mockTokenUtils.getTokenRemainingTime('fresh-token'),
+        ).thenAnswer((_) async => const Duration(hours: 2));
 
         final token = await service.getToken();
 
@@ -453,8 +584,9 @@ API_BASE_URL=https://test.example.com
           final prefs = await SharedPreferences.getInstance();
           await prefs.setString(StorageKeys.accessToken, 'old-token');
 
-          when(mockTokenUtils.getTokenRemainingTime('old-token'))
-              .thenAnswer((_) async => const Duration(minutes: 3));
+          when(
+            mockTokenUtils.getTokenRemainingTime('old-token'),
+          ).thenAnswer((_) async => const Duration(minutes: 3));
 
           when(mockApi.refreshToken('old-token')).thenAnswer(
             (_) async => ApiResponseV2<Map<String, dynamic>>.error(
@@ -468,8 +600,11 @@ API_BASE_URL=https://test.example.com
           await expectLater(
             service.getToken(),
             throwsA(
-              isA<AuthenticationException>()
-                  .having((e) => e.cause, 'cause', isA<ServiceException>()),
+              isA<AuthenticationException>().having(
+                (e) => e.cause,
+                'cause',
+                isA<ServiceException>(),
+              ),
             ),
           );
 
@@ -485,8 +620,9 @@ API_BASE_URL=https://test.example.com
           final prefs = await SharedPreferences.getInstance();
           await prefs.setString(StorageKeys.accessToken, 'old-token');
 
-          when(mockTokenUtils.getTokenRemainingTime('old-token'))
-              .thenAnswer((_) async => const Duration(minutes: 3));
+          when(
+            mockTokenUtils.getTokenRemainingTime('old-token'),
+          ).thenAnswer((_) async => const Duration(minutes: 3));
 
           const transportFailure = NetworkException('connection refused');
           when(mockApi.refreshToken('old-token')).thenThrow(transportFailure);
@@ -494,8 +630,11 @@ API_BASE_URL=https://test.example.com
           await expectLater(
             service.getToken(),
             throwsA(
-              isA<AuthenticationException>()
-                  .having((e) => e.cause, 'cause', same(transportFailure)),
+              isA<AuthenticationException>().having(
+                (e) => e.cause,
+                'cause',
+                same(transportFailure),
+              ),
             ),
           );
         },
@@ -507,8 +646,9 @@ API_BASE_URL=https://test.example.com
           final prefs = await SharedPreferences.getInstance();
           await prefs.setString(StorageKeys.accessToken, 'old-token');
 
-          when(mockTokenUtils.getTokenRemainingTime('old-token'))
-              .thenAnswer((_) async => const Duration(minutes: 3));
+          when(
+            mockTokenUtils.getTokenRemainingTime('old-token'),
+          ).thenAnswer((_) async => const Duration(minutes: 3));
 
           when(mockApi.refreshToken('old-token')).thenAnswer(
             (_) async => ApiResponseV2<Map<String, dynamic>>.success(
@@ -520,8 +660,11 @@ API_BASE_URL=https://test.example.com
           await expectLater(
             service.getToken(),
             throwsA(
-              isA<AuthenticationException>()
-                  .having((e) => e.cause, 'cause', isA<DataException>()),
+              isA<AuthenticationException>().having(
+                (e) => e.cause,
+                'cause',
+                isA<DataException>(),
+              ),
             ),
           );
 
@@ -532,8 +675,9 @@ API_BASE_URL=https://test.example.com
       test('hasValidToken returns true for valid token', () {
         UserSession().token = 'valid-token';
 
-        when(mockTokenUtils.getTokenRemainingTimeSync('valid-token'))
-            .thenReturn(const Duration(hours: 1));
+        when(
+          mockTokenUtils.getTokenRemainingTimeSync('valid-token'),
+        ).thenReturn(const Duration(hours: 1));
 
         final isValid = service.hasValidToken();
 
@@ -543,8 +687,9 @@ API_BASE_URL=https://test.example.com
       test('hasValidToken returns false for expired token', () {
         UserSession().token = 'expired-token';
 
-        when(mockTokenUtils.getTokenRemainingTimeSync('expired-token'))
-            .thenReturn(const Duration(seconds: -1));
+        when(
+          mockTokenUtils.getTokenRemainingTimeSync('expired-token'),
+        ).thenReturn(const Duration(seconds: -1));
 
         final isValid = service.hasValidToken();
 
@@ -564,11 +709,15 @@ API_BASE_URL=https://test.example.com
       test('setUserSession populates from token', () async {
         final token = 'mock-jwt-token';
         final payload = {
-          'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier': '123',
-          'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress': 'user@example.com',
+          'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier':
+              '123',
+          'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress':
+              'user@example.com',
         };
 
-        when(mockTokenUtils.decodeToken(token)).thenAnswer((_) async => payload);
+        when(
+          mockTokenUtils.decodeToken(token),
+        ).thenAnswer((_) async => payload);
         when(mockUserSettingsService.getAll()).thenAnswer((_) async => []);
 
         await service.setUserSession(tokenFromInit: token);
@@ -593,8 +742,9 @@ API_BASE_URL=https://test.example.com
       test('setUserSession handles token decode error', () async {
         final token = 'invalid-token';
 
-        when(mockTokenUtils.decodeToken(token))
-            .thenThrow(Exception('Invalid token'));
+        when(
+          mockTokenUtils.decodeToken(token),
+        ).thenThrow(Exception('Invalid token'));
 
         expect(
           () => service.setUserSession(tokenFromInit: token),
@@ -609,8 +759,9 @@ API_BASE_URL=https://test.example.com
         await prefs.setString(StorageKeys.baseUrl, 'https://test.example.com');
         await prefs.setString(StorageKeys.accessToken, 'valid-token');
 
-        when(mockTokenUtils.getTokenRemainingTime('valid-token'))
-            .thenAnswer((_) async => const Duration(hours: 1));
+        when(
+          mockTokenUtils.getTokenRemainingTime('valid-token'),
+        ).thenAnswer((_) async => const Duration(hours: 1));
 
         final isValid = await service.isValidToken();
 
@@ -632,8 +783,9 @@ API_BASE_URL=https://test.example.com
         );
 
         when(mockApi.login(any, any)).thenAnswer((_) async => apiResponse);
-        when(mockUserSettingsService.getAll())
-            .thenThrow(Exception('Settings service error'));
+        when(
+          mockUserSettingsService.getAll(),
+        ).thenThrow(Exception('Settings service error'));
 
         // Should not throw - should handle gracefully
         await service.login('test@example.com', 'password');

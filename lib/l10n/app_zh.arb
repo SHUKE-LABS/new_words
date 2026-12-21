@@ -431,5 +431,16 @@
   "reportOpenEmail": "打开邮件",
   "reportEmailOpened": "举报邮件已打开，请点击“发送”提交。",
   "reportEmailFailed": "无法打开邮件应用，举报尚未提交。",
+  "continueWithGoogle": "使用 Google 继续",
+  "googleSignInFailed": "Google 登录失败。",
+  "googleSignInUnavailable": "此版本不支持 Google 登录。",
+  "googleSignInCanceled": "已取消 Google 登录。",
+  "verifyEmail": "验证邮箱",
+  "verifyEmailSubtitle": "向你的邮箱发送验证链接。",
+  "verificationEmailSent": "验证邮件已发送。",
+  "verificationEmailSendFailed": "无法发送验证邮件。",
+  "googleReauthOptional": "可选：Google-only 账户可使用 Google 重新验证。",
+  "signInWithGoogleAgain": "再次使用 Google 登录",
+  "googleSignInComplete": "Google 登录完成。",
   "websiteLabel": "网站："
 }

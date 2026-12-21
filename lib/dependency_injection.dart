@@ -20,6 +20,7 @@ import 'package:new_words/services/entitlement_service.dart';
 import 'package:new_words/utils/token_utils.dart';
 import 'package:new_words/utils/app_logger_interface.dart';
 import 'package:new_words/utils/app_logger.dart';
+import 'package:new_words/services/google_auth_service.dart';
 
 final locator = GetIt.instance;
 
@@ -69,10 +70,9 @@ void _registerServices() {
     ),
   );
   locator.registerLazySingleton(
-    () => SubscriptionService(
-      logger: locator<AppLoggerInterface>(),
-    ),
+    () => SubscriptionService(logger: locator<AppLoggerInterface>()),
   );
+  locator.registerLazySingleton(() => GoogleAuthService());
   locator.registerLazySingleton(
     () => EntitlementService(
       entitlementApi: locator<EntitlementApi>(),
@@ -98,8 +98,12 @@ void _registerUtils() {
   locator.registerLazySingleton(
     () => SessionExpiryNotifier(logger: locator<AppLoggerInterface>()),
   );
-  locator.registerLazySingleton(() => TtsService(logger: locator<AppLoggerInterface>()));
-  locator.registerLazySingleton(() => SttService(logger: locator<AppLoggerInterface>()));
+  locator.registerLazySingleton(
+    () => TtsService(logger: locator<AppLoggerInterface>()),
+  );
+  locator.registerLazySingleton(
+    () => SttService(logger: locator<AppLoggerInterface>()),
+  );
   locator.registerLazySingleton(
     () => MicPermissionService(
       sttService: locator<SttService>(),

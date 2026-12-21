@@ -426,5 +426,16 @@
   "reportOpenEmail": "Abrir correo",
   "reportEmailOpened": "Correo de denuncia abierto. Pulsa Enviar para enviarlo.",
   "reportEmailFailed": "No se pudo abrir la aplicación de correo. No se envió la denuncia.",
+  "continueWithGoogle": "Continuar con Google",
+  "googleSignInFailed": "No se pudo iniciar sesión con Google.",
+  "googleSignInUnavailable": "El inicio de sesión con Google no está disponible en esta versión.",
+  "googleSignInCanceled": "Se canceló el inicio de sesión con Google.",
+  "verifyEmail": "Verificar correo electrónico",
+  "verifyEmailSubtitle": "Envía un enlace de verificación a tu correo electrónico.",
+  "verificationEmailSent": "Correo de verificación enviado.",
+  "verificationEmailSendFailed": "No se pudo enviar el correo de verificación.",
+  "googleReauthOptional": "Opcional: las cuentas solo de Google pueden volver a autenticarse con Google.",
+  "signInWithGoogleAgain": "Volver a iniciar sesión con Google",
+  "googleSignInComplete": "Inicio de sesión con Google completado.",
   "websiteLabel": "Sitio web:"
 }

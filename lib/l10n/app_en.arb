@@ -439,5 +439,16 @@
   "reportOpenEmail": "Open email",
   "reportEmailOpened": "Report email opened. Tap Send to submit.",
   "reportEmailFailed": "Could not open your email app. Your report was not submitted.",
+  "continueWithGoogle": "Continue with Google",
+  "googleSignInFailed": "Google sign-in failed.",
+  "googleSignInUnavailable": "Google sign-in is not available in this build.",
+  "googleSignInCanceled": "Google sign-in was canceled.",
+  "verifyEmail": "Verify email",
+  "verifyEmailSubtitle": "Send a verification link to your email address.",
+  "verificationEmailSent": "Verification email sent.",
+  "verificationEmailSendFailed": "Could not send verification email.",
+  "googleReauthOptional": "Optional: re-authenticate with Google for Google-only accounts.",
+  "signInWithGoogleAgain": "Sign in with Google again",
+  "googleSignInComplete": "Google sign-in complete.",
   "websiteLabel": "Website:"
 }

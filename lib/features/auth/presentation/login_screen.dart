@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:new_words/common/constants/routes.dart';
 import 'package:new_words/common/widgets/hedgehog.dart';
@@ -72,9 +73,8 @@ class _LoginScreenState extends State<LoginScreen> {
                     labelText: localizations.emailLabel,
                   ),
                   keyboardType: TextInputType.emailAddress,
-                  validator:
-                      (value) =>
-                          _controller.validateUsername(value, localizations),
+                  validator: (value) =>
+                      _controller.validateUsername(value, localizations),
                   textInputAction: TextInputAction.next,
                 ),
                 const SizedBox(height: 12),
@@ -96,9 +96,8 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                   obscureText: !_isPasswordVisible,
-                  validator:
-                      (value) =>
-                          _controller.validatePassword(value, localizations),
+                  validator: (value) =>
+                      _controller.validatePassword(value, localizations),
                   onFieldSubmitted: (_) {
                     if (!_isSubmittingUI) {
                       _controller.submitForm(context);
@@ -117,6 +116,26 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: Text(localizations.loginButton),
                     ),
                   ),
+                if (_controller.googleSignInAvailable) ...[
+                  const SizedBox(height: 16),
+                  const Divider(),
+                  const SizedBox(height: 8),
+                  if (kIsWeb)
+                    _controller.googleAuthService.buildWebSignInButton(
+                      onIdToken: (idToken) =>
+                          _controller.handleGoogleIdToken(context, idToken),
+                    )
+                  else
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton(
+                        onPressed: _isSubmittingUI
+                            ? null
+                            : () => _controller.submitGoogleSignIn(context),
+                        child: Text(localizations.continueWithGoogle),
+                      ),
+                    ),
+                ],
                 const SizedBox(height: 20),
                 TextButton(
                   style: TextButton.styleFrom(foregroundColor: colors.accent),
@@ -126,9 +145,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 16),
                 TextButton(
                   style: TextButton.styleFrom(foregroundColor: colors.accent),
-                  onPressed:
-                      () =>
-                          Navigator.of(context).pushNamed(Routes.privacyPolicy),
+                  onPressed: () =>
+                      Navigator.of(context).pushNamed(Routes.privacyPolicy),
                   child: Text(localizations.privacyPolicy),
                 ),
               ],

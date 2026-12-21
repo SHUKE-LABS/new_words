@@ -5,11 +5,16 @@ import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/common/constants/language_constants.dart';
 import 'package:new_words/providers/auth_provider.dart';
 import 'package:new_words/services/settings_service_v2.dart';
+import 'package:new_words/services/google_auth_service.dart';
 import 'package:new_words/utils/util.dart';
 import 'package:provider/provider.dart';
 
 class RegisterController {
   final SettingsServiceV2 _settingsService = locator<SettingsServiceV2>();
+  final GoogleAuthService googleAuthService =
+      locator.isRegistered<GoogleAuthService>()
+      ? locator<GoogleAuthService>()
+      : GoogleAuthService();
 
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
@@ -27,6 +32,8 @@ class RegisterController {
   // Callback to notify UI about submission state changes
   void Function(bool)? onSubmittingStateChanged;
   void Function(bool)? onLoadingLanguagesStateChanged;
+
+  bool get googleSignInAvailable => googleAuthService.isAvailable;
 
   // Failsafe language list
   static const List<Language> _fallbackLanguages =
@@ -96,20 +103,8 @@ class RegisterController {
     if (_isSubmitting) return;
     final localizations = AppLocalizations.of(context)!;
     if (formKey.currentState!.validate()) {
-      final scaffoldMessenger = ScaffoldMessenger.of(
-        context,
-      ); // Capture ScaffoldMessenger
-      if (selectedNativeLanguage == null || selectedLearningLanguage == null) {
-        Util.showError(
-          scaffoldMessenger,
-          localizations.pleaseSelectBothLanguages,
-        );
-        return;
-      }
-      if (selectedNativeLanguage == selectedLearningLanguage) {
-        Util.showError(scaffoldMessenger, localizations.languagesCannotBeSame);
-        return;
-      }
+      final scaffoldMessenger = ScaffoldMessenger.of(context);
+      if (!_validateLanguages(context)) return;
 
       _isSubmitting = true;
       onSubmittingStateChanged?.call(true);
@@ -151,6 +146,89 @@ class RegisterController {
         _isSubmitting = false;
         onSubmittingStateChanged?.call(false);
       }
+    }
+  }
+
+  bool _validateLanguages(BuildContext context) {
+    final localizations = AppLocalizations.of(context)!;
+    final scaffoldMessenger = ScaffoldMessenger.of(context);
+    if (selectedNativeLanguage == null || selectedLearningLanguage == null) {
+      Util.showError(
+        scaffoldMessenger,
+        localizations.pleaseSelectBothLanguages,
+      );
+      return false;
+    }
+    if (selectedNativeLanguage == selectedLearningLanguage) {
+      Util.showError(scaffoldMessenger, localizations.languagesCannotBeSame);
+      return false;
+    }
+    return true;
+  }
+
+  Future<void> submitGoogleSignIn(BuildContext context) async {
+    if (_isSubmitting ||
+        !googleSignInAvailable ||
+        !_validateLanguages(context)) {
+      return;
+    }
+    final localizations = AppLocalizations.of(context)!;
+    _isSubmitting = true;
+    onSubmittingStateChanged?.call(true);
+    try {
+      final idToken = await googleAuthService.signInWithButton();
+      if (idToken == null || !context.mounted) return;
+      await _completeGoogleSignIn(context, idToken);
+    } catch (e) {
+      if (context.mounted) {
+        Util.showError(
+          ScaffoldMessenger.of(context),
+          localizations.googleSignInFailed,
+        );
+      }
+    } finally {
+      _isSubmitting = false;
+      onSubmittingStateChanged?.call(false);
+    }
+  }
+
+  Future<void> handleGoogleIdToken(BuildContext context, String idToken) async {
+    if (_isSubmitting || !_validateLanguages(context)) return;
+    final localizations = AppLocalizations.of(context)!;
+    _isSubmitting = true;
+    onSubmittingStateChanged?.call(true);
+    try {
+      await _completeGoogleSignIn(context, idToken);
+    } catch (_) {
+      if (context.mounted) {
+        Util.showError(
+          ScaffoldMessenger.of(context),
+          localizations.googleSignInFailed,
+        );
+      }
+    } finally {
+      _isSubmitting = false;
+      onSubmittingStateChanged?.call(false);
+    }
+  }
+
+  Future<void> _completeGoogleSignIn(
+    BuildContext context,
+    String idToken,
+  ) async {
+    final localizations = AppLocalizations.of(context)!;
+    final scaffoldMessenger = ScaffoldMessenger.of(context);
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final success = await authProvider.loginWithGoogle(
+      idToken,
+      nativeLanguage: selectedNativeLanguage,
+      learningLanguage: selectedLearningLanguage,
+    );
+    if (!success && context.mounted) {
+      Util.showError(
+        scaffoldMessenger,
+        authProvider.error ?? localizations.googleSignInFailed,
+      );
     }
   }
 

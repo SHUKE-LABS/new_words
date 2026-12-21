@@ -3,14 +3,15 @@
 // Do not manually edit this file.
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
-import 'dart:async' as _i5;
-import 'dart:ui' as _i7;
+import 'dart:async' as _i6;
 
+import 'package:listen/src/listen.dart' as _i8;
 import 'package:mockito/mockito.dart' as _i1;
-import 'package:mockito/src/dummies.dart' as _i6;
-import 'package:new_words/entities/explanations_response.dart' as _i3;
-import 'package:new_words/entities/word_explanation.dart' as _i4;
-import 'package:new_words/providers/vocabulary_provider.dart' as _i2;
+import 'package:mockito/src/dummies.dart' as _i7;
+import 'package:new_words/entities/explanations_response.dart' as _i4;
+import 'package:new_words/entities/lookup_word_response.dart' as _i2;
+import 'package:new_words/entities/word_explanation.dart' as _i5;
+import 'package:new_words/providers/vocabulary_provider.dart' as _i3;
 
 // ignore_for_file: type=lint
 // ignore_for_file: avoid_redundant_argument_values
@@ -32,14 +33,20 @@ class _FakeDuration_0 extends _i1.SmartFake implements Duration {
     : super(parent, parentInvocation);
 }
 
-class _FakeRefreshResult_1 extends _i1.SmartFake implements _i2.RefreshResult {
-  _FakeRefreshResult_1(Object parent, Invocation parentInvocation)
+class _FakeLookupWordResponse_1 extends _i1.SmartFake
+    implements _i2.LookupWordResponse {
+  _FakeLookupWordResponse_1(Object parent, Invocation parentInvocation)
     : super(parent, parentInvocation);
 }
 
-class _FakeExplanationsResponse_2 extends _i1.SmartFake
-    implements _i3.ExplanationsResponse {
-  _FakeExplanationsResponse_2(Object parent, Invocation parentInvocation)
+class _FakeRefreshResult_2 extends _i1.SmartFake implements _i3.RefreshResult {
+  _FakeRefreshResult_2(Object parent, Invocation parentInvocation)
+    : super(parent, parentInvocation);
+}
+
+class _FakeExplanationsResponse_3 extends _i1.SmartFake
+    implements _i4.ExplanationsResponse {
+  _FakeExplanationsResponse_3(Object parent, Invocation parentInvocation)
     : super(parent, parentInvocation);
 }
 
@@ -47,7 +54,7 @@ class _FakeExplanationsResponse_2 extends _i1.SmartFake
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockVocabularyProvider extends _i1.Mock
-    implements _i2.VocabularyProvider {
+    implements _i3.VocabularyProvider {
   MockVocabularyProvider() {
     _i1.throwOnMissingStub(this);
   }
@@ -88,12 +95,12 @@ class MockVocabularyProvider extends _i1.Mock
           as bool);
 
   @override
-  List<_i4.WordExplanation> get words =>
+  List<_i5.WordExplanation> get words =>
       (super.noSuchMethod(
             Invocation.getter(#words),
-            returnValue: <_i4.WordExplanation>[],
+            returnValue: <_i5.WordExplanation>[],
           )
-          as List<_i4.WordExplanation>);
+          as List<_i5.WordExplanation>);
 
   @override
   bool get isLoadingList =>
@@ -141,71 +148,84 @@ class MockVocabularyProvider extends _i1.Mock
   );
 
   @override
-  _i5.Future<void> fetchWords({bool? loadMore = false}) =>
+  _i6.Future<void> fetchWords({bool? loadMore = false}) =>
       (super.noSuchMethod(
             Invocation.method(#fetchWords, [], {#loadMore: loadMore}),
-            returnValue: _i5.Future<void>.value(),
-            returnValueForMissingStub: _i5.Future<void>.value(),
+            returnValue: _i6.Future<void>.value(),
+            returnValueForMissingStub: _i6.Future<void>.value(),
           )
-          as _i5.Future<void>);
+          as _i6.Future<void>);
 
   @override
-  _i5.Future<void> refreshWords() =>
+  _i6.Future<void> refreshWords() =>
       (super.noSuchMethod(
             Invocation.method(#refreshWords, []),
-            returnValue: _i5.Future<void>.value(),
-            returnValueForMissingStub: _i5.Future<void>.value(),
+            returnValue: _i6.Future<void>.value(),
+            returnValueForMissingStub: _i6.Future<void>.value(),
           )
-          as _i5.Future<void>);
+          as _i6.Future<void>);
 
   @override
-  _i5.Future<_i4.WordExplanation?> addNewWord(String? wordText) =>
+  _i6.Future<_i5.WordExplanation?> addNewWord(String? wordText) =>
       (super.noSuchMethod(
             Invocation.method(#addNewWord, [wordText]),
-            returnValue: _i5.Future<_i4.WordExplanation?>.value(),
+            returnValue: _i6.Future<_i5.WordExplanation?>.value(),
           )
-          as _i5.Future<_i4.WordExplanation?>);
+          as _i6.Future<_i5.WordExplanation?>);
 
   @override
-  _i5.Future<bool> deleteWord(int? wordId) =>
+  _i6.Future<_i2.LookupWordResponse> lookupWord(String? wordText) =>
+      (super.noSuchMethod(
+            Invocation.method(#lookupWord, [wordText]),
+            returnValue: _i6.Future<_i2.LookupWordResponse>.value(
+              _FakeLookupWordResponse_1(
+                this,
+                Invocation.method(#lookupWord, [wordText]),
+              ),
+            ),
+          )
+          as _i6.Future<_i2.LookupWordResponse>);
+
+  @override
+  _i6.Future<bool> deleteWord(int? wordId) =>
       (super.noSuchMethod(
             Invocation.method(#deleteWord, [wordId]),
-            returnValue: _i5.Future<bool>.value(false),
+            returnValue: _i6.Future<bool>.value(false),
           )
-          as _i5.Future<bool>);
+          as _i6.Future<bool>);
 
   @override
-  _i5.Future<_i2.RefreshResult> refreshExplanation(
-    _i4.WordExplanation? explanation,
+  _i6.Future<_i3.RefreshResult> refreshExplanation(
+    _i5.WordExplanation? explanation,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#refreshExplanation, [explanation]),
-            returnValue: _i5.Future<_i2.RefreshResult>.value(
-              _FakeRefreshResult_1(
+            returnValue: _i6.Future<_i3.RefreshResult>.value(
+              _FakeRefreshResult_2(
                 this,
                 Invocation.method(#refreshExplanation, [explanation]),
               ),
             ),
           )
-          as _i5.Future<_i2.RefreshResult>);
+          as _i6.Future<_i3.RefreshResult>);
 
   @override
-  _i5.Future<_i3.ExplanationsResponse> loadExplanationsForWord(
-    _i4.WordExplanation? word,
+  _i6.Future<_i4.ExplanationsResponse> loadExplanationsForWord(
+    _i5.WordExplanation? word,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#loadExplanationsForWord, [word]),
-            returnValue: _i5.Future<_i3.ExplanationsResponse>.value(
-              _FakeExplanationsResponse_2(
+            returnValue: _i6.Future<_i4.ExplanationsResponse>.value(
+              _FakeExplanationsResponse_3(
                 this,
                 Invocation.method(#loadExplanationsForWord, [word]),
               ),
             ),
           )
-          as _i5.Future<_i3.ExplanationsResponse>);
+          as _i6.Future<_i4.ExplanationsResponse>);
 
   @override
-  _i5.Future<void> switchExplanation(
+  _i6.Future<void> switchExplanation(
     int? wordCollectionId,
     int? newExplanationId,
   ) =>
@@ -214,10 +234,10 @@ class MockVocabularyProvider extends _i1.Mock
               wordCollectionId,
               newExplanationId,
             ]),
-            returnValue: _i5.Future<void>.value(),
-            returnValueForMissingStub: _i5.Future<void>.value(),
+            returnValue: _i6.Future<void>.value(),
+            returnValueForMissingStub: _i6.Future<void>.value(),
           )
-          as _i5.Future<void>);
+          as _i6.Future<void>);
 
   @override
   void clearAllData() => super.noSuchMethod(
@@ -226,40 +246,40 @@ class MockVocabularyProvider extends _i1.Mock
   );
 
   @override
-  _i5.Future<void> onLogin() =>
+  _i6.Future<void> onLogin() =>
       (super.noSuchMethod(
             Invocation.method(#onLogin, []),
-            returnValue: _i5.Future<void>.value(),
-            returnValueForMissingStub: _i5.Future<void>.value(),
+            returnValue: _i6.Future<void>.value(),
+            returnValueForMissingStub: _i6.Future<void>.value(),
           )
-          as _i5.Future<void>);
+          as _i6.Future<void>);
 
   @override
-  _i5.Future<void> onLogout() =>
+  _i6.Future<void> onLogout() =>
       (super.noSuchMethod(
             Invocation.method(#onLogout, []),
-            returnValue: _i5.Future<void>.value(),
-            returnValueForMissingStub: _i5.Future<void>.value(),
+            returnValue: _i6.Future<void>.value(),
+            returnValueForMissingStub: _i6.Future<void>.value(),
           )
-          as _i5.Future<void>);
+          as _i6.Future<void>);
 
   @override
-  _i5.Future<void> onLogoutForTesting() =>
+  _i6.Future<void> onLogoutForTesting() =>
       (super.noSuchMethod(
             Invocation.method(#onLogoutForTesting, []),
-            returnValue: _i5.Future<void>.value(),
-            returnValueForMissingStub: _i5.Future<void>.value(),
+            returnValue: _i6.Future<void>.value(),
+            returnValueForMissingStub: _i6.Future<void>.value(),
           )
-          as _i5.Future<void>);
+          as _i6.Future<void>);
 
   @override
-  _i5.Future<void> onAuthStateChanged(bool? isAuthenticated) =>
+  _i6.Future<void> onAuthStateChanged(bool? isAuthenticated) =>
       (super.noSuchMethod(
             Invocation.method(#onAuthStateChanged, [isAuthenticated]),
-            returnValue: _i5.Future<void>.value(),
-            returnValueForMissingStub: _i5.Future<void>.value(),
+            returnValue: _i6.Future<void>.value(),
+            returnValueForMissingStub: _i6.Future<void>.value(),
           )
-          as _i5.Future<void>);
+          as _i6.Future<void>);
 
   @override
   void resetAuthState() => super.noSuchMethod(
@@ -277,7 +297,7 @@ class MockVocabularyProvider extends _i1.Mock
   String handleServiceError(dynamic error, String? operation) =>
       (super.noSuchMethod(
             Invocation.method(#handleServiceError, [error, operation]),
-            returnValue: _i6.dummyValue<String>(
+            returnValue: _i7.dummyValue<String>(
               this,
               Invocation.method(#handleServiceError, [error, operation]),
             ),
@@ -285,8 +305,8 @@ class MockVocabularyProvider extends _i1.Mock
           as String);
 
   @override
-  _i5.Future<T?> executeWithErrorHandling<T>({
-    required _i5.Future<T> Function()? operation,
+  _i6.Future<T?> executeWithErrorHandling<T>({
+    required _i6.Future<T> Function()? operation,
     required void Function(bool)? setLoading,
     required void Function(String?)? setError,
     required String? operationName,
@@ -300,18 +320,18 @@ class MockVocabularyProvider extends _i1.Mock
               #operationName: operationName,
               #onSuccess: onSuccess,
             }),
-            returnValue: _i5.Future<T?>.value(),
+            returnValue: _i6.Future<T?>.value(),
           )
-          as _i5.Future<T?>);
+          as _i6.Future<T?>);
 
   @override
-  void addListener(_i7.VoidCallback? listener) => super.noSuchMethod(
+  void addListener(_i8.VoidCallback? listener) => super.noSuchMethod(
     Invocation.method(#addListener, [listener]),
     returnValueForMissingStub: null,
   );
 
   @override
-  void removeListener(_i7.VoidCallback? listener) => super.noSuchMethod(
+  void removeListener(_i8.VoidCallback? listener) => super.noSuchMethod(
     Invocation.method(#removeListener, [listener]),
     returnValueForMissingStub: null,
   );

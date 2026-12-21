@@ -13,8 +13,11 @@ class ApiConstants {
   // Authentication endpoints
   static const String authLogin = '/auth/login';
   static const String authRegister = '/auth/register';
+  static const String authGoogleLogin = '/Auth/GoogleLogin';
   static const String accountRefreshToken = '/account/refreshToken';
-  static const String accountMyInformation = '/account/myInformation';
+  static const String userMyProfile = '/User/MyProfile';
+  static const String accountSendVerificationEmail =
+      '/Account/SendVerificationEmail';
   static const String accountChangePassword = '/account/changePassword';
   static const String accountUpdateLanguages = '/account/updateLanguages';
   static const String accountDelete = '/account/delete';
@@ -86,6 +89,7 @@ class ApiConstants {
   static const String responseFieldNativeLanguage = 'nativeLanguage';
   static const String responseFieldCurrentLearningLanguage =
       'currentLearningLanguage';
+  static const String responseFieldEmailVerified = 'emailVerified';
 
   // Pagination fields
   static const String requestFieldPageNumber = 'pageNumber';
@@ -102,6 +106,7 @@ class ApiConstants {
   static const String paramPassword = 'password';
   static const String paramNativeLanguage = 'nativeLanguage';
   static const String paramLearningLanguage = 'learningLanguage';
+  static const String paramIdToken = 'idToken';
   static const String paramPageNumber = 'pageNumber';
   static const String paramPageSize = 'pageSize';
   static const String paramLocalTimezone = 'localTimezone';
@@ -126,8 +131,10 @@ class ApiConstants {
   static Set<String> get allEndpoints => {
     authLogin,
     authRegister,
+    authGoogleLogin,
     accountRefreshToken,
-    accountMyInformation,
+    userMyProfile,
+    accountSendVerificationEmail,
     accountChangePassword,
     accountUpdateLanguages,
     accountDelete,
@@ -173,6 +180,7 @@ class ApiConstants {
     responseFieldEmail,
     responseFieldNativeLanguage,
     responseFieldCurrentLearningLanguage,
+    responseFieldEmailVerified,
   };
 
   /// Validate that an endpoint exists in the defined constants
@@ -185,8 +193,10 @@ class ApiConstants {
     'authentication': {
       authLogin,
       authRegister,
+      authGoogleLogin,
       accountRefreshToken,
-      accountMyInformation,
+      userMyProfile,
+      accountSendVerificationEmail,
       accountChangePassword,
       accountUpdateLanguages,
       accountDelete,

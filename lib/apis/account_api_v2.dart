@@ -3,7 +3,7 @@ import 'package:new_words/common/constants/constants.dart';
 import 'package:new_words/entities/user.dart';
 
 /// Modern account API implementation using BaseApi foundation
-/// 
+///
 /// This class replaces the old AccountApi with standardized error handling,
 /// type-safe responses, and centralized constants usage.
 class AccountApiV2 extends BaseApi {
@@ -15,10 +15,7 @@ class AccountApiV2 extends BaseApi {
     String email,
     String password,
   ) async {
-    validateInput({
-      'email': email,
-      'password': password,
-    });
+    validateInput({'email': email, 'password': password});
 
     validateStringField(
       email,
@@ -38,10 +35,7 @@ class AccountApiV2 extends BaseApi {
 
     return await post<Map<String, dynamic>>(
       ApiConstants.authLogin,
-      data: {
-        'email': email,
-        'password': password,
-      },
+      data: {'email': email, 'password': password},
       options: createAnonymousOptions(),
       fromJson: (json) => json as Map<String, dynamic>,
     );
@@ -76,7 +70,8 @@ class AccountApiV2 extends BaseApi {
       minLength: AppConstants.minPasswordLength,
       maxLength: AppConstants.maxPasswordLength,
       pattern: RegExp(AppConstants.passwordRegex),
-      patternDescription: 'Password must contain at least one uppercase letter, one lowercase letter, and one number',
+      patternDescription:
+          'Password must contain at least one uppercase letter, one lowercase letter, and one number',
     );
 
     validateStringField(
@@ -106,6 +101,48 @@ class AccountApiV2 extends BaseApi {
     );
   }
 
+  /// Authenticate with a Google ID token.
+  Future<ApiResponseV2<Map<String, dynamic>>> googleLogin(
+    String idToken, {
+    String? nativeLanguage,
+    String? learningLanguage,
+  }) async {
+    validateInput({'idToken': idToken});
+    if (idToken.trim().isEmpty) {
+      throw DataException.validation('idToken', 'Google ID token is required');
+    }
+
+    if (nativeLanguage != null) {
+      validateStringField(
+        nativeLanguage,
+        'nativeLanguage',
+        minLength: 2,
+        maxLength: 10,
+      );
+    }
+    if (learningLanguage != null) {
+      validateStringField(
+        learningLanguage,
+        'learningLanguage',
+        minLength: 2,
+        maxLength: 10,
+      );
+    }
+
+    final data = <String, dynamic>{ApiConstants.paramIdToken: idToken};
+    if (nativeLanguage != null && learningLanguage != null) {
+      data['nativeLanguage'] = nativeLanguage;
+      data['learningLanguage'] = learningLanguage;
+    }
+
+    return await post<Map<String, dynamic>>(
+      ApiConstants.authGoogleLogin,
+      data: data,
+      options: createAnonymousOptions(),
+      fromJson: (json) => json as Map<String, dynamic>,
+    );
+  }
+
   /// Refresh authentication token
   ///
   /// [currentToken] is the still-valid access token being renewed.
@@ -122,9 +159,7 @@ class AccountApiV2 extends BaseApi {
       ApiConstants.accountRefreshToken,
       data: {},
       options: createAnonymousOptions(
-        headers: {
-          ApiConstants.headerAuthorization: 'Bearer $currentToken',
-        },
+        headers: {ApiConstants.headerAuthorization: 'Bearer $currentToken'},
       ),
       fromJson: (json) => json as Map<String, dynamic>,
     );
@@ -133,9 +168,14 @@ class AccountApiV2 extends BaseApi {
   /// Get current user information
   Future<ApiResponseV2<User>> getMyInformation() async {
     return await get<User>(
-      ApiConstants.accountMyInformation,
+      ApiConstants.userMyProfile,
       fromJson: (json) => User.fromJson(json as Map<String, dynamic>),
     );
+  }
+
+  /// Send an authenticated email-verification link.
+  Future<ApiResponseV2<void>> sendVerificationEmail() async {
+    return requestVoid('POST', ApiConstants.accountSendVerificationEmail);
   }
 
   /// Change user password
@@ -161,15 +201,13 @@ class AccountApiV2 extends BaseApi {
       minLength: AppConstants.minPasswordLength,
       maxLength: AppConstants.maxPasswordLength,
       pattern: RegExp(AppConstants.passwordRegex),
-      patternDescription: 'Password must contain at least one uppercase letter, one lowercase letter, and one number',
+      patternDescription:
+          'Password must contain at least one uppercase letter, one lowercase letter, and one number',
     );
 
     return await post<void>(
       ApiConstants.accountChangePassword,
-      data: {
-        'CurrentPassword': currentPassword,
-        'NewPassword': newPassword,
-      },
+      data: {'CurrentPassword': currentPassword, 'NewPassword': newPassword},
     );
   }
 
@@ -207,17 +245,22 @@ class AccountApiV2 extends BaseApi {
   }
 
   /// Delete user account and all associated data
-  /// 
+  ///
   /// This will permanently delete:
   /// - User account information (email, password, profile)
   /// - User settings and preferences
   /// - User's vocabulary words and progress
   /// - User's stories and favorites
-  /// 
+  ///
   /// Shared data like explanations and word collections will be preserved.
-  Future<ApiResponseV2<void>> deleteAccount() async {
+  Future<ApiResponseV2<void>> deleteAccount({String? idToken}) async {
+    final token = idToken?.trim();
+    if (token == null || token.isEmpty) {
+      return await delete<void>(ApiConstants.accountDelete);
+    }
     return await delete<void>(
       ApiConstants.accountDelete,
+      data: {ApiConstants.paramIdToken: token},
     );
   }
 }

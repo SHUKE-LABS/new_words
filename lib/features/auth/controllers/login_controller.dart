@@ -1,10 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:new_words/dependency_injection.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/utils/util.dart';
 import 'package:new_words/providers/auth_provider.dart'; // Required for AuthProvider interaction
+import 'package:new_words/services/google_auth_service.dart';
 import 'package:provider/provider.dart'; // Required for Provider
 
 class LoginController {
+  final GoogleAuthService googleAuthService =
+      locator.isRegistered<GoogleAuthService>()
+      ? locator<GoogleAuthService>()
+      : GoogleAuthService();
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
   final GlobalKey<FormState> formKey = GlobalKey<FormState>();
@@ -14,6 +20,8 @@ class LoginController {
 
   // Callback to notify UI about submission state changes
   void Function(bool)? onSubmittingStateChanged;
+
+  bool get googleSignInAvailable => googleAuthService.isAvailable;
 
   String? validateUsername(String? value, AppLocalizations localizations) {
     if (value == null || value.isEmpty) {
@@ -75,6 +83,64 @@ class LoginController {
         _isSubmitting = false;
         onSubmittingStateChanged?.call(false);
       }
+    }
+  }
+
+  Future<void> submitGoogleSignIn(BuildContext context) async {
+    if (_isSubmitting || !googleSignInAvailable) return;
+    final localizations = AppLocalizations.of(context)!;
+    _isSubmitting = true;
+    onSubmittingStateChanged?.call(true);
+    try {
+      final idToken = await googleAuthService.signInWithButton();
+      if (idToken == null || !context.mounted) return;
+      await _completeGoogleSignIn(context, idToken);
+    } catch (e) {
+      if (context.mounted) {
+        Util.showError(
+          ScaffoldMessenger.of(context),
+          localizations.googleSignInFailed,
+        );
+      }
+    } finally {
+      _isSubmitting = false;
+      onSubmittingStateChanged?.call(false);
+    }
+  }
+
+  Future<void> handleGoogleIdToken(BuildContext context, String idToken) async {
+    if (_isSubmitting) return;
+    final localizations = AppLocalizations.of(context)!;
+    _isSubmitting = true;
+    onSubmittingStateChanged?.call(true);
+    try {
+      await _completeGoogleSignIn(context, idToken);
+    } catch (_) {
+      if (context.mounted) {
+        Util.showError(
+          ScaffoldMessenger.of(context),
+          localizations.googleSignInFailed,
+        );
+      }
+    } finally {
+      _isSubmitting = false;
+      onSubmittingStateChanged?.call(false);
+    }
+  }
+
+  Future<void> _completeGoogleSignIn(
+    BuildContext context,
+    String idToken,
+  ) async {
+    final scaffoldMessenger = ScaffoldMessenger.of(context);
+    final localizations = AppLocalizations.of(context)!;
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final success = await authProvider.loginWithGoogle(idToken);
+    if (!success && context.mounted) {
+      Util.showError(
+        scaffoldMessenger,
+        authProvider.error ?? localizations.googleSignInFailed,
+      );
     }
   }
 

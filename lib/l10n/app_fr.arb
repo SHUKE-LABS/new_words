@@ -426,5 +426,16 @@
   "reportOpenEmail": "Ouvrir l’e-mail",
   "reportEmailOpened": "E-mail de signalement ouvert. Appuyez sur Envoyer pour le transmettre.",
   "reportEmailFailed": "Impossible d’ouvrir votre application de messagerie. Le signalement n’a pas été envoyé.",
+  "continueWithGoogle": "Continuer avec Google",
+  "googleSignInFailed": "Échec de la connexion avec Google.",
+  "googleSignInUnavailable": "La connexion avec Google n’est pas disponible dans cette version.",
+  "googleSignInCanceled": "Connexion avec Google annulée.",
+  "verifyEmail": "Vérifier l’e-mail",
+  "verifyEmailSubtitle": "Envoyez un lien de vérification à votre adresse e-mail.",
+  "verificationEmailSent": "E-mail de vérification envoyé.",
+  "verificationEmailSendFailed": "Impossible d’envoyer l’e-mail de vérification.",
+  "googleReauthOptional": "Facultatif : les comptes Google uniquement peuvent se réauthentifier avec Google.",
+  "signInWithGoogleAgain": "Se reconnecter avec Google",
+  "googleSignInComplete": "Connexion avec Google terminée.",
   "websiteLabel": "Site web :"
 }

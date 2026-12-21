@@ -54,6 +54,26 @@ class MockAccountServiceV2 extends _i1.Mock implements _i4.AccountServiceV2 {
           as _i3.Future<void>);
 
   @override
+  _i3.Future<void> googleLogin(
+    String? idToken, {
+    String? nativeLanguage,
+    String? learningLanguage,
+  }) =>
+      (super.noSuchMethod(
+            Invocation.method(
+              #googleLogin,
+              [idToken],
+              {
+                #nativeLanguage: nativeLanguage,
+                #learningLanguage: learningLanguage,
+              },
+            ),
+            returnValue: _i3.Future<void>.value(),
+            returnValueForMissingStub: _i3.Future<void>.value(),
+          )
+          as _i3.Future<void>);
+
+  @override
   _i3.Future<void> register(
     String? email,
     String? password,
@@ -92,6 +112,15 @@ class MockAccountServiceV2 extends _i1.Mock implements _i4.AccountServiceV2 {
           as _i3.Future<_i2.User>);
 
   @override
+  _i3.Future<void> sendVerificationEmail() =>
+      (super.noSuchMethod(
+            Invocation.method(#sendVerificationEmail, []),
+            returnValue: _i3.Future<void>.value(),
+            returnValueForMissingStub: _i3.Future<void>.value(),
+          )
+          as _i3.Future<void>);
+
+  @override
   _i3.Future<void> changePassword(
     String? currentPassword,
     String? newPassword,
@@ -119,9 +148,9 @@ class MockAccountServiceV2 extends _i1.Mock implements _i4.AccountServiceV2 {
           as _i3.Future<void>);
 
   @override
-  _i3.Future<void> deleteAccount() =>
+  _i3.Future<void> deleteAccount({String? idToken}) =>
       (super.noSuchMethod(
-            Invocation.method(#deleteAccount, []),
+            Invocation.method(#deleteAccount, [], {#idToken: idToken}),
             returnValue: _i3.Future<void>.value(),
             returnValueForMissingStub: _i3.Future<void>.value(),
           )
@@ -254,6 +283,35 @@ class MockAccountServiceV2 extends _i1.Mock implements _i4.AccountServiceV2 {
           as R);
 
   @override
+  String createErrorMessage(String? operation, String? details) =>
+      (super.noSuchMethod(
+            Invocation.method(#createErrorMessage, [operation, details]),
+            returnValue: _i6.dummyValue<String>(
+              this,
+              Invocation.method(#createErrorMessage, [operation, details]),
+            ),
+          )
+          as String);
+
+  @override
+  void logOperation(String? operation, {Map<String, dynamic>? parameters}) =>
+      super.noSuchMethod(
+        Invocation.method(
+          #logOperation,
+          [operation],
+          {#parameters: parameters},
+        ),
+        returnValueForMissingStub: null,
+      );
+
+  @override
+  void logError(String? operation, _i5.ServiceException? error) =>
+      super.noSuchMethod(
+        Invocation.method(#logError, [operation, error]),
+        returnValueForMissingStub: null,
+      );
+
+  @override
   void validateInput(Map<String, dynamic>? validations) => super.noSuchMethod(
     Invocation.method(#validateInput, [validations]),
     returnValueForMissingStub: null,
@@ -315,33 +373,4 @@ class MockAccountServiceV2 extends _i1.Mock implements _i4.AccountServiceV2 {
             returnValue: <String, dynamic>{},
           )
           as Map<String, dynamic>);
-
-  @override
-  String createErrorMessage(String? operation, String? details) =>
-      (super.noSuchMethod(
-            Invocation.method(#createErrorMessage, [operation, details]),
-            returnValue: _i6.dummyValue<String>(
-              this,
-              Invocation.method(#createErrorMessage, [operation, details]),
-            ),
-          )
-          as String);
-
-  @override
-  void logOperation(String? operation, {Map<String, dynamic>? parameters}) =>
-      super.noSuchMethod(
-        Invocation.method(
-          #logOperation,
-          [operation],
-          {#parameters: parameters},
-        ),
-        returnValueForMissingStub: null,
-      );
-
-  @override
-  void logError(String? operation, _i5.ServiceException? error) =>
-      super.noSuchMethod(
-        Invocation.method(#logError, [operation, error]),
-        returnValueForMissingStub: null,
-      );
 }

@@ -426,5 +426,16 @@
   "reportOpenEmail": "メールを開く",
   "reportEmailOpened": "報告メールを開きました。「送信」をタップしてください。",
   "reportEmailFailed": "メールアプリを開けませんでした。報告は送信されていません。",
+  "continueWithGoogle": "Google で続行",
+  "googleSignInFailed": "Google ログインに失敗しました。",
+  "googleSignInUnavailable": "このビルドでは Google ログインを利用できません。",
+  "googleSignInCanceled": "Google ログインをキャンセルしました。",
+  "verifyEmail": "メールアドレスを確認",
+  "verifyEmailSubtitle": "メールアドレスに確認リンクを送信します。",
+  "verificationEmailSent": "確認メールを送信しました。",
+  "verificationEmailSendFailed": "確認メールを送信できませんでした。",
+  "googleReauthOptional": "任意：Google のみのアカウントは Google で再認証できます。",
+  "signInWithGoogleAgain": "もう一度 Google でログイン",
+  "googleSignInComplete": "Google ログインが完了しました。",
   "websiteLabel": "ウェブサイト："
 }

@@ -3,9 +3,11 @@ import 'package:new_words/common/navigation/app_navigator.dart';
 import 'package:new_words/services/account_service_v2.dart';
 import 'package:new_words/services/session_expiry_notifier.dart';
 import 'package:new_words/common/constants/constants.dart';
+import 'package:new_words/common/foundation/service_exceptions.dart';
 import 'package:new_words/dependency_injection.dart'; // For locator
 import 'package:shared_preferences/shared_preferences.dart'; // For initAuth token check
 import 'package:new_words/user_session.dart'; // Import UserSession
+import 'package:new_words/services/google_auth_service.dart';
 
 class AuthProvider with ChangeNotifier {
   final AccountServiceV2 _accountService = locator<AccountServiceV2>();
@@ -20,6 +22,11 @@ class AuthProvider with ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get error => _error;
   bool get isInitialized => _isInitialized; // To track if initAuth has run
+
+  GoogleAuthService? get _googleAuthService {
+    if (!locator.isRegistered<GoogleAuthService>()) return null;
+    return locator<GoogleAuthService>();
+  }
 
   AuthProvider() {
     _registerSessionExpiryHandler();
@@ -106,7 +113,38 @@ class AuthProvider with ChangeNotifier {
       notifyListeners();
       return true;
     } catch (e) {
-      _error = e.toString();
+      _error = _messageForError(e);
+      _token = null;
+      notifyListeners();
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> loginWithGoogle(
+    String idToken, {
+    String? nativeLanguage,
+    String? learningLanguage,
+  }) async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      await _accountService.googleLogin(
+        idToken,
+        nativeLanguage: nativeLanguage,
+        learningLanguage: learningLanguage,
+      );
+      _token = UserSession().token;
+      _token ??= await _accountService.getToken();
+      _error = null;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _error = _messageForError(e);
       _token = null;
       notifyListeners();
       return false;
@@ -141,7 +179,7 @@ class AuthProvider with ChangeNotifier {
       notifyListeners();
       return true;
     } catch (e) {
-      _error = e.toString();
+      _error = _messageForError(e);
       _token = null;
       notifyListeners();
       return false;
@@ -158,6 +196,12 @@ class AuthProvider with ChangeNotifier {
 
     await _accountService.logout();
 
+    try {
+      await _googleAuthService?.signOut();
+    } catch (e) {
+      debugPrint('AuthProvider: Google sign-out failed: $e');
+    }
+
     _token = null;
     _error = null;
     // UserSession().id = null; // AccountService._clearToken handles this
@@ -172,5 +216,10 @@ class AuthProvider with ChangeNotifier {
 
     // Data clearing is now handled automatically by AppStateProvider
     // listening to auth state changes
+  }
+
+  String _messageForError(Object error) {
+    if (error is ServiceException) return error.message;
+    return error.toString();
   }
 }

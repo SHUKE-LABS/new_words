@@ -7,6 +7,14 @@ import 'package:new_words/common/constants/setting_keys.dart';
 class AppConfig {
   AppConfig._();
 
+  static String _envValue(String key) {
+    try {
+      return dotenv.env[key]?.trim() ?? '';
+    } on NotInitializedError {
+      return '';
+    }
+  }
+
   static String get apiBaseUrl {
     String? value;
     try {
@@ -53,6 +61,17 @@ class AppConfig {
   static bool get debugging {
     return dotenv.env['DEBUGGING'] == '1';
   }
+
+  /// The OAuth client whose audience the API validates. It is also the web
+  /// client ID and Android serverClientId; it must match NewWords.Api's
+  /// GoogleOAuth:ClientId configuration.
+  static String get googleServerClientId =>
+      _envValue('GOOGLE_SIGN_IN_SERVER_CLIENT_ID');
+
+  /// The native iOS OAuth client used for the redirect URL scheme. The ID
+  /// token audience still comes from [googleServerClientId].
+  static String get googleIosClientId =>
+      _envValue('GOOGLE_SIGN_IN_IOS_CLIENT_ID');
 
   static bool get isProduction {
     return !apiBaseUrl.contains('.dev.shukebeta.com');
