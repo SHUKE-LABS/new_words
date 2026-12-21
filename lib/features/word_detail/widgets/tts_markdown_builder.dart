@@ -149,6 +149,21 @@ class _TtsMarkdownWidgetState extends State<TtsMarkdownWidget> {
         continue;
       }
 
+      if (widget.onWordTap != null && !inFencedCode) {
+        final lookupLine = LearningWordTokenizer.annotateMarkdownLine(
+          line,
+          learningLanguage,
+          allowNonProseForLookup: _isHeadingLine(line),
+        );
+        if (lookupLine != line) {
+          processed.add(lookupLine);
+          if (!isListItem && !isContinuation && line.trim().isNotEmpty) {
+            activeListIndent = null;
+          }
+          continue;
+        }
+      }
+
       if (!isListItem && !isContinuation && line.trim().isNotEmpty) {
         activeListIndent = null;
       }
@@ -170,6 +185,10 @@ class _TtsMarkdownWidgetState extends State<TtsMarkdownWidget> {
 
   bool _isFenceLine(String line) {
     return RegExp(r'^\s*(?:```|~~~)').hasMatch(line);
+  }
+
+  bool _isHeadingLine(String line) {
+    return line.trimLeft().startsWith('#');
   }
 
   bool _hasLanguageMetadata(

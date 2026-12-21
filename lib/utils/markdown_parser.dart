@@ -28,6 +28,7 @@ class MarkdownParser {
     String explanationLanguage = '',
     bool allowUnmarkedSharedScript = false,
     bool isCodeLine = false,
+    bool allowNonProseForLookup = false,
   }) {
     final projection = _projectPlainText(line);
     final ranges = _findRunRanges(
@@ -36,6 +37,7 @@ class MarkdownParser {
       explanationLanguage,
       allowUnmarkedSharedScript,
       isCodeLine,
+      allowNonProseForLookup,
     );
 
     return ranges
@@ -69,6 +71,7 @@ class MarkdownParser {
     String explanationLanguage = '',
     bool allowUnmarkedSharedScript = false,
     bool isCodeLine = false,
+    bool allowNonProseForLookup = false,
   }) {
     final runs = extractLearningLanguageRuns(
       line,
@@ -76,6 +79,7 @@ class MarkdownParser {
       explanationLanguage: explanationLanguage,
       allowUnmarkedSharedScript: allowUnmarkedSharedScript,
       isCodeLine: isCodeLine,
+      allowNonProseForLookup: allowNonProseForLookup,
     );
     return runs.isEmpty ? '' : runs.first.text;
   }
@@ -86,6 +90,7 @@ class MarkdownParser {
     String explanationLanguage,
     bool allowUnmarkedSharedScript,
     bool isCodeLine,
+    bool allowNonProseForLookup,
   ) {
     final text = projection.text;
     final learningPrefix = _languagePrefix(learningLanguage);
@@ -94,7 +99,7 @@ class MarkdownParser {
       return const [];
     }
 
-    if (_isNonProseLine(text)) return const [];
+    if (!allowNonProseForLookup && _isNonProseLine(text)) return const [];
 
     final isListContext = allowUnmarkedSharedScript || _hasListPrefix(text);
     if (isListContext) {
