@@ -153,6 +153,16 @@ void main() {
       .map((c) => (c.arguments as Map)['name'].toString())
       .toList();
 
+  List<String> setLanguageValues() => calls
+      .where((c) => c.method == 'setLanguage')
+      .map((c) => c.arguments.toString())
+      .toList();
+
+  List<String> spokenTexts() => calls
+      .where((c) => c.method == 'speak')
+      .map((c) => c.arguments.toString())
+      .toList();
+
   /// One `getVoices` entry, shaped exactly as the Android plugin builds it
   /// (`FlutterTtsPlugin.kt` `readVoiceProperties`).
   Map<String, String> voiceMap(
@@ -1039,6 +1049,24 @@ void main() {
       expect(setVoiceNames(), ['basic']);
     });
 
+    test('a regional preference keeps the platform voice locale intact',
+        () async {
+      SharedPreferences.setMockInitialValues({
+        'tts_voice_name': 'traditional',
+        'tts_voice_locale': 'zh_TW',
+      });
+      voices = [
+        voiceMap('traditional', 'zh_TW', quality: 'low'),
+        voiceMap('automatic', 'zh-TW', quality: 'very high'),
+      ];
+      final service = _SupportedTtsService();
+
+      await service.speakAndWait('你好。', language: 'zh-tw');
+
+      expect(setVoiceNames(), ['traditional']);
+      expect((setVoiceCalls().single.arguments as Map)['locale'], 'zh_TW');
+    });
+
     test('a remembered voice for another language is ignored', () async {
       SharedPreferences.setMockInitialValues({
         'tts_voice_name': 'chinese',
@@ -1233,11 +1261,98 @@ void main() {
       );
     });
 
-    test('resolveLocale maps known codes and falls back to en-US', () {
+    test('resolveLocale preserves supported regional tags', () {
       final service = _SupportedTtsService();
+
+      expect(service.resolveLocale('zh-CN'), 'zh-CN');
+      expect(service.resolveLocale('zh-TW'), 'zh-TW');
+      expect(service.resolveLocale('zh_TW'), 'zh-TW');
+      expect(service.resolveLocale('zh-tw'), 'zh-TW');
+      expect(service.resolveLocale('ru'), 'ru-RU');
+      expect(service.resolveLocale('ru-RU'), 'ru-RU');
+      expect(service.resolveLocale('en-GB'), 'en-GB');
+    });
+
+    test('resolveLocale retains bare mappings and falls back for unknown tags',
+        () {
+      final service = _SupportedTtsService();
+
       expect(service.resolveLocale('zh'), 'zh-CN');
       expect(service.resolveLocale('en'), 'en-US');
+      expect(service.resolveLocale('EN_us'), 'en-US');
+      expect(service.resolveLocale('fr-CA'), 'fr-FR');
       expect(service.resolveLocale('xx'), 'en-US');
+      expect(service.resolveLocale('xx-YY'), 'en-US');
+    });
+
+    test('sequential regional playback keeps canonical language tags and text',
+        () async {
+      voices = [
+        voiceMap('english', 'en-US'),
+        voiceMap('russian', 'ru-RU'),
+        voiceMap('simplified', 'zh-CN'),
+        voiceMap('traditional', 'zh-TW'),
+      ];
+      final service = _SupportedTtsService();
+
+      expect(
+        await service.speakAndWait('Hello.', language: 'en'),
+        TtsSpeakOutcome.completed,
+      );
+      expect(
+        await service.speakAndWait('Привет.', language: 'ru'),
+        TtsSpeakOutcome.completed,
+      );
+      expect(
+        await service.speakAndWait('你好。', language: 'zh-CN'),
+        TtsSpeakOutcome.completed,
+      );
+      expect(
+        await service.speakAndWait('你好。', language: 'zh-TW'),
+        TtsSpeakOutcome.completed,
+      );
+
+      expect(setLanguageValues(), ['en-US', 'ru-RU', 'zh-CN', 'zh-TW']);
+      expect(spokenTexts(), ['Hello.', 'Привет.', '你好。', '你好。']);
+    });
+
+    test('regional voice filtering uses the matching language inventory',
+        () async {
+      voices = [
+        voiceMap('english', 'en-US'),
+        voiceMap('russian', 'ru-RU'),
+        voiceMap('simplified', 'zh-CN'),
+        voiceMap('traditional', 'zh-TW'),
+      ];
+      final service = _SupportedTtsService();
+
+      expect(
+        (await service.voicesForLanguage('ru-RU')).map((voice) => voice.name),
+        ['russian'],
+      );
+      expect(
+        (await service.voicesForLanguage('zh-CN')).map((voice) => voice.name),
+        contains('simplified'),
+      );
+      final traditional = await service.voicesForLanguage('zh-TW');
+      expect(traditional.map((voice) => voice.name), contains('traditional'));
+      expect(
+        traditional.every(
+          (voice) => voice.locale.toLowerCase().startsWith('zh-'),
+        ),
+        isTrue,
+      );
+    });
+
+    test('an English-only device reports Chinese as unavailable', () async {
+      languages = ['en-US'];
+      voices = [voiceMap('english', 'en-US')];
+      final service = _SupportedTtsService();
+
+      expect(await service.isLanguageAvailable('zh-CN'), isFalse);
+      expect(await service.isLanguageAvailable('zh-TW'), isFalse);
+      expect(await service.voicesForLanguage('zh-CN'), isEmpty);
+      expect(await service.voicesForLanguage('zh-TW'), isEmpty);
     });
 
     test('matches an exactly installed locale', () async {

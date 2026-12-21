@@ -155,6 +155,15 @@ class TtsService {
   /// successor's fallback signal. Only the last call out turns it off.
   int _awaitCompletionHolders = 0;
 
+  /// Regional TTS locales that do not have a distinct bare-language mapping.
+  /// The remaining canonical regional locales are derived from
+  /// [LanguageLocales] below, so the shared locale map remains the source of
+  /// truth for the supported languages.
+  static const Map<String, String> _regionalLocaleOverrides = {
+    'en-gb': 'en-GB',
+    'zh-tw': 'zh-TW',
+  };
+
   TtsService({
     AppLoggerInterface? logger,
     TtsVoicePrefs voicePrefs = const TtsVoicePrefs(),
@@ -377,15 +386,23 @@ class TtsService {
     }
   }
 
-  /// The TTS locale used for an ISO 639-1 [languageCode].
+  /// The TTS locale used for a bare or regional [languageCode].
   ///
-  /// An unmapped code falls back to `en-US`, which is this service's
-  /// long-standing behaviour: speaking a word in the wrong voice is better than
-  /// not speaking it. [LanguageLocales.localeFor] itself is fallback-free, so
-  /// recognition — where the wrong language is worse than none — can refuse an
-  /// unknown code instead.
-  String resolveLocale(String languageCode) =>
-      LanguageLocales.localeFor(languageCode) ?? 'en-US';
+  /// Regional tags are normalized for separator and case, then preserve the
+  /// canonical region when it is supported. A region without its own mapping
+  /// falls back to the existing bare-language locale. An unmapped code falls
+  /// back to `en-US`, which is this service's long-standing behaviour: speaking
+  /// a word in the wrong voice is better than not speaking it.
+  /// [LanguageLocales.localeFor] itself remains fallback-free, so recognition —
+  /// where the wrong language is worse than none — can refuse an unknown code.
+  String resolveLocale(String languageCode) {
+    final normalized = _normalizeLocale(languageCode);
+    final regional = _regionalLocaleOverrides[normalized];
+    if (regional != null) return regional;
+
+    final bareLanguage = normalized.split('-').first;
+    return LanguageLocales.localeFor(bareLanguage) ?? 'en-US';
+  }
 
   /// Whether a voice for [languageCode] is installed on this device.
   ///
