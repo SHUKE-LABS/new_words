@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:new_words/services/tts_voice_prefs.dart';
 import 'package:new_words/utils/app_logger_interface.dart';
 import 'package:new_words/utils/language_locales.dart';
+import 'package:new_words/utils/platform_info.dart';
 
 /// How a [TtsService.speakAndWait] utterance finished.
 enum TtsSpeakOutcome {
@@ -20,6 +22,9 @@ enum TtsSpeakOutcome {
   /// TTS is not available on this platform, or the text was empty.
   unsupported,
 }
+
+/// Whether the platform has a usable voice for a requested language.
+enum TtsVoiceAvailability { available, missing, queryFailed }
 
 /// How good the engine says a voice sounds.
 ///
@@ -67,11 +72,17 @@ class TtsVoice {
   /// keeps working offline.
   final bool networkRequired;
 
+  /// Whether the platform listed this voice before its language data was
+  /// installed. Android exposes this through the `notInstalled` voice feature;
+  /// iOS does not include the feature field, so its voices default to false.
+  final bool notInstalled;
+
   const TtsVoice({
     required this.name,
     required this.locale,
     this.quality = TtsVoiceQuality.unknown,
     this.networkRequired = false,
+    this.notInstalled = false,
   });
 
   /// Builds a voice from one `getVoices` entry, or null when the entry is not
@@ -93,7 +104,18 @@ class TtsVoice {
       locale: locale,
       quality: TtsVoiceQuality.parse(raw['quality']?.toString()),
       networkRequired: raw['network_required']?.toString() == '1',
+      notInstalled: _hasNotInstalledFeature(raw['features']),
     );
+  }
+
+  static bool _hasNotInstalledFeature(dynamic rawFeatures) {
+    if (rawFeatures is String) {
+      return rawFeatures.split('\t').contains('notInstalled');
+    }
+    if (rawFeatures is Iterable) {
+      return rawFeatures.any((feature) => feature.toString() == 'notInstalled');
+    }
+    return false;
   }
 
   @override
@@ -119,6 +141,23 @@ class _Utterance {
   bool terminalCallbackSeen = false;
 }
 
+class _TtsVoiceQuery {
+  final List<TtsVoice> allVoices;
+  final List<TtsVoice> matchingVoices;
+  final bool isConclusive;
+
+  const _TtsVoiceQuery({
+    required this.allVoices,
+    required this.matchingVoices,
+    required this.isConclusive,
+  });
+
+  const _TtsVoiceQuery.inconclusive()
+    : allVoices = const [],
+      matchingVoices = const [],
+      isConclusive = false;
+}
+
 /// Text-to-Speech service for word and sample sentence pronunciation
 ///
 /// Supports Android, iOS, macOS, Web, Windows (not Linux)
@@ -126,6 +165,7 @@ class TtsService {
   final FlutterTts _flutterTts = FlutterTts();
   final AppLoggerInterface _logger;
   final TtsVoicePrefs _voicePrefs;
+  final PlatformInfo _platform;
 
   String? _currentLocale;
   bool _isInitialized = false;
@@ -164,11 +204,17 @@ class TtsService {
     'zh-tw': 'zh-TW',
   };
 
+  static const MethodChannel _ttsRecoveryChannel = MethodChannel(
+    'new_words/tts_recovery',
+  );
+
   TtsService({
     AppLoggerInterface? logger,
     TtsVoicePrefs voicePrefs = const TtsVoicePrefs(),
+    PlatformInfo platform = PlatformInfo.current,
   }) : _logger = logger ?? const _DefaultLogger(),
-       _voicePrefs = voicePrefs;
+       _voicePrefs = voicePrefs,
+       _platform = platform;
 
   /// Initialize TTS with optional language
   Future<void> init({String? language}) async {
@@ -439,41 +485,71 @@ class TtsService {
   /// Returns `[]` when the engine offers none, when `getVoices` answers null —
   /// which Android does on its `NullPointerException` path
   /// (`FlutterTtsPlugin.kt` `getVoices`) — or when the call throws. Network
-  /// voices are included: the picker offers them, [bestVoice] does not choose
-  /// them.
+  /// voices are included: the picker offers them, while [bestVoice] and stored
+  /// voice selection do not choose voices marked as not installed.
   Future<List<TtsVoice>> voicesForLanguage(String languageCode) async {
+    return (await _queryVoicesForLanguage(languageCode)).matchingVoices;
+  }
+
+  /// Checks for an installed and usable voice for [languageCode].
+  ///
+  /// This deliberately differs from [isLanguageAvailable], which probes the
+  /// engine's language list for story/practice preparation. Word detail needs
+  /// the voice inventory because Android can list a voice before its language
+  /// data is installed. A globally empty inventory is inconclusive rather than
+  /// proof that this particular language is missing.
+  Future<TtsVoiceAvailability> checkVoiceAvailability(
+    String languageCode,
+  ) async {
+    final query = await _queryVoicesForLanguage(languageCode);
+    if (!query.isConclusive) return TtsVoiceAvailability.queryFailed;
+
+    return query.matchingVoices.any((voice) => !voice.notInstalled)
+        ? TtsVoiceAvailability.available
+        : TtsVoiceAvailability.missing;
+  }
+
+  Future<_TtsVoiceQuery> _queryVoicesForLanguage(String languageCode) async {
     final target = _normalizeLocale(resolveLocale(languageCode));
     try {
       final dynamic voices = await _flutterTts.getVoices;
-      if (voices is! Iterable) return [];
+      if (voices is! Iterable) return const _TtsVoiceQuery.inconclusive();
 
-      final matched = <TtsVoice>[];
+      final all = <TtsVoice>[];
       for (final dynamic raw in voices) {
         final voice = TtsVoice.fromPlatform(raw);
         if (voice == null) continue;
-        if (!_matchesLocale(voice.locale, target)) continue;
-        matched.add(voice);
+        all.add(voice);
       }
-      return matched;
+      if (all.isEmpty) return const _TtsVoiceQuery.inconclusive();
+
+      return _TtsVoiceQuery(
+        allVoices: all,
+        matchingVoices: all
+            .where((voice) => _matchesLocale(voice.locale, target))
+            .toList(),
+        isConclusive: true,
+      );
     } catch (e) {
       _logger.e('Failed to get voices: $e');
-      return [];
+      return const _TtsVoiceQuery.inconclusive();
     }
   }
 
   /// The voice to use when the learner has expressed no preference.
   ///
-  /// Only offline voices are eligible: a network voice is silent without
-  /// connectivity, so one is never chosen on the learner's behalf. Among those,
-  /// the highest [TtsVoiceQuality] wins, ties broken by name so the same device
-  /// always resolves to the same voice. Null means "no eligible candidate" —
-  /// the caller then leaves the engine on its own default rather than calling
+  /// Only offline, installed voices are eligible: a network voice is silent
+  /// without connectivity and a not-installed voice cannot synthesize, so
+  /// neither is chosen on the learner's behalf. Among those, the highest
+  /// [TtsVoiceQuality] wins, ties broken by name so the same device always
+  /// resolves to the same voice. Null means "no eligible candidate" — the
+  /// caller then leaves the engine on its own default rather than calling
   /// `setVoice`.
   @visibleForTesting
   static TtsVoice? bestVoice(List<TtsVoice> voices) {
     TtsVoice? best;
     for (final voice in voices) {
-      if (voice.networkRequired) continue;
+      if (voice.networkRequired || voice.notInstalled) continue;
       if (best == null) {
         best = voice;
         continue;
@@ -529,6 +605,7 @@ class TtsService {
     for (final voice in voices) {
       if (voice.name != stored.name) continue;
       if (_normalizeLocale(voice.locale) != locale) continue;
+      if (voice.notInstalled) continue;
       return voice;
     }
     return null;
@@ -662,6 +739,19 @@ class TtsService {
     }
   }
 
+  /// Opens Android's system TTS language-data installer after an explicit
+  /// learner request. Other platforms return false and use manual guidance.
+  Future<bool> launchTtsDataInstaller() async {
+    if (!_platform.isAndroid) return false;
+    try {
+      return await _ttsRecoveryChannel.invokeMethod<bool>('installTtsData') ??
+          false;
+    } catch (e) {
+      _logger.e('Failed to open TTS data installer: $e');
+      return false;
+    }
+  }
+
   /// Set TTS language, and with it the voice that language should be read in.
   ///
   /// This is the one choke point every playback path already goes through
@@ -679,9 +769,9 @@ class TtsService {
   ///
   /// `setVoice` is skipped entirely when there is no eligible candidate — the
   /// inventory is empty, `getVoices` failed, nothing matches the locale, or
-  /// every match needs the network — which is exactly the behaviour this
-  /// service had before voices existed. Never throws: a device that cannot
-  /// honour a voice must still speak.
+  /// every match needs the network or is not installed — which is exactly the
+  /// behaviour this service had before voices existed. Never throws: a device
+  /// that cannot honour a voice must still speak.
   Future<void> _applyVoice(String languageCode) async {
     try {
       final voices = await voicesForLanguage(languageCode);
@@ -731,12 +821,7 @@ class TtsService {
   }
 
   bool get isSupported {
-    try {
-      return !Platform.isLinux;
-    } on UnsupportedError {
-      // Web: dart:io's Platform throws rather than reporting a platform.
-      return false;
-    }
+    return !_platform.isLinux && !_platform.isWeb;
   }
 
   /// Get available languages for TTS

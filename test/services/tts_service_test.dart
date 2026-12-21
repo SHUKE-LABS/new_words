@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:new_words/services/tts_service.dart';
+import 'package:new_words/utils/platform_info.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Drives `TtsService` through the real `flutter_tts` method channel, so the
@@ -20,6 +21,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// platform gate is overridden to exercise everything behind it. Every other
 /// method — including all channel traffic — is the production implementation.
 class _SupportedTtsService extends TtsService {
+  _SupportedTtsService({super.platform = PlatformInfo.current});
+
   @override
   bool get isSupported => true;
 }
@@ -28,9 +31,11 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   const channel = MethodChannel('flutter_tts');
+  const recoveryChannel = MethodChannel('new_words/tts_recovery');
   const codec = StandardMethodCodec();
 
   late List<MethodCall> calls;
+  late List<MethodCall> recoveryCalls;
 
   /// Result for `speak` when it resolves immediately.
   dynamic speakResult = 1;
@@ -61,6 +66,7 @@ void main() {
   /// (`FlutterTtsPlugin.kt` `getVoices`), which is also the default here so the
   /// pre-existing tests see no voice traffic.
   List<dynamic>? voices;
+  bool installerOpened = true;
 
   /// Voice names whose `setVoice` throws, and whose `setVoice` answers `0` —
   /// the two ways the engine can refuse a voice it had just listed.
@@ -70,59 +76,67 @@ void main() {
   void mockPlatform() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
-      calls.add(call);
-      switch (call.method) {
-        case 'speak':
-          // A held `speak` never resolves, reproducing the iOS path where a
-          // stopped utterance resolves nothing and only reports onCancel.
-          if (holdSpeak) {
-            final held = Completer<dynamic>();
-            heldSpeaks.add(held);
-            return held.future;
+          calls.add(call);
+          switch (call.method) {
+            case 'speak':
+              // A held `speak` never resolves, reproducing the iOS path where a
+              // stopped utterance resolves nothing and only reports onCancel.
+              if (holdSpeak) {
+                final held = Completer<dynamic>();
+                heldSpeaks.add(held);
+                return held.future;
+              }
+              return speakResult;
+            case 'stop':
+              if (failStop) {
+                throw PlatformException(code: 'stop_failed');
+              }
+              if (gateStops) {
+                final gate = Completer<void>();
+                heldStops.add(gate);
+                await gate.future;
+              }
+              return 1;
+            case 'getLanguages':
+              return languages;
+            case 'getVoices':
+              return voices;
+            case 'setVoice':
+              final name = (call.arguments as Map)['name'].toString();
+              if (throwingVoices.contains(name)) {
+                throw PlatformException(code: 'set_voice_failed');
+              }
+              if (refusedVoices.contains(name)) return 0;
+              return 1;
+            case 'pause':
+              if (holdPause != null) await holdPause!.future;
+              return pauseResult;
+            default:
+              return 1;
           }
-          return speakResult;
-        case 'stop':
-          if (failStop) {
-            throw PlatformException(code: 'stop_failed');
-          }
-          if (gateStops) {
-            final gate = Completer<void>();
-            heldStops.add(gate);
-            await gate.future;
-          }
-          return 1;
-        case 'getLanguages':
-          return languages;
-        case 'getVoices':
-          return voices;
-        case 'setVoice':
-          final name = (call.arguments as Map)['name'].toString();
-          if (throwingVoices.contains(name)) {
-            throw PlatformException(code: 'set_voice_failed');
-          }
-          if (refusedVoices.contains(name)) return 0;
-          return 1;
-        case 'pause':
-          if (holdPause != null) await holdPause!.future;
-          return pauseResult;
-        default:
-          return 1;
-      }
-    });
+        });
+
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(recoveryChannel, (call) async {
+          recoveryCalls.add(call);
+          if (call.method == 'installTtsData') return installerOpened;
+          return null;
+        });
   }
 
   /// Delivers a platform-to-Dart callback exactly as the plugin does.
   Future<void> emit(String method, [dynamic arguments]) async {
     await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .handlePlatformMessage(
-      channel.name,
-      codec.encodeMethodCall(MethodCall(method, arguments)),
-      (_) {},
-    );
+          channel.name,
+          codec.encodeMethodCall(MethodCall(method, arguments)),
+          (_) {},
+        );
   }
 
   setUp(() {
     calls = [];
+    recoveryCalls = [];
     speakResult = 1;
     pauseResult = 1;
     holdSpeak = false;
@@ -133,6 +147,7 @@ void main() {
     holdPause = null;
     languages = ['en-US', 'en-GB', 'zh-CN'];
     voices = null;
+    installerOpened = true;
     throwingVoices = {};
     refusedVoices = {};
     SharedPreferences.setMockInitialValues({});
@@ -142,6 +157,8 @@ void main() {
   tearDown(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, null);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(recoveryChannel, null);
   });
 
   List<String> methodNames() => calls.map((c) => c.method).toList();
@@ -170,15 +187,15 @@ void main() {
     String locale, {
     String quality = 'normal',
     bool network = false,
-  }) =>
-      {
-        'name': name,
-        'locale': locale,
-        'quality': quality,
-        'latency': 'normal',
-        'network_required': network ? '1' : '0',
-        'features': '',
-      };
+    String features = '',
+  }) => {
+    'name': name,
+    'locale': locale,
+    'quality': quality,
+    'latency': 'normal',
+    'network_required': network ? '1' : '0',
+    'features': features,
+  };
 
   group('speakAndWait outcomes', () {
     test('completed when the platform resolves speak with 1', () async {
@@ -190,30 +207,31 @@ void main() {
       );
     });
 
-    test('cancelled when the platform resolves speak with 0 (Android stop)',
-        () async {
-      speakResult = 0;
-      final service = _SupportedTtsService();
+    test(
+      'cancelled when the platform resolves speak with 0 (Android stop)',
+      () async {
+        speakResult = 0;
+        final service = _SupportedTtsService();
 
-      expect(
-        await service.speakAndWait('Hello.'),
-        TtsSpeakOutcome.cancelled,
-      );
-    });
+        expect(await service.speakAndWait('Hello.'), TtsSpeakOutcome.cancelled);
+      },
+    );
 
-    test('cancelled on speak.onCancel when speak never resolves (iOS stop)',
-        () async {
-      holdSpeak = true;
-      final service = _SupportedTtsService();
+    test(
+      'cancelled on speak.onCancel when speak never resolves (iOS stop)',
+      () async {
+        holdSpeak = true;
+        final service = _SupportedTtsService();
 
-      final outcome = service.speakAndWait('Hello.');
-      await pumpEventQueue();
+        final outcome = service.speakAndWait('Hello.');
+        await pumpEventQueue();
 
-      await emit('speak.onStart', true);
-      await emit('speak.onCancel', true);
+        await emit('speak.onStart', true);
+        await emit('speak.onCancel', true);
 
-      expect(await outcome, TtsSpeakOutcome.cancelled);
-    });
+        expect(await outcome, TtsSpeakOutcome.cancelled);
+      },
+    );
 
     test('error on speak.onError, which never resolves speak', () async {
       holdSpeak = true;
@@ -235,135 +253,147 @@ void main() {
       expect(methodNames(), isNot(contains('speak')));
     });
 
-    test('returns error instead of throwing when initialization fails',
-        () async {
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(channel, (call) async {
-        calls.add(call);
-        if (call.method == 'setSharedInstance') {
-          throw PlatformException(code: 'no-engine');
-        }
-        return 1;
-      });
-      final service = _SupportedTtsService();
+    test(
+      'returns error instead of throwing when initialization fails',
+      () async {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, (call) async {
+              calls.add(call);
+              if (call.method == 'setSharedInstance') {
+                throw PlatformException(code: 'no-engine');
+              }
+              return 1;
+            });
+        final service = _SupportedTtsService();
 
-      expect(await service.speakAndWait('Hello.'), TtsSpeakOutcome.error);
-    });
+        expect(await service.speakAndWait('Hello.'), TtsSpeakOutcome.error);
+      },
+    );
 
-    test('enables awaitSpeakCompletion only for the duration of the call',
-        () async {
-      final service = _SupportedTtsService();
-      await service.speakAndWait('Hello.');
+    test(
+      'enables awaitSpeakCompletion only for the duration of the call',
+      () async {
+        final service = _SupportedTtsService();
+        await service.speakAndWait('Hello.');
 
-      final awaits = calls
-          .where((c) => c.method == 'awaitSpeakCompletion')
-          .map((c) => c.arguments)
-          .toList();
-      expect(awaits, [true, false]);
-    });
+        final awaits = calls
+            .where((c) => c.method == 'awaitSpeakCompletion')
+            .map((c) => c.arguments)
+            .toList();
+        expect(awaits, [true, false]);
+      },
+    );
   });
 
   group('stale callbacks', () {
-    test('a late cancel from the previous utterance does not cancel the new one',
-        () async {
-      holdSpeak = true;
-      final service = _SupportedTtsService();
+    test(
+      'a late cancel from the previous utterance does not cancel the new one',
+      () async {
+        holdSpeak = true;
+        final service = _SupportedTtsService();
 
-      // First utterance starts and is speaking.
-      final first = service.speakAndWait('First.');
-      await pumpEventQueue();
-      await emit('speak.onStart', true);
+        // First utterance starts and is speaking.
+        final first = service.speakAndWait('First.');
+        await pumpEventQueue();
+        await emit('speak.onStart', true);
 
-      // A second utterance supersedes it: stop() is issued, and the first
-      // resolves as cancelled.
-      final second = service.speakAndWait('Second.');
-      await pumpEventQueue();
-      expect(await first, TtsSpeakOutcome.cancelled);
+        // A second utterance supersedes it: stop() is issued, and the first
+        // resolves as cancelled.
+        final second = service.speakAndWait('Second.');
+        await pumpEventQueue();
+        expect(await first, TtsSpeakOutcome.cancelled);
 
-      // The previous utterance's cancel callback arrives late, after the new
-      // completer is installed and before the new utterance starts. It must be
-      // dropped rather than resolve the new utterance.
-      await emit('speak.onCancel', true);
+        // The previous utterance's cancel callback arrives late, after the new
+        // completer is installed and before the new utterance starts. It must be
+        // dropped rather than resolve the new utterance.
+        await emit('speak.onCancel', true);
 
-      // The new utterance then runs to completion normally.
-      await emit('speak.onStart', true);
-      await emit('speak.onComplete', true);
+        // The new utterance then runs to completion normally.
+        await emit('speak.onStart', true);
+        await emit('speak.onComplete', true);
 
-      expect(await second, TtsSpeakOutcome.completed);
-    });
+        expect(await second, TtsSpeakOutcome.completed);
+      },
+    );
 
-    test('a late completion from the previous utterance is dropped too',
-        () async {
-      holdSpeak = true;
-      final service = _SupportedTtsService();
+    test(
+      'a late completion from the previous utterance is dropped too',
+      () async {
+        holdSpeak = true;
+        final service = _SupportedTtsService();
 
-      final first = service.speakAndWait('First.');
-      await pumpEventQueue();
-      await emit('speak.onStart', true);
+        final first = service.speakAndWait('First.');
+        await pumpEventQueue();
+        await emit('speak.onStart', true);
 
-      final second = service.speakAndWait('Second.');
-      await pumpEventQueue();
-      expect(await first, TtsSpeakOutcome.cancelled);
+        final second = service.speakAndWait('Second.');
+        await pumpEventQueue();
+        expect(await first, TtsSpeakOutcome.cancelled);
 
-      await emit('speak.onComplete', true);
-      await emit('speak.onStart', true);
-      await emit('speak.onCancel', true);
+        await emit('speak.onComplete', true);
+        await emit('speak.onStart', true);
+        await emit('speak.onCancel', true);
 
-      expect(await second, TtsSpeakOutcome.cancelled);
-    });
+        expect(await second, TtsSpeakOutcome.cancelled);
+      },
+    );
 
-    test('a stale cancel arriving after the new utterance started is dropped',
-        () async {
-      // The ordering the `started` flag alone could not handle: the platform
-      // reports the superseded utterance's cancel only after the successor's
-      // speak.onStart, so `started` is already true when it lands.
-      holdSpeak = true;
-      final service = _SupportedTtsService();
+    test(
+      'a stale cancel arriving after the new utterance started is dropped',
+      () async {
+        // The ordering the `started` flag alone could not handle: the platform
+        // reports the superseded utterance's cancel only after the successor's
+        // speak.onStart, so `started` is already true when it lands.
+        holdSpeak = true;
+        final service = _SupportedTtsService();
 
-      final first = service.speakAndWait('First.');
-      await pumpEventQueue();
-      await emit('speak.onStart', true);
+        final first = service.speakAndWait('First.');
+        await pumpEventQueue();
+        await emit('speak.onStart', true);
 
-      final second = service.speakAndWait('Second.');
-      await pumpEventQueue();
-      expect(await first, TtsSpeakOutcome.cancelled);
+        final second = service.speakAndWait('Second.');
+        await pumpEventQueue();
+        expect(await first, TtsSpeakOutcome.cancelled);
 
-      // Successor starts first...
-      await emit('speak.onStart', true);
-      // ...then the predecessor's owed cancel arrives. It must not end the
-      // successor's sentence.
-      await emit('speak.onCancel', true);
+        // Successor starts first...
+        await emit('speak.onStart', true);
+        // ...then the predecessor's owed cancel arrives. It must not end the
+        // successor's sentence.
+        await emit('speak.onCancel', true);
 
-      await emit('speak.onComplete', true);
-      expect(await second, TtsSpeakOutcome.completed);
-    });
+        await emit('speak.onComplete', true);
+        expect(await second, TtsSpeakOutcome.completed);
+      },
+    );
 
-    test('an owed callback is consumed once, not for every later utterance',
-        () async {
-      holdSpeak = true;
-      final service = _SupportedTtsService();
+    test(
+      'an owed callback is consumed once, not for every later utterance',
+      () async {
+        holdSpeak = true;
+        final service = _SupportedTtsService();
 
-      final first = service.speakAndWait('First.');
-      await pumpEventQueue();
-      await emit('speak.onStart', true);
+        final first = service.speakAndWait('First.');
+        await pumpEventQueue();
+        await emit('speak.onStart', true);
 
-      final second = service.speakAndWait('Second.');
-      await pumpEventQueue();
-      expect(await first, TtsSpeakOutcome.cancelled);
+        final second = service.speakAndWait('Second.');
+        await pumpEventQueue();
+        expect(await first, TtsSpeakOutcome.cancelled);
 
-      await emit('speak.onStart', true);
-      await emit('speak.onCancel', true); // pays the single debt
-      await emit('speak.onComplete', true);
-      expect(await second, TtsSpeakOutcome.completed);
+        await emit('speak.onStart', true);
+        await emit('speak.onCancel', true); // pays the single debt
+        await emit('speak.onComplete', true);
+        expect(await second, TtsSpeakOutcome.completed);
 
-      // A third utterance must see its own callbacks immediately: the debt is
-      // gone, so nothing is swallowed.
-      final third = service.speakAndWait('Third.');
-      await pumpEventQueue();
-      await emit('speak.onStart', true);
-      await emit('speak.onComplete', true);
-      expect(await third, TtsSpeakOutcome.completed);
-    });
+        // A third utterance must see its own callbacks immediately: the debt is
+        // gone, so nothing is swallowed.
+        final third = service.speakAndWait('Third.');
+        await pumpEventQueue();
+        await emit('speak.onStart', true);
+        await emit('speak.onComplete', true);
+        expect(await third, TtsSpeakOutcome.completed);
+      },
+    );
 
     test('an unpaid callback debt cannot hang the next utterance', () async {
       // If an abandoned utterance reports an error instead of the cancel it
@@ -389,8 +419,10 @@ void main() {
       // arrives for this utterance, and settles it.
       heldSpeaks.last.complete(1);
       expect(
-        await second.timeout(const Duration(seconds: 2),
-            onTimeout: () => TtsSpeakOutcome.unsupported),
+        await second.timeout(
+          const Duration(seconds: 2),
+          onTimeout: () => TtsSpeakOutcome.unsupported,
+        ),
         TtsSpeakOutcome.completed,
       );
     });
@@ -412,8 +444,11 @@ void main() {
       failStop = true;
       expect(await service.speakAndWait('Second.'), TtsSpeakOutcome.error);
       await pumpEventQueue();
-      expect(firstSettled, isFalse,
-          reason: 'a pre-assignment failure must not settle another call');
+      expect(
+        firstSettled,
+        isFalse,
+        reason: 'a pre-assignment failure must not settle another call',
+      );
 
       // The first utterance still owns its callbacks.
       failStop = false;
@@ -421,30 +456,32 @@ void main() {
       expect(await first, TtsSpeakOutcome.completed);
     });
 
-    test('a stale error after the successor started aborts it, by design',
-        () async {
-      // Deliberate and pinned here so it cannot change silently. Android
-      // reports errors by callback only — `onError` never resolves the speak
-      // future (`FlutterTtsPlugin.kt` `onError`) — and an engine failure often
-      // arrives before `speak.onStart`, so an error can be neither gated on
-      // `started` nor allowed to pay a callback debt: either would hang the
-      // sentence forever. Aborting the successor is the recoverable failure.
-      holdSpeak = true;
-      final service = _SupportedTtsService();
+    test(
+      'a stale error after the successor started aborts it, by design',
+      () async {
+        // Deliberate and pinned here so it cannot change silently. Android
+        // reports errors by callback only — `onError` never resolves the speak
+        // future (`FlutterTtsPlugin.kt` `onError`) — and an engine failure often
+        // arrives before `speak.onStart`, so an error can be neither gated on
+        // `started` nor allowed to pay a callback debt: either would hang the
+        // sentence forever. Aborting the successor is the recoverable failure.
+        holdSpeak = true;
+        final service = _SupportedTtsService();
 
-      final first = service.speakAndWait('First.');
-      await pumpEventQueue();
-      await emit('speak.onStart', true);
+        final first = service.speakAndWait('First.');
+        await pumpEventQueue();
+        await emit('speak.onStart', true);
 
-      final second = service.speakAndWait('Second.');
-      await pumpEventQueue();
-      expect(await first, TtsSpeakOutcome.cancelled);
+        final second = service.speakAndWait('Second.');
+        await pumpEventQueue();
+        expect(await first, TtsSpeakOutcome.cancelled);
 
-      await emit('speak.onStart', true);
-      await emit('speak.onError', 'engine failure');
+        await emit('speak.onStart', true);
+        await emit('speak.onError', 'engine failure');
 
-      expect(await second, TtsSpeakOutcome.error);
-    });
+        expect(await second, TtsSpeakOutcome.error);
+      },
+    );
 
     test('a superseded call does not disable awaitSpeakCompletion for the '
         'utterance that replaced it', () async {
@@ -473,7 +510,8 @@ void main() {
             .map((c) => c.arguments)
             .toList(),
         [true, true],
-        reason: 'the superseded call must leave the flag on while its '
+        reason:
+            'the superseded call must leave the flag on while its '
             'successor is still speaking',
       );
 
@@ -520,8 +558,11 @@ void main() {
       var secondSettled = false;
       unawaited(second.then((_) => secondSettled = true));
       await pumpEventQueue();
-      expect(secondSettled, isFalse,
-          reason: 'the stale completion must not end the new sentence');
+      expect(
+        secondSettled,
+        isFalse,
+        reason: 'the stale completion must not end the new sentence',
+      );
 
       // The second utterance's own signals still resolve it.
       heldSpeaks.last.complete(1);
@@ -572,8 +613,11 @@ void main() {
       var secondSettled = false;
       unawaited(second.then((_) => secondSettled = true));
       await pumpEventQueue();
-      expect(secondSettled, isFalse,
-          reason: 'the earlier stop must not cancel the new utterance');
+      expect(
+        secondSettled,
+        isFalse,
+        reason: 'the earlier stop must not cancel the new utterance',
+      );
 
       await emit('speak.onCancel', true); // owed to the stopped utterance
       await emit('speak.onComplete', true);
@@ -606,12 +650,14 @@ void main() {
       var secondSettled = false;
       unawaited(second.then((_) => secondSettled = true));
       await pumpEventQueue();
-      expect(secondSettled, isFalse,
-          reason: 'the earlier pause must not settle the new utterance');
+      expect(
+        secondSettled,
+        isFalse,
+        reason: 'the earlier pause must not settle the new utterance',
+      );
     });
 
-    test('three delayed completions do not settle a fourth utterance',
-        () async {
+    test('three delayed completions do not settle a fourth utterance', () async {
       // Every result-settled utterance is still owed its callback, and there is
       // no bound on how many can be waiting: with three outstanding, the fourth
       // sentence must survive all three stale callbacks and settle only on its
@@ -639,9 +685,13 @@ void main() {
       for (var i = 0; i < 3; i++) {
         await emit('speak.onComplete', true);
         await pumpEventQueue();
-        expect(settled, isFalse,
-            reason: 'stale completion ${i + 1} must not end the fourth '
-                'sentence');
+        expect(
+          settled,
+          isFalse,
+          reason:
+              'stale completion ${i + 1} must not end the fourth '
+              'sentence',
+        );
       }
 
       // Only its own signal resolves it.
@@ -674,9 +724,13 @@ void main() {
       var settled = false;
       unawaited(speaking.then((_) => settled = true));
       await pumpEventQueue();
-      expect(settled, isFalse,
-          reason: 'a stop that started with nothing in flight must not cancel '
-              'the utterance that began during it');
+      expect(
+        settled,
+        isFalse,
+        reason:
+            'a stop that started with nothing in flight must not cancel '
+            'the utterance that began during it',
+      );
 
       await emit('speak.onComplete', true);
       expect(await speaking, TtsSpeakOutcome.completed);
@@ -702,9 +756,13 @@ void main() {
       var settled = false;
       unawaited(speaking.then((_) => settled = true));
       await pumpEventQueue();
-      expect(settled, isFalse,
-          reason: 'a pause that started with nothing in flight must not settle '
-              'the utterance that began during it');
+      expect(
+        settled,
+        isFalse,
+        reason:
+            'a pause that started with nothing in flight must not settle '
+            'the utterance that began during it',
+      );
 
       await emit('speak.onComplete', true);
       expect(await speaking, TtsSpeakOutcome.completed);
@@ -722,18 +780,20 @@ void main() {
       expect(await outcome, TtsSpeakOutcome.cancelled);
     });
 
-    test('a successful pause resolves the pending utterance as cancelled',
-        () async {
-      holdSpeak = true;
-      final service = _SupportedTtsService();
+    test(
+      'a successful pause resolves the pending utterance as cancelled',
+      () async {
+        holdSpeak = true;
+        final service = _SupportedTtsService();
 
-      final outcome = service.speakAndWait('Hello.');
-      await pumpEventQueue();
-      await emit('speak.onStart', true);
+        final outcome = service.speakAndWait('Hello.');
+        await pumpEventQueue();
+        await emit('speak.onStart', true);
 
-      expect(await service.pause(), isTrue);
-      expect(await outcome, TtsSpeakOutcome.cancelled);
-    });
+        expect(await service.pause(), isTrue);
+        expect(await outcome, TtsSpeakOutcome.cancelled);
+      },
+    );
 
     test('a refused pause reports false and leaves playback pending', () async {
       holdSpeak = true;
@@ -769,28 +829,35 @@ void main() {
       );
     });
 
-    test('a completion callback with no pending utterance is harmless',
-        () async {
-      final service = _SupportedTtsService();
-      await service.speak('Hello', language: 'en');
+    test(
+      'a completion callback with no pending utterance is harmless',
+      () async {
+        final service = _SupportedTtsService();
+        await service.speak('Hello', language: 'en');
 
-      await emit('speak.onStart', true);
-      await emit('speak.onComplete', true);
-      await emit('speak.onCancel', true);
-      // Reaching here without an exception is the assertion.
-      expect(methodNames(), contains('speak'));
-    });
+        await emit('speak.onStart', true);
+        await emit('speak.onComplete', true);
+        await emit('speak.onCancel', true);
+        // Reaching here without an exception is the assertion.
+        expect(methodNames(), contains('speak'));
+      },
+    );
   });
 
   group('platform support gate', () {
-    test('a real unsupported host refuses to speak without any channel call',
-        () async {
-      final service = TtsService(); // Linux host: isSupported is false.
+    test(
+      'a real unsupported host refuses to speak without any channel call',
+      () async {
+        final service = TtsService(); // Linux host: isSupported is false.
 
-      expect(service.isSupported, isFalse);
-      expect(await service.speakAndWait('Hello.'), TtsSpeakOutcome.unsupported);
-      expect(methodNames(), isEmpty);
-    });
+        expect(service.isSupported, isFalse);
+        expect(
+          await service.speakAndWait('Hello.'),
+          TtsSpeakOutcome.unsupported,
+        );
+        expect(methodNames(), isEmpty);
+      },
+    );
   });
 
   group('speech rate mapping', () {
@@ -853,11 +920,10 @@ void main() {
 
       final matched = await service.voicesForLanguage('en');
 
-      expect(
-        matched.map((v) => v.name),
-        ['en-us-x-sfg#male_1', 'en-gb-underscore'],
-        reason: 'en-GB serves en, an unusable entry is dropped, zh is not en',
-      );
+      expect(matched.map((v) => v.name), [
+        'en-us-x-sfg#male_1',
+        'en-gb-underscore',
+      ], reason: 'en-GB serves en, an unusable entry is dropped, zh is not en');
       expect(
         matched.last.locale,
         'en_GB',
@@ -895,6 +961,90 @@ void main() {
         matched[1].networkRequired,
         isFalse,
         reason: 'an absent network_required must not read as network-only',
+      );
+    });
+
+    test('parses Android notInstalled as a separate usability flag', () async {
+      voices = [
+        voiceMap('downloading', 'en-US', features: 'notInstalled\tfoo'),
+        voiceMap('ready', 'en-US', features: 'foo'),
+      ];
+      final service = _SupportedTtsService();
+
+      final matched = await service.voicesForLanguage('en');
+
+      expect(matched[0].notInstalled, isTrue);
+      expect(matched[1].notInstalled, isFalse);
+    });
+  });
+
+  group('voice availability', () {
+    test('requires a usable matching voice in a non-empty inventory', () async {
+      voices = [
+        voiceMap('english', 'en-US'),
+        voiceMap('downloading', 'zh-CN', features: 'notInstalled'),
+      ];
+      final service = _SupportedTtsService();
+
+      expect(
+        await service.checkVoiceAvailability('en'),
+        TtsVoiceAvailability.available,
+      );
+      expect(
+        await service.checkVoiceAvailability('zh-CN'),
+        TtsVoiceAvailability.missing,
+      );
+      expect(
+        await service.checkVoiceAvailability('fr'),
+        TtsVoiceAvailability.missing,
+      );
+    });
+
+    test(
+      'another usable same-language voice beats a missing preferred voice',
+      () async {
+        voices = [
+          voiceMap('downloading', 'en-US', features: 'notInstalled'),
+          voiceMap('ready', 'en-US'),
+        ];
+        final service = _SupportedTtsService();
+
+        expect(
+          await service.checkVoiceAvailability('en'),
+          TtsVoiceAvailability.available,
+        );
+      },
+    );
+
+    test('empty and null inventories are query failures', () async {
+      final service = _SupportedTtsService();
+
+      voices = [];
+      expect(
+        await service.checkVoiceAvailability('en'),
+        TtsVoiceAvailability.queryFailed,
+      );
+
+      voices = null;
+      expect(
+        await service.checkVoiceAvailability('en'),
+        TtsVoiceAvailability.queryFailed,
+      );
+    });
+
+    test('a throwing inventory query is a query failure', () async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            if (call.method == 'getVoices') {
+              throw PlatformException(code: 'voices_failed');
+            }
+            return 1;
+          });
+      final service = _SupportedTtsService();
+
+      expect(
+        await service.checkVoiceAvailability('en'),
+        TtsVoiceAvailability.queryFailed,
       );
     });
   });
@@ -978,6 +1128,40 @@ void main() {
         isNull,
       );
     });
+
+    test('never chooses a voice whose language data is not installed', () {
+      expect(
+        TtsService.bestVoice(const [
+          TtsVoice(
+            name: 'downloading',
+            locale: 'en-US',
+            quality: TtsVoiceQuality.veryHigh,
+            notInstalled: true,
+          ),
+          TtsVoice(name: 'ready', locale: 'en-US'),
+        ])?.name,
+        'ready',
+      );
+    });
+  });
+
+  group('Android voice installer', () {
+    test(
+      'launches the system installer through the recovery channel',
+      () async {
+        final service = _SupportedTtsService(platform: PlatformInfo.android);
+
+        expect(await service.launchTtsDataInstaller(), isTrue);
+        expect(recoveryCalls.map((call) => call.method), ['installTtsData']);
+      },
+    );
+
+    test('reports a failed installer launch without throwing', () async {
+      installerOpened = false;
+      final service = _SupportedTtsService(platform: PlatformInfo.android);
+
+      expect(await service.launchTtsDataInstaller(), isFalse);
+    });
   });
 
   group('voice application', () {
@@ -996,17 +1180,19 @@ void main() {
       expect((setVoiceCalls().single.arguments as Map)['locale'], 'en-US');
     });
 
-    test('a device offering only a basic voice still selects and speaks',
-        () async {
-      voices = [voiceMap('basic', 'en-US', quality: 'low')];
-      final service = _SupportedTtsService();
+    test(
+      'a device offering only a basic voice still selects and speaks',
+      () async {
+        voices = [voiceMap('basic', 'en-US', quality: 'low')];
+        final service = _SupportedTtsService();
 
-      expect(
-        await service.speakAndWait('Hello.', language: 'en'),
-        TtsSpeakOutcome.completed,
-      );
-      expect(setVoiceNames(), ['basic']);
-    });
+        expect(
+          await service.speakAndWait('Hello.', language: 'en'),
+          TtsSpeakOutcome.completed,
+        );
+        expect(setVoiceNames(), ['basic']);
+      },
+    );
 
     test('no eligible candidate leaves the engine default untouched', () async {
       Future<void> expectNoSetVoice(String reason) async {
@@ -1049,23 +1235,25 @@ void main() {
       expect(setVoiceNames(), ['basic']);
     });
 
-    test('a regional preference keeps the platform voice locale intact',
-        () async {
-      SharedPreferences.setMockInitialValues({
-        'tts_voice_name': 'traditional',
-        'tts_voice_locale': 'zh_TW',
-      });
-      voices = [
-        voiceMap('traditional', 'zh_TW', quality: 'low'),
-        voiceMap('automatic', 'zh-TW', quality: 'very high'),
-      ];
-      final service = _SupportedTtsService();
+    test(
+      'a regional preference keeps the platform voice locale intact',
+      () async {
+        SharedPreferences.setMockInitialValues({
+          'tts_voice_name': 'traditional',
+          'tts_voice_locale': 'zh_TW',
+        });
+        voices = [
+          voiceMap('traditional', 'zh_TW', quality: 'low'),
+          voiceMap('automatic', 'zh-TW', quality: 'very high'),
+        ];
+        final service = _SupportedTtsService();
 
-      await service.speakAndWait('你好。', language: 'zh-tw');
+        await service.speakAndWait('你好。', language: 'zh-tw');
 
-      expect(setVoiceNames(), ['traditional']);
-      expect((setVoiceCalls().single.arguments as Map)['locale'], 'zh_TW');
-    });
+        expect(setVoiceNames(), ['traditional']);
+        expect((setVoiceCalls().single.arguments as Map)['locale'], 'zh_TW');
+      },
+    );
 
     test('a remembered voice for another language is ignored', () async {
       SharedPreferences.setMockInitialValues({
@@ -1083,21 +1271,47 @@ void main() {
       expect(setVoiceNames(), ['enhanced']);
     });
 
-    test('an uninstalled remembered voice falls back to the automatic pick',
-        () async {
-      SharedPreferences.setMockInitialValues({
-        'tts_voice_name': 'gone',
-        'tts_voice_locale': 'en-US',
-      });
-      voices = [voiceMap('enhanced', 'en-US', quality: 'very high')];
-      final service = _SupportedTtsService();
+    test(
+      'an uninstalled remembered voice falls back to the automatic pick',
+      () async {
+        SharedPreferences.setMockInitialValues({
+          'tts_voice_name': 'gone',
+          'tts_voice_locale': 'en-US',
+        });
+        voices = [voiceMap('enhanced', 'en-US', quality: 'very high')];
+        final service = _SupportedTtsService();
 
-      expect(
-        await service.speakAndWait('Hello.', language: 'en'),
-        TtsSpeakOutcome.completed,
-      );
-      expect(setVoiceNames(), ['enhanced']);
-    });
+        expect(
+          await service.speakAndWait('Hello.', language: 'en'),
+          TtsSpeakOutcome.completed,
+        );
+        expect(setVoiceNames(), ['enhanced']);
+      },
+    );
+
+    test(
+      'a not-installed remembered voice falls back to a usable voice',
+      () async {
+        SharedPreferences.setMockInitialValues({
+          'tts_voice_name': 'downloading',
+          'tts_voice_locale': 'en-US',
+        });
+        voices = [
+          voiceMap(
+            'downloading',
+            'en-US',
+            quality: 'very high',
+            features: 'notInstalled',
+          ),
+          voiceMap('basic', 'en-US', quality: 'normal'),
+        ];
+        final service = _SupportedTtsService();
+
+        await service.speakAndWait('Hello.', language: 'en');
+
+        expect(setVoiceNames(), ['basic']);
+      },
+    );
 
     test('a refused voice is retried once with the failure excluded', () async {
       refusedVoices = {'enhanced'};
@@ -1143,36 +1357,39 @@ void main() {
         await service.speakAndWait('Hello.', language: 'en'),
         TtsSpeakOutcome.completed,
       );
-      expect(
-        setVoiceNames(),
-        ['enhanced', 'basic'],
-        reason: 'exactly one bounded retry, never a third attempt',
-      );
+      expect(setVoiceNames(), [
+        'enhanced',
+        'basic',
+      ], reason: 'exactly one bounded retry, never a third attempt');
     });
 
-    test('the fire-and-forget word-detail path selects the voice too',
-        () async {
-      voices = [voiceMap('enhanced', 'en-US', quality: 'very high')];
-      final service = _SupportedTtsService();
+    test(
+      'the fire-and-forget word-detail path selects the voice too',
+      () async {
+        voices = [voiceMap('enhanced', 'en-US', quality: 'very high')];
+        final service = _SupportedTtsService();
 
-      await service.speak('Hello', language: 'en');
+        await service.speak('Hello', language: 'en');
 
-      expect(setVoiceNames(), contains('enhanced'));
-    });
+        expect(setVoiceNames(), contains('enhanced'));
+      },
+    );
   });
 
   group('voice selection surface', () {
-    test('selectedVoiceFor resolves the stored pair against the inventory',
-        () async {
-      SharedPreferences.setMockInitialValues({
-        'tts_voice_name': 'basic',
-        'tts_voice_locale': 'en-US',
-      });
-      voices = [voiceMap('basic', 'en-US', quality: 'low')];
-      final service = _SupportedTtsService();
+    test(
+      'selectedVoiceFor resolves the stored pair against the inventory',
+      () async {
+        SharedPreferences.setMockInitialValues({
+          'tts_voice_name': 'basic',
+          'tts_voice_locale': 'en-US',
+        });
+        voices = [voiceMap('basic', 'en-US', quality: 'low')];
+        final service = _SupportedTtsService();
 
-      expect((await service.selectedVoiceFor('en'))?.name, 'basic');
-    });
+        expect((await service.selectedVoiceFor('en'))?.name, 'basic');
+      },
+    );
 
     test('a stored voice that is gone reads as automatic', () async {
       SharedPreferences.setMockInitialValues({
@@ -1185,69 +1402,73 @@ void main() {
       expect(await service.selectedVoiceFor('en'), isNull);
     });
 
-    test('selectVoice persists the choice and applies it immediately',
-        () async {
-      voices = [
-        voiceMap('basic', 'en-US', quality: 'low'),
-        voiceMap('enhanced', 'en-US', quality: 'very high'),
-      ];
-      final service = _SupportedTtsService();
-      await service.init(language: 'en');
-      calls = [];
+    test(
+      'selectVoice persists the choice and applies it immediately',
+      () async {
+        voices = [
+          voiceMap('basic', 'en-US', quality: 'low'),
+          voiceMap('enhanced', 'en-US', quality: 'very high'),
+        ];
+        final service = _SupportedTtsService();
+        await service.init(language: 'en');
+        calls = [];
 
-      await service.selectVoice(
-        const TtsVoice(name: 'basic', locale: 'en-US'),
-        languageCode: 'en',
-      );
+        await service.selectVoice(
+          const TtsVoice(name: 'basic', locale: 'en-US'),
+          languageCode: 'en',
+        );
 
-      expect(
-        setVoiceNames(),
-        ['basic'],
-        reason: 'the choice applies without waiting for the next utterance',
-      );
-      expect((await service.selectedVoiceFor('en'))?.name, 'basic');
+        expect(setVoiceNames(), [
+          'basic',
+        ], reason: 'the choice applies without waiting for the next utterance');
+        expect((await service.selectedVoiceFor('en'))?.name, 'basic');
 
-      // A fresh service reads the same preference, which is what surviving a
-      // restart amounts to.
-      calls = [];
-      final restarted = _SupportedTtsService();
-      await restarted.speakAndWait('Hello.', language: 'en');
-      expect(setVoiceNames(), ['basic']);
-    });
+        // A fresh service reads the same preference, which is what surviving a
+        // restart amounts to.
+        calls = [];
+        final restarted = _SupportedTtsService();
+        await restarted.speakAndWait('Hello.', language: 'en');
+        expect(setVoiceNames(), ['basic']);
+      },
+    );
 
-    test('selecting automatic clears the choice and re-picks the best voice',
-        () async {
-      SharedPreferences.setMockInitialValues({
-        'tts_voice_name': 'basic',
-        'tts_voice_locale': 'en-US',
-      });
-      voices = [
-        voiceMap('basic', 'en-US', quality: 'low'),
-        voiceMap('enhanced', 'en-US', quality: 'very high'),
-      ];
-      final service = _SupportedTtsService();
-      await service.init(language: 'en');
-      calls = [];
+    test(
+      'selecting automatic clears the choice and re-picks the best voice',
+      () async {
+        SharedPreferences.setMockInitialValues({
+          'tts_voice_name': 'basic',
+          'tts_voice_locale': 'en-US',
+        });
+        voices = [
+          voiceMap('basic', 'en-US', quality: 'low'),
+          voiceMap('enhanced', 'en-US', quality: 'very high'),
+        ];
+        final service = _SupportedTtsService();
+        await service.init(language: 'en');
+        calls = [];
 
-      await service.selectVoice(null, languageCode: 'en');
+        await service.selectVoice(null, languageCode: 'en');
 
-      expect(setVoiceNames(), ['enhanced']);
-      expect(await service.selectedVoiceFor('en'), isNull);
-    });
+        expect(setVoiceNames(), ['enhanced']);
+        expect(await service.selectedVoiceFor('en'), isNull);
+      },
+    );
 
-    test('selectVoice before init persists without touching the engine',
-        () async {
-      voices = [voiceMap('basic', 'en-US')];
-      final service = _SupportedTtsService();
+    test(
+      'selectVoice before init persists without touching the engine',
+      () async {
+        voices = [voiceMap('basic', 'en-US')];
+        final service = _SupportedTtsService();
 
-      await service.selectVoice(
-        const TtsVoice(name: 'basic', locale: 'en-US'),
-        languageCode: 'en',
-      );
+        await service.selectVoice(
+          const TtsVoice(name: 'basic', locale: 'en-US'),
+          languageCode: 'en',
+        );
 
-      expect(setVoiceCalls(), isEmpty);
-      expect((await service.selectedVoiceFor('en'))?.name, 'basic');
-    });
+        expect(setVoiceCalls(), isEmpty);
+        expect((await service.selectedVoiceFor('en'))?.name, 'basic');
+      },
+    );
   });
 
   group('locale handling', () {
@@ -1273,76 +1494,82 @@ void main() {
       expect(service.resolveLocale('en-GB'), 'en-GB');
     });
 
-    test('resolveLocale retains bare mappings and falls back for unknown tags',
-        () {
-      final service = _SupportedTtsService();
+    test(
+      'resolveLocale retains bare mappings and falls back for unknown tags',
+      () {
+        final service = _SupportedTtsService();
 
-      expect(service.resolveLocale('zh'), 'zh-CN');
-      expect(service.resolveLocale('en'), 'en-US');
-      expect(service.resolveLocale('EN_us'), 'en-US');
-      expect(service.resolveLocale('fr-CA'), 'fr-FR');
-      expect(service.resolveLocale('xx'), 'en-US');
-      expect(service.resolveLocale('xx-YY'), 'en-US');
-    });
+        expect(service.resolveLocale('zh'), 'zh-CN');
+        expect(service.resolveLocale('en'), 'en-US');
+        expect(service.resolveLocale('EN_us'), 'en-US');
+        expect(service.resolveLocale('fr-CA'), 'fr-FR');
+        expect(service.resolveLocale('xx'), 'en-US');
+        expect(service.resolveLocale('xx-YY'), 'en-US');
+      },
+    );
 
-    test('sequential regional playback keeps canonical language tags and text',
-        () async {
-      voices = [
-        voiceMap('english', 'en-US'),
-        voiceMap('russian', 'ru-RU'),
-        voiceMap('simplified', 'zh-CN'),
-        voiceMap('traditional', 'zh-TW'),
-      ];
-      final service = _SupportedTtsService();
+    test(
+      'sequential regional playback keeps canonical language tags and text',
+      () async {
+        voices = [
+          voiceMap('english', 'en-US'),
+          voiceMap('russian', 'ru-RU'),
+          voiceMap('simplified', 'zh-CN'),
+          voiceMap('traditional', 'zh-TW'),
+        ];
+        final service = _SupportedTtsService();
 
-      expect(
-        await service.speakAndWait('Hello.', language: 'en'),
-        TtsSpeakOutcome.completed,
-      );
-      expect(
-        await service.speakAndWait('Привет.', language: 'ru'),
-        TtsSpeakOutcome.completed,
-      );
-      expect(
-        await service.speakAndWait('你好。', language: 'zh-CN'),
-        TtsSpeakOutcome.completed,
-      );
-      expect(
-        await service.speakAndWait('你好。', language: 'zh-TW'),
-        TtsSpeakOutcome.completed,
-      );
+        expect(
+          await service.speakAndWait('Hello.', language: 'en'),
+          TtsSpeakOutcome.completed,
+        );
+        expect(
+          await service.speakAndWait('Привет.', language: 'ru'),
+          TtsSpeakOutcome.completed,
+        );
+        expect(
+          await service.speakAndWait('你好。', language: 'zh-CN'),
+          TtsSpeakOutcome.completed,
+        );
+        expect(
+          await service.speakAndWait('你好。', language: 'zh-TW'),
+          TtsSpeakOutcome.completed,
+        );
 
-      expect(setLanguageValues(), ['en-US', 'ru-RU', 'zh-CN', 'zh-TW']);
-      expect(spokenTexts(), ['Hello.', 'Привет.', '你好。', '你好。']);
-    });
+        expect(setLanguageValues(), ['en-US', 'ru-RU', 'zh-CN', 'zh-TW']);
+        expect(spokenTexts(), ['Hello.', 'Привет.', '你好。', '你好。']);
+      },
+    );
 
-    test('regional voice filtering uses the matching language inventory',
-        () async {
-      voices = [
-        voiceMap('english', 'en-US'),
-        voiceMap('russian', 'ru-RU'),
-        voiceMap('simplified', 'zh-CN'),
-        voiceMap('traditional', 'zh-TW'),
-      ];
-      final service = _SupportedTtsService();
+    test(
+      'regional voice filtering uses the matching language inventory',
+      () async {
+        voices = [
+          voiceMap('english', 'en-US'),
+          voiceMap('russian', 'ru-RU'),
+          voiceMap('simplified', 'zh-CN'),
+          voiceMap('traditional', 'zh-TW'),
+        ];
+        final service = _SupportedTtsService();
 
-      expect(
-        (await service.voicesForLanguage('ru-RU')).map((voice) => voice.name),
-        ['russian'],
-      );
-      expect(
-        (await service.voicesForLanguage('zh-CN')).map((voice) => voice.name),
-        contains('simplified'),
-      );
-      final traditional = await service.voicesForLanguage('zh-TW');
-      expect(traditional.map((voice) => voice.name), contains('traditional'));
-      expect(
-        traditional.every(
-          (voice) => voice.locale.toLowerCase().startsWith('zh-'),
-        ),
-        isTrue,
-      );
-    });
+        expect(
+          (await service.voicesForLanguage('ru-RU')).map((voice) => voice.name),
+          ['russian'],
+        );
+        expect(
+          (await service.voicesForLanguage('zh-CN')).map((voice) => voice.name),
+          contains('simplified'),
+        );
+        final traditional = await service.voicesForLanguage('zh-TW');
+        expect(traditional.map((voice) => voice.name), contains('traditional'));
+        expect(
+          traditional.every(
+            (voice) => voice.locale.toLowerCase().startsWith('zh-'),
+          ),
+          isTrue,
+        );
+      },
+    );
 
     test('an English-only device reports Chinese as unavailable', () async {
       languages = ['en-US'];
@@ -1378,19 +1605,21 @@ void main() {
       expect(await service.isLanguageAvailable('en'), isFalse);
     });
 
-    test('getLanguages converts a dynamic platform list element-wise',
-        () async {
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(channel, (call) async {
-        if (call.method == 'getLanguages') {
-          // The platform hands back a List<dynamic>, not a List<String>.
-          return <dynamic>['en-US', 'zh-CN'];
-        }
-        return 1;
-      });
-      final service = _SupportedTtsService();
+    test(
+      'getLanguages converts a dynamic platform list element-wise',
+      () async {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, (call) async {
+              if (call.method == 'getLanguages') {
+                // The platform hands back a List<dynamic>, not a List<String>.
+                return <dynamic>['en-US', 'zh-CN'];
+              }
+              return 1;
+            });
+        final service = _SupportedTtsService();
 
-      expect(await service.getLanguages(), ['en-US', 'zh-CN']);
-    });
+        expect(await service.getLanguages(), ['en-US', 'zh-CN']);
+      },
+    );
   });
 }
