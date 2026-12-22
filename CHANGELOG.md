@@ -2,10 +2,11 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v1.30.1 … v1.30.0 (2026-12-22)
+## v1.31.0 … v1.30.0 (2026-12-22)
 
 ### Features
 - feat: add launcher quick capture (#201) (#202)
+- feat(tts): bind inline speech to explicit markdown ranges (#205)
 
 ### Fixes
 - fix: ship the iOS Add Word shortcut and skip phonetics in inline speech (#203)
@@ -13,6 +14,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 ### Other Changes
 - release: v1.30.0
 - release: v1.30.1
+- release: v1.31.0
 
 ## v1.29.1 … v1.27.0 (2026-12-21)
 
