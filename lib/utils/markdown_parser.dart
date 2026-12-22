@@ -13,6 +13,12 @@ class MarkdownLanguageRun {
 }
 
 class MarkdownParser {
+  /// Returns the visible text represented by a Markdown fragment.
+  ///
+  /// This is also used for exact speech ranges so inline emphasis never leaks
+  /// Markdown control characters into TTS.
+  static String plainText(String markdown) => _projectPlainText(markdown).text;
+
   static bool isLanguageText(String text, String languageCode) {
     final totalChars = text.replaceAll(RegExp(r'\s'), '').length;
     if (totalChars < 10) return false;

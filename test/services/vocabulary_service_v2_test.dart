@@ -391,6 +391,7 @@ void main() {
           learningLanguage: 'en',
           explanationLanguage: 'zh',
           markdownExplanation: 'refreshed explanation',
+          speechRanges: const [SpeechRange(start: 0, end: 9)],
           createdAt: 1704067200,
           updatedAt: 1704067200,
         );
@@ -403,6 +404,9 @@ void main() {
 
         expect(result.wasUpdated, isTrue);
         expect(result.explanation!.markdownExplanation, equals('refreshed explanation'));
+        expect(result.explanation!.speechRanges, const [
+          SpeechRange(start: 0, end: 9),
+        ]);
 
         verify(mockApi.refreshExplanation(1)).called(1);
       });

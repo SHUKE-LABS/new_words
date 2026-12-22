@@ -18,6 +18,7 @@ void main() {
     int id = 1,
     int wordCollectionId = 100,
     String markdown = 'explanation',
+    List<SpeechRange>? speechRanges,
   }) {
     return WordExplanation(
       id: id,
@@ -26,6 +27,7 @@ void main() {
       learningLanguage: 'en',
       explanationLanguage: 'zh',
       markdownExplanation: markdown,
+      speechRanges: speechRanges,
       createdAt: 1234567890,
       updatedAt: 1234567890,
     );
@@ -132,7 +134,9 @@ void main() {
     );
 
     test('serves cached explanations without a second request', () async {
-      final word = makeWord();
+      final word = makeWord(
+        speechRanges: const [SpeechRange(start: 0, end: 11)],
+      );
       final response = ExplanationsResponse(
         explanations: [word],
         userDefaultExplanationId: word.id,
@@ -146,8 +150,52 @@ void main() {
 
       expect(first, same(response));
       expect(second, same(response));
+      expect(first.explanations.single.speechRanges, const [
+        SpeechRange(start: 0, end: 11),
+      ]);
       verify(mockService.getExplanationsForWord(any, any, any)).called(1);
     });
+
+    test(
+      'refresh replaces a cached legacy explanation with annotated content',
+      () async {
+        const markdown =
+            'French pain means bread. English pain means suffering.';
+        final legacy = makeWord(markdown: markdown);
+        final annotated = makeWord(
+          markdown: markdown,
+          speechRanges: const [SpeechRange(start: 7, end: 11)],
+        );
+        final responses = <ExplanationsResponse>[
+          ExplanationsResponse(
+            explanations: [legacy],
+            userDefaultExplanationId: legacy.id,
+          ),
+          ExplanationsResponse(
+            explanations: [annotated],
+            userDefaultExplanationId: annotated.id,
+          ),
+        ];
+        when(
+          mockService.getExplanationsForWord(any, any, any),
+        ).thenAnswer((_) async => responses.removeAt(0));
+        when(mockService.refreshExplanation(any)).thenAnswer(
+          (_) async => RefreshExplanationResult.updated(annotated),
+        );
+
+        final cached = await provider.loadExplanationsForWord(legacy);
+        expect(cached.explanations.single.speechRanges, isNull);
+
+        final refresh = await provider.refreshExplanation(legacy);
+        expect(refresh.wasUpdated, isTrue);
+
+        final refreshed = await provider.loadExplanationsForWord(legacy);
+        expect(refreshed.explanations.single.speechRanges, const [
+          SpeechRange(start: 7, end: 11),
+        ]);
+        verify(mockService.getExplanationsForWord(any, any, any)).called(2);
+      },
+    );
 
     group('add word retry bounds', () {
       test('returns immediately when the first response is ready', () async {

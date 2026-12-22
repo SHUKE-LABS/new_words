@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:markdown/markdown.dart' as md;
+import 'package:new_words/entities/speech_range.dart';
 import 'package:new_words/entities/word_explanation.dart';
 import 'package:new_words/theme/new_words_theme.dart';
 import 'package:new_words/utils/markdown_parser.dart';
@@ -77,6 +78,30 @@ class _TtsMarkdownWidgetState extends State<TtsMarkdownWidget> {
 
   /// Process markdown to mark TTS sentences with bold emoji markers
   String _processMarkdown(
+    String markdown,
+    String learningLanguage,
+    String explanationLanguage,
+    List<String> sentencesWithTts,
+  ) {
+    final speechRanges = widget.explanation.speechRanges;
+    if (speechRanges != null) {
+      return _processExplicitRanges(
+        markdown,
+        learningLanguage,
+        speechRanges,
+        sentencesWithTts,
+      );
+    }
+
+    return _processLegacyMarkdown(
+      markdown,
+      learningLanguage,
+      explanationLanguage,
+      sentencesWithTts,
+    );
+  }
+
+  String _processLegacyMarkdown(
     String markdown,
     String learningLanguage,
     String explanationLanguage,
@@ -175,6 +200,241 @@ class _TtsMarkdownWidgetState extends State<TtsMarkdownWidget> {
     return processed.join('\n');
   }
 
+  String _processExplicitRanges(
+    String markdown,
+    String learningLanguage,
+    List<SpeechRange> speechRanges,
+    List<String> sentencesWithTts,
+  ) {
+    final protectedRanges = _protectedMarkdownRanges(markdown);
+    final applicable = <_ExplicitSpeechRange>[];
+
+    for (var rangeIndex = 0; rangeIndex < speechRanges.length; rangeIndex++) {
+      final range = speechRanges[rangeIndex];
+      if (_overlapsProtectedRange(range.start, range.end, protectedRanges)) {
+        continue;
+      }
+
+      final replacementEnd = _trailingFormattingEnd(
+        markdown,
+        range.start,
+        range.end,
+      );
+      final nextStart = rangeIndex + 1 < speechRanges.length
+          ? speechRanges[rangeIndex + 1].start
+          : null;
+      if (nextStart != null && replacementEnd > nextStart) continue;
+      if (_overlapsProtectedRange(
+        range.start,
+        replacementEnd,
+        protectedRanges,
+      )) {
+        continue;
+      }
+
+      final speechText = MarkdownParser.plainText(
+        markdown.substring(range.start, range.end),
+      );
+      if (speechText.isEmpty) continue;
+
+      applicable.add(
+        _ExplicitSpeechRange(
+          start: range.start,
+          replacementEnd: replacementEnd,
+          speechText: speechText,
+          speakerIndex: applicable.length,
+        ),
+      );
+    }
+
+    if (widget.showTts) {
+      sentencesWithTts.addAll(applicable.map((range) => range.speechText));
+    }
+
+    var processed = markdown;
+    for (var index = applicable.length - 1; index >= 0; index--) {
+      final range = applicable[index];
+      var annotated = markdown.substring(range.start, range.replacementEnd);
+      if (widget.onWordTap != null) {
+        annotated = LearningWordTokenizer.annotateRun(
+          annotated,
+          learningLanguage,
+        );
+      }
+      if (widget.showTts) {
+        // Keep the marker after Markdown emphasis delimiters so the visible
+        // target retains its original styling and the marker becomes a
+        // separate speaker button.
+        annotated = '$annotated **🔊${range.speakerIndex}**';
+      }
+      processed =
+          '${processed.substring(0, range.start)}$annotated'
+          '${processed.substring(range.replacementEnd)}';
+    }
+    return processed;
+  }
+
+  List<_MarkdownSourceRange> _protectedMarkdownRanges(String markdown) {
+    final protectedRanges = <_MarkdownSourceRange>[];
+
+    for (final match in RegExp(
+      r'!?\[[^\]]*\]\([^)]*\)',
+      multiLine: true,
+    ).allMatches(markdown)) {
+      protectedRanges.add(
+        _MarkdownSourceRange(start: match.start, end: match.end),
+      );
+    }
+    for (final match in RegExp(
+      r'!?\[[^\]]+\](?:\[[^\]]*\])',
+      multiLine: true,
+    ).allMatches(markdown)) {
+      protectedRanges.add(
+        _MarkdownSourceRange(start: match.start, end: match.end),
+      );
+    }
+    for (final match in RegExp(
+      r'<(?:https?://|mailto:)[^>]+>',
+      caseSensitive: false,
+    ).allMatches(markdown)) {
+      protectedRanges.add(
+        _MarkdownSourceRange(start: match.start, end: match.end),
+      );
+    }
+
+    int? fenceStart;
+    var offset = 0;
+    for (final line in markdown.split('\n')) {
+      final lineEnd = offset + line.length;
+      if (_isFenceLine(line)) {
+        if (fenceStart == null) {
+          fenceStart = offset;
+        } else {
+          protectedRanges.add(
+            _MarkdownSourceRange(start: fenceStart, end: lineEnd),
+          );
+          fenceStart = null;
+        }
+      }
+      offset = lineEnd + 1;
+    }
+    if (fenceStart != null) {
+      protectedRanges.add(
+        _MarkdownSourceRange(start: fenceStart, end: markdown.length),
+      );
+    }
+
+    var index = 0;
+    while (index < markdown.length) {
+      if (_isProtectedOffset(index, protectedRanges) ||
+          markdown[index] != '`') {
+        index++;
+        continue;
+      }
+
+      final start = index;
+      var delimiterLength = 0;
+      while (index < markdown.length && markdown[index] == '`') {
+        delimiterLength++;
+        index++;
+      }
+
+      final closing = _findClosingBackticks(
+        markdown,
+        index,
+        delimiterLength,
+        protectedRanges,
+      );
+      if (closing == null) {
+        protectedRanges.add(
+          _MarkdownSourceRange(start: start, end: markdown.length),
+        );
+        break;
+      }
+
+      protectedRanges.add(
+        _MarkdownSourceRange(start: start, end: closing + delimiterLength),
+      );
+      index = closing + delimiterLength;
+    }
+
+    return protectedRanges;
+  }
+
+  int? _findClosingBackticks(
+    String markdown,
+    int start,
+    int delimiterLength,
+    List<_MarkdownSourceRange> protectedRanges,
+  ) {
+    var index = start;
+    while (index < markdown.length) {
+      if (_isProtectedOffset(index, protectedRanges)) {
+        index++;
+        continue;
+      }
+      if (markdown[index] != '`') {
+        index++;
+        continue;
+      }
+
+      final candidate = index;
+      var length = 0;
+      while (index < markdown.length && markdown[index] == '`') {
+        length++;
+        index++;
+      }
+      if (length == delimiterLength) return candidate;
+    }
+    return null;
+  }
+
+  bool _isProtectedOffset(
+    int offset,
+    List<_MarkdownSourceRange> protectedRanges,
+  ) {
+    return protectedRanges.any(
+      (range) => offset >= range.start && offset < range.end,
+    );
+  }
+
+  bool _overlapsProtectedRange(
+    int start,
+    int end,
+    List<_MarkdownSourceRange> protectedRanges,
+  ) {
+    return protectedRanges.any(
+      (range) => range.start < end && start < range.end,
+    );
+  }
+
+  int _trailingFormattingEnd(String markdown, int rangeStart, int end) {
+    while (end < markdown.length) {
+      if ((markdown.startsWith('**', end) || markdown.startsWith('__', end)) &&
+          _hasFormattingDelimiterBefore(
+            markdown,
+            rangeStart,
+            markdown.substring(end, end + 2),
+          )) {
+        end += 2;
+      } else if ((markdown[end] == '*' || markdown[end] == '_') &&
+          _hasFormattingDelimiterBefore(markdown, rangeStart, markdown[end])) {
+        end++;
+      } else {
+        break;
+      }
+    }
+    return end;
+  }
+
+  bool _hasFormattingDelimiterBefore(
+    String markdown,
+    int rangeStart,
+    String delimiter,
+  ) {
+    return markdown.lastIndexOf(delimiter, rangeStart - 1) >= 0;
+  }
+
   /// Check if line is a markdown list item
   bool _isListItem(String line) {
     final trimmed = line.trimLeft();
@@ -205,6 +465,27 @@ class _TtsMarkdownWidgetState extends State<TtsMarkdownWidget> {
   int _leadingWhitespace(String line) {
     return line.length - line.trimLeft().length;
   }
+}
+
+class _ExplicitSpeechRange {
+  final int start;
+  final int replacementEnd;
+  final String speechText;
+  final int speakerIndex;
+
+  const _ExplicitSpeechRange({
+    required this.start,
+    required this.replacementEnd,
+    required this.speechText,
+    required this.speakerIndex,
+  });
+}
+
+class _MarkdownSourceRange {
+  final int start;
+  final int end;
+
+  const _MarkdownSourceRange({required this.start, required this.end});
 }
 
 /// Custom MarkdownBody that handles TTS for speaker buttons

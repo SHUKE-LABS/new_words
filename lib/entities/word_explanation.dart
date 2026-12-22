@@ -1,5 +1,8 @@
 import 'package:new_words/app_config.dart';
+import 'package:new_words/entities/speech_range.dart';
 import 'package:new_words/utils/timezone_helper.dart';
+
+export 'speech_range.dart';
 
 class WordExplanation {
   final int id;
@@ -8,6 +11,7 @@ class WordExplanation {
   final String learningLanguage;
   final String explanationLanguage;
   final String markdownExplanation;
+  final List<SpeechRange>? speechRanges;
   final String? pronunciation;
   final String? definitions;
   final String? examples;
@@ -22,22 +26,25 @@ class WordExplanation {
     required this.learningLanguage,
     required this.explanationLanguage,
     required this.markdownExplanation,
+    List<SpeechRange>? speechRanges,
     this.pronunciation,
     this.definitions,
     this.examples,
     required this.createdAt,
     required this.updatedAt,
     this.providerModelName,
-  });
+  }) : speechRanges = SpeechRange.sanitize(markdownExplanation, speechRanges);
 
   factory WordExplanation.fromJson(Map<String, dynamic> json) {
+    final markdownExplanation = json['markdownExplanation'] as String? ?? '';
     return WordExplanation(
       id: json['id'] as int? ?? 0,
       wordCollectionId: json['wordCollectionId'] as int? ?? 0,
       wordText: json['wordText'] as String? ?? '',
       learningLanguage: json['learningLanguage'] as String? ?? '',
       explanationLanguage: json['explanationLanguage'] as String? ?? '',
-      markdownExplanation: json['markdownExplanation'] as String? ?? '',
+      markdownExplanation: markdownExplanation,
+      speechRanges: SpeechRange.fromJsonValue(json['speechRanges']),
       pronunciation: json['pronunciation'] as String?,
       definitions: json['definitions'] as String?,
       examples: json['examples'] as String?,
@@ -55,6 +62,7 @@ class WordExplanation {
       'learningLanguage': learningLanguage,
       'explanationLanguage': explanationLanguage,
       'markdownExplanation': markdownExplanation,
+      'speechRanges': speechRanges?.map((range) => range.toJson()).toList(),
       'pronunciation': pronunciation,
       'definitions': definitions,
       'examples': examples,
@@ -84,6 +92,7 @@ class WordExplanation {
         other.learningLanguage == learningLanguage &&
         other.explanationLanguage == explanationLanguage &&
         other.markdownExplanation == markdownExplanation &&
+        _speechRangesEqual(other.speechRanges, speechRanges) &&
         other.pronunciation == pronunciation &&
         other.definitions == definitions &&
         other.examples == examples &&
@@ -100,6 +109,7 @@ class WordExplanation {
     learningLanguage,
     explanationLanguage,
     markdownExplanation,
+    speechRanges == null ? null : Object.hashAll(speechRanges!),
     pronunciation,
     definitions,
     examples,
@@ -107,4 +117,18 @@ class WordExplanation {
     updatedAt,
     providerModelName,
   );
+
+  static bool _speechRangesEqual(
+    List<SpeechRange>? left,
+    List<SpeechRange>? right,
+  ) {
+    if (identical(left, right)) return true;
+    if (left == null || right == null || left.length != right.length) {
+      return false;
+    }
+    for (var index = 0; index < left.length; index++) {
+      if (left[index] != right[index]) return false;
+    }
+    return true;
+  }
 }

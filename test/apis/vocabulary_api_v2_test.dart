@@ -70,6 +70,9 @@ API_BASE_URL=https://test.example.com
             'wordLanguage': 'en',
             'explanationLanguage': 'zh',
             'markdownExplanation': 'test explanation',
+            'speechRanges': [
+              {'start': 0, 'end': 4},
+            ],
             'createdAt': 1704067200,
           },
         };
@@ -90,6 +93,9 @@ API_BASE_URL=https://test.example.com
         expect(result.data!.id, equals(1));
         expect(result.data!.wordText, equals('test'));
         expect(result.data!.markdownExplanation, equals('test explanation'));
+        expect(result.data!.speechRanges, hasLength(1));
+        expect(result.data!.speechRanges!.single.start, equals(0));
+        expect(result.data!.speechRanges!.single.end, equals(4));
 
         verify(mockDio.post(
           ApiConstants.vocabularyAdd,
@@ -190,6 +196,9 @@ API_BASE_URL=https://test.example.com
                 'wordLanguage': 'en',
                 'explanationLanguage': 'zh',
                 'markdownExplanation': 'explanation1',
+                'speechRanges': [
+                  {'start': 0, 'end': 11},
+                ],
                 'createdAt': 1704067200,
               },
               {
@@ -225,6 +234,8 @@ API_BASE_URL=https://test.example.com
         expect(result.data!.totalCount, equals(2));
         expect(result.data!.dataList[0].wordText, equals('test1'));
         expect(result.data!.dataList[1].wordText, equals('test2'));
+        expect(result.data!.dataList[0].speechRanges, hasLength(1));
+        expect(result.data!.dataList[0].speechRanges!.single.end, equals(11));
 
         verify(mockDio.get(
           ApiConstants.vocabularyList,
@@ -316,6 +327,9 @@ API_BASE_URL=https://test.example.com
             'wordLanguage': 'en',
             'explanationLanguage': 'zh',
             'markdownExplanation': 'refreshed explanation',
+            'speechRanges': [
+              {'start': 0, 'end': 9},
+            ],
             'createdAt': 1704067200,
           },
         };
@@ -333,6 +347,8 @@ API_BASE_URL=https://test.example.com
 
         expect(result.isSuccess, isTrue);
         expect(result.data!.markdownExplanation, equals('refreshed explanation'));
+        expect(result.data!.speechRanges, hasLength(1));
+        expect(result.data!.speechRanges!.single.end, equals(9));
 
         verify(mockDio.put(
           '${ApiConstants.vocabularyRefreshExplanation}/1',
