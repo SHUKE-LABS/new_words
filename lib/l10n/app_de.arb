@@ -78,6 +78,7 @@
     }
   },
   "addNewWordTooltip": "Neues Wort hinzufügen",
+  "quickAddWordAction": "Wort hinzufügen",
   "myStoriesTab": "Meine Geschichten",
   "discoverTab": "Entdecken",
   "favoritesTab": "Favoriten",

@@ -14,7 +14,9 @@ import 'package:new_words/features/main_menu/widgets/app_bottom_navigation.dart'
 import 'package:new_words/features/main_menu/widgets/app_rail_navigation.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/providers/vocabulary_provider.dart';
+import 'package:new_words/services/quick_action_coordinator.dart';
 import 'package:new_words/theme/new_words_theme.dart';
+import 'package:new_words/utils/platform_info.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -45,6 +47,7 @@ void main() {
     WidgetTester tester, {
     required Size size,
     int? lastShown,
+    QuickActionCoordinator? quickActionCoordinator,
   }) async {
     SharedPreferences.setMockInitialValues({
       if (lastShown != null) StorageKeys.lastAddWordShownTime: lastShown,
@@ -63,7 +66,9 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           home: MediaQuery(
             data: MediaQueryData(size: size),
-            child: const MainMenuScreen(),
+            child: MainMenuScreen(
+              quickActionCoordinator: quickActionCoordinator,
+            ),
           ),
         ),
       ),
@@ -176,18 +181,17 @@ void main() {
     expect(stack.children, hasLength(4));
   });
 
-  testWidgets('auto-opens for fresh preferences', (tester) async {
+  testWidgets('does not auto-open for fresh preferences', (tester) async {
     await pumpMainMenu(tester, size: const Size(400, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    expect(find.byType(CommonInputDialog), findsOneWidget);
+    expect(find.byType(CommonInputDialog), findsNothing);
   });
 
-  testWidgets('does not auto-open when shown ten minutes ago', (tester) async {
-    final tenMinutesAgo =
-        DateTime.now()
-            .subtract(const Duration(minutes: 10))
-            .millisecondsSinceEpoch;
+  testWidgets('does not auto-open for stale preferences', (tester) async {
+    final tenMinutesAgo = DateTime.now()
+        .subtract(const Duration(hours: 2))
+        .millisecondsSinceEpoch;
 
     await pumpMainMenu(
       tester,
@@ -195,6 +199,139 @@ void main() {
       lastShown: tenMinutesAgo,
     );
     addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    expect(find.byType(CommonInputDialog), findsNothing);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getInt(StorageKeys.lastAddWordShownTime), tenMinutesAgo);
+  });
+
+  testWidgets('opens AddWordDialog only from the explicit FAB', (tester) async {
+    await pumpMainMenu(tester, size: const Size(400, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CommonInputDialog), findsOneWidget);
+  });
+
+  testWidgets('delivers a warm quick action to one focused dialog', (
+    tester,
+  ) async {
+    final coordinator = QuickActionCoordinator(platform: PlatformInfo.android);
+    coordinator.updateAuthState(initialized: true, authenticated: true);
+
+    await pumpMainMenu(
+      tester,
+      size: const Size(400, 800),
+      quickActionCoordinator: coordinator,
+    );
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    coordinator.handleAction(addWordQuickActionType);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CommonInputDialog), findsOneWidget);
+    final editable = tester.widget<EditableText>(find.byType(EditableText));
+    expect(editable.focusNode.hasFocus, isTrue);
+  });
+
+  testWidgets(
+    'delivers a cold quick action after auth and MainMenu are ready',
+    (tester) async {
+      final coordinator = QuickActionCoordinator(
+        platform: PlatformInfo.android,
+      );
+      coordinator.updateAuthState(initialized: false, authenticated: false);
+      coordinator.handleAction(addWordQuickActionType);
+
+      await pumpMainMenu(
+        tester,
+        size: const Size(400, 800),
+        quickActionCoordinator: coordinator,
+      );
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      expect(find.byType(CommonInputDialog), findsNothing);
+
+      coordinator.updateAuthState(initialized: true, authenticated: true);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(CommonInputDialog), findsOneWidget);
+      expect(find.byType(EditableText), findsOneWidget);
+    },
+  );
+
+  testWidgets('keeps typed text when a second quick action arrives', (
+    tester,
+  ) async {
+    final coordinator = QuickActionCoordinator(platform: PlatformInfo.android);
+    coordinator.updateAuthState(initialized: true, authenticated: true);
+
+    await pumpMainMenu(
+      tester,
+      size: const Size(400, 800),
+      quickActionCoordinator: coordinator,
+    );
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    coordinator.handleAction(addWordQuickActionType);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText), 'typed word');
+
+    coordinator.handleAction(addWordQuickActionType);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CommonInputDialog), findsOneWidget);
+    final editable = tester.widget<EditableText>(find.byType(EditableText));
+    expect(editable.controller.text, 'typed word');
+  });
+
+  testWidgets('does not stack a quick action over an open FAB dialog', (
+    tester,
+  ) async {
+    final coordinator = QuickActionCoordinator(platform: PlatformInfo.android);
+    coordinator.updateAuthState(initialized: true, authenticated: true);
+
+    await pumpMainMenu(
+      tester,
+      size: const Size(400, 800),
+      quickActionCoordinator: coordinator,
+    );
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(CommonInputDialog), findsOneWidget);
+
+    coordinator.handleAction(addWordQuickActionType);
+    await tester.pump();
+
+    expect(find.byType(CommonInputDialog), findsOneWidget);
+  });
+
+  testWidgets('unregisters quick action delivery when MainMenu is removed', (
+    tester,
+  ) async {
+    final coordinator = QuickActionCoordinator(platform: PlatformInfo.android);
+    coordinator.updateAuthState(initialized: true, authenticated: true);
+
+    await pumpMainMenu(
+      tester,
+      size: const Size(400, 800),
+      quickActionCoordinator: coordinator,
+    );
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: newWordsTheme(),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const SizedBox.shrink(),
+      ),
+    );
+    coordinator.handleAction(addWordQuickActionType);
+    await tester.pump();
 
     expect(find.byType(CommonInputDialog), findsNothing);
   });

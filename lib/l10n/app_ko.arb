@@ -78,6 +78,7 @@
     }
   },
   "addNewWordTooltip": "새 단어 추가",
+  "quickAddWordAction": "단어 추가",
   "myStoriesTab": "내 스토리",
   "discoverTab": "발견",
   "favoritesTab": "즐겨찾기",

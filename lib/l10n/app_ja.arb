@@ -78,6 +78,7 @@
     }
   },
   "addNewWordTooltip": "新しい単語を追加",
+  "quickAddWordAction": "単語を追加",
   "myStoriesTab": "マイストーリー",
   "discoverTab": "発見",
   "favoritesTab": "お気に入り",
