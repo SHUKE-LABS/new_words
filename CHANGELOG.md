@@ -2,6 +2,14 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
+## v1.30.0 (2026-12-22)
+
+### Features
+- feat: add launcher quick capture (#201) (#202)
+
+### Other Changes
+- release: v1.30.0
+
 ## v1.29.1 … v1.27.0 (2026-12-21)
 
 ### Features
