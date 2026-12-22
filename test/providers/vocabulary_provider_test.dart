@@ -5,7 +5,6 @@ import 'package:mockito/mockito.dart';
 import 'package:new_words/entities/add_word_request.dart';
 import 'package:new_words/entities/explanations_response.dart';
 import 'package:new_words/entities/page_data.dart';
-import 'package:new_words/entities/speech_range.dart';
 import 'package:new_words/entities/word_explanation.dart';
 import 'package:new_words/providers/vocabulary_provider.dart';
 import 'package:new_words/services/vocabulary_service_v2.dart';
@@ -156,6 +155,47 @@ void main() {
       ]);
       verify(mockService.getExplanationsForWord(any, any, any)).called(1);
     });
+
+    test(
+      'refresh replaces a cached legacy explanation with annotated content',
+      () async {
+        const markdown =
+            'French pain means bread. English pain means suffering.';
+        final legacy = makeWord(markdown: markdown);
+        final annotated = makeWord(
+          markdown: markdown,
+          speechRanges: const [SpeechRange(start: 7, end: 11)],
+        );
+        final responses = <ExplanationsResponse>[
+          ExplanationsResponse(
+            explanations: [legacy],
+            userDefaultExplanationId: legacy.id,
+          ),
+          ExplanationsResponse(
+            explanations: [annotated],
+            userDefaultExplanationId: annotated.id,
+          ),
+        ];
+        when(
+          mockService.getExplanationsForWord(any, any, any),
+        ).thenAnswer((_) async => responses.removeAt(0));
+        when(mockService.refreshExplanation(any)).thenAnswer(
+          (_) async => RefreshExplanationResult.updated(annotated),
+        );
+
+        final cached = await provider.loadExplanationsForWord(legacy);
+        expect(cached.explanations.single.speechRanges, isNull);
+
+        final refresh = await provider.refreshExplanation(legacy);
+        expect(refresh.wasUpdated, isTrue);
+
+        final refreshed = await provider.loadExplanationsForWord(legacy);
+        expect(refreshed.explanations.single.speechRanges, const [
+          SpeechRange(start: 7, end: 11),
+        ]);
+        verify(mockService.getExplanationsForWord(any, any, any)).called(2);
+      },
+    );
 
     group('add word retry bounds', () {
       test('returns immediately when the first response is ready', () async {

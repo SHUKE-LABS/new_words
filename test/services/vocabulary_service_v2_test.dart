@@ -5,7 +5,6 @@ import 'package:new_words/services/vocabulary_service_v2.dart';
 import 'package:new_words/apis/vocabulary_api_v2.dart';
 import 'package:new_words/common/foundation/foundation.dart';
 import 'package:new_words/entities/add_word_request.dart';
-import 'package:new_words/entities/speech_range.dart';
 import 'package:new_words/entities/word_explanation.dart';
 import 'package:new_words/entities/page_data.dart';
 

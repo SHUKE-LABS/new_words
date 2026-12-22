@@ -3,7 +3,6 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:new_words/entities/speech_range.dart';
 import 'package:new_words/entities/word_explanation.dart';
 import 'package:new_words/features/word_detail/widgets/tts_markdown_builder.dart';
 import 'package:new_words/theme/new_words_theme.dart';
@@ -682,16 +681,17 @@ void main() {
   testWidgets('rebuilds the range queue when only the ranges change', (
     tester,
   ) async {
-    const markdown = 'French pain means bread. English hurt means suffering.';
+    const markdown = 'French pain means bread. English pain means suffering.';
     final spoken = <String>[];
     final first = explanation(
       markdown,
+      learningLanguage: 'fr',
       speechRanges: const [SpeechRange(start: 7, end: 11)],
     );
-    final secondStart = markdown.indexOf('hurt');
     final second = explanation(
       markdown,
-      speechRanges: [SpeechRange(start: secondStart, end: secondStart + 4)],
+      learningLanguage: 'fr',
+      speechRanges: const [SpeechRange(start: 33, end: 37)],
     );
 
     await tester.pumpWidget(
@@ -712,9 +712,22 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.volume_up), findsOneWidget);
+    final withSpeaker = tester
+        .widgetList<SelectableText>(find.byType(SelectableText))
+        .firstWhere((text) => containsWidgetSpan(text.textSpan));
+    final leaves = flattenSpans(withSpeaker.textSpan!);
+    final speakerIndex = leaves.indexWhere((span) => span is WidgetSpan);
+    expect(speakerIndex, greaterThanOrEqualTo(0));
+    expect(
+      leaves
+          .take(speakerIndex)
+          .map((span) => span.toPlainText())
+          .join(),
+      contains('English pain'),
+    );
     await tester.tap(find.byIcon(Icons.volume_up));
     await tester.pump();
 
-    expect(spoken, ['pain', 'hurt']);
+    expect(spoken, ['pain', 'pain']);
   });
 }
