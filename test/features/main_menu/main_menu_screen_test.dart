@@ -215,6 +215,77 @@ void main() {
     expect(find.byType(CommonInputDialog), findsOneWidget);
   });
 
+  testWidgets('delivers a warm quick action to one focused dialog', (
+    tester,
+  ) async {
+    final coordinator = QuickActionCoordinator(platform: PlatformInfo.android);
+    coordinator.updateAuthState(initialized: true, authenticated: true);
+
+    await pumpMainMenu(
+      tester,
+      size: const Size(400, 800),
+      quickActionCoordinator: coordinator,
+    );
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    coordinator.handleAction(addWordQuickActionType);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CommonInputDialog), findsOneWidget);
+    final editable = tester.widget<EditableText>(find.byType(EditableText));
+    expect(editable.focusNode.hasFocus, isTrue);
+  });
+
+  testWidgets(
+    'delivers a cold quick action after auth and MainMenu are ready',
+    (tester) async {
+      final coordinator = QuickActionCoordinator(
+        platform: PlatformInfo.android,
+      );
+      coordinator.updateAuthState(initialized: false, authenticated: false);
+      coordinator.handleAction(addWordQuickActionType);
+
+      await pumpMainMenu(
+        tester,
+        size: const Size(400, 800),
+        quickActionCoordinator: coordinator,
+      );
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      expect(find.byType(CommonInputDialog), findsNothing);
+
+      coordinator.updateAuthState(initialized: true, authenticated: true);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(CommonInputDialog), findsOneWidget);
+      expect(find.byType(EditableText), findsOneWidget);
+    },
+  );
+
+  testWidgets('keeps typed text when a second quick action arrives', (
+    tester,
+  ) async {
+    final coordinator = QuickActionCoordinator(platform: PlatformInfo.android);
+    coordinator.updateAuthState(initialized: true, authenticated: true);
+
+    await pumpMainMenu(
+      tester,
+      size: const Size(400, 800),
+      quickActionCoordinator: coordinator,
+    );
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    coordinator.handleAction(addWordQuickActionType);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText), 'typed word');
+
+    coordinator.handleAction(addWordQuickActionType);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CommonInputDialog), findsOneWidget);
+    final editable = tester.widget<EditableText>(find.byType(EditableText));
+    expect(editable.controller.text, 'typed word');
+  });
+
   testWidgets('does not stack a quick action over an open FAB dialog', (
     tester,
   ) async {
