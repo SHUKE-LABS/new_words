@@ -6,6 +6,22 @@ import 'package:new_words/utils/platform_info.dart';
 import 'package:quick_actions/quick_actions.dart';
 
 void main() {
+  test(
+    'iOS clears legacy dynamic items without duplicating the static action',
+    () async {
+      final client = _FakeQuickActionsClient();
+      final coordinator = QuickActionCoordinator(
+        client: client,
+        platform: PlatformInfo.ios,
+      );
+      await coordinator.initialize();
+      await coordinator.initialize('记生词');
+      expect(client.initializeCalls, 1);
+      expect(client.setShortcutItemsCalls, 1);
+      expect(client.shortcutItems, isEmpty);
+    },
+  );
+
   test('registers one localized shortcut and refreshes its title', () async {
     final client = _FakeQuickActionsClient();
     final coordinator = QuickActionCoordinator(
@@ -13,6 +29,8 @@ void main() {
       platform: PlatformInfo.android,
     );
 
+    await coordinator.initialize();
+    expect(client.setShortcutItemsCalls, 0);
     await coordinator.initialize('记生词');
     await coordinator.initialize('Add Word');
 

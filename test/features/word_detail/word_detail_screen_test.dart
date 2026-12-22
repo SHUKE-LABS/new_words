@@ -192,14 +192,23 @@ void main() {
       await tester.pumpWidget(wrap(initial: initial, service: service));
       await tester.pump();
 
-      expect(find.text('initial explanation body'), findsOneWidget);
+      expect(
+        find.textContaining('initial explanation body', findRichText: true),
+        findsOneWidget,
+      );
       expect(find.byTooltip('Report'), findsOneWidget);
-      expect(find.text('preferred explanation body'), findsNothing);
+      expect(
+        find.textContaining('preferred explanation body', findRichText: true),
+        findsNothing,
+      );
 
       service.explanationGate!.complete();
       await tester.pumpAndSettle();
 
-      expect(find.text('preferred explanation body'), findsOneWidget);
+      expect(
+        find.textContaining('preferred explanation body', findRichText: true),
+        findsOneWidget,
+      );
       expect(find.text('2/2'), findsOneWidget);
     },
   );
@@ -253,13 +262,19 @@ void main() {
       await tester.tap(find.byIcon(Icons.chevron_left));
       await tester.pump();
       expect(find.text('2/2'), findsOneWidget);
-      expect(find.text('second explanation'), findsOneWidget);
+      expect(
+        find.textContaining('second explanation', findRichText: true),
+        findsOneWidget,
+      );
       expect(find.text('Set as Preferred'), findsOneWidget);
 
       await tester.tap(find.byIcon(Icons.chevron_right));
       await tester.pump();
       expect(find.text('1/2'), findsOneWidget);
-      expect(find.text('first explanation'), findsOneWidget);
+      expect(
+        find.textContaining('first explanation', findRichText: true),
+        findsOneWidget,
+      );
 
       await tester.tap(find.byIcon(Icons.chevron_left));
       await tester.pump();
@@ -318,15 +333,18 @@ void main() {
     expect(find.byType(Hedgehog), findsOneWidget);
     expect(find.byTooltip('Pronounce word'), findsOneWidget);
     expect(find.byType(SelectableText), findsWidgets);
-    expect(find.byIcon(Icons.volume_up), findsNWidgets(2));
+    expect(find.byIcon(Icons.volume_up), findsNWidgets(3));
 
     await tester.tap(find.byTooltip('Pronounce word'));
+    await tester.tap(find.byIcon(Icons.volume_up).at(1));
+    await tester.pump();
     await tester.tap(find.byIcon(Icons.volume_up).last);
     await tester.pump();
 
     expect(tts.spoken, contains('calm'));
     expect(tts.spoken, contains('The river is calm today.'));
-    expect(tts.availabilityChecks, 2);
+    expect(tts.spoken, contains('A definition.'));
+    expect(tts.availabilityChecks, 3);
   });
 
   testWidgets('shows retry guidance when the voice query fails', (

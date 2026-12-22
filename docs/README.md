@@ -191,6 +191,11 @@ The V2 layers above are domain-bounded; the services below span multiple feature
 
 Ordinary launches open the authenticated MainMenu without showing the Add Word dialog. On iOS and supported Android versions, long-press the NewWords launcher icon and choose the localized `Add Word` action (`记生词` in Chinese) for a focused Add Word dialog. The action waits for authentication and MainMenu navigation to be ready, never bypasses login, and does not replay on resume. The `+` FAB remains the ordinary in-app entry point.
 
+iOS ships one static shortcut localized by the system through `InfoPlist.strings`.
+Before first launch, check that a fresh install already offers the action. On
+upgrade, launch once to clear legacy dynamic items and verify there is only one
+action. Android publishes its shortcut at runtime using the app locale.
+
 Native cold/warm smoke recipe:
 
 1. Run a debug build on a physical iOS or Android device and sign in.
@@ -200,6 +205,7 @@ Native cold/warm smoke recipe:
 
 ### Text-to-Speech (TTS)
 
+- **Inline speakers**: When learning and explanation scripts are distinct, a target phrase can stand alone without emphasis or a translation on the same line. Shared scripts need stronger cues such as emphasis or example lists. Slash-delimited pronunciation guides remain visible but are excluded from speech and word lookup.
 - **Implementation**: `lib/services/tts_service.dart`
 - **Platform plugin**: `flutter_tts` (see `pubspec.yaml`)
 - **Consumer**: `lib/features/word_detail/presentation/word_detail_screen.dart` and `lib/features/word_detail/widgets/tts_markdown_builder.dart` for sentence-level playback

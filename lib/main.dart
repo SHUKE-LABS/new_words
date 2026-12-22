@@ -35,6 +35,8 @@ import 'package:new_words/services/quick_action_coordinator.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final quickActions = QuickActionCoordinator();
+  unawaited(quickActions.initialize());
 
   // Configure URL strategy for web
   if (kIsWeb) {
@@ -93,21 +95,23 @@ Future<void> main() async {
           },
         ),
       ],
-      child: const MyApp(),
+      child: MyApp(quickActions: quickActions),
     ),
   );
 }
 
 class MyApp extends StatefulWidget {
-  const MyApp({super.key});
+  const MyApp({super.key, this.quickActions});
+
+  final QuickActionCoordinator? quickActions;
 
   @override
   State<MyApp> createState() => _MyAppState();
 }
 
 class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
-  final QuickActionCoordinator _quickActionCoordinator =
-      QuickActionCoordinator();
+  late final QuickActionCoordinator _quickActionCoordinator =
+      widget.quickActions ?? QuickActionCoordinator();
 
   @override
   void initState() {

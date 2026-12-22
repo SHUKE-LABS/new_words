@@ -103,27 +103,45 @@ class MarkdownParser {
 
     final isListContext = allowUnmarkedSharedScript || _hasListPrefix(text);
     if (isListContext) {
-      return _findListOrContinuationRunRanges(text, learningLanguage);
+      if (projection.phonetics.isEmpty) {
+        return _findListOrContinuationRunRanges(text, learningLanguage);
+      }
+      final ranges = <_TextRange>[];
+      var start = 0;
+      void addSection(int end) {
+        final section = text.substring(start, end);
+        for (final run in _findListOrContinuationRunRanges(
+          section,
+          learningLanguage,
+        )) {
+          ranges.add(_TextRange(start + run.start, start + run.end));
+        }
+      }
+
+      for (final match in projection.phonetics) {
+        addSection(match.start);
+        start = match.end;
+      }
+      addSection(text.length);
+      return ranges;
     }
 
     final explanationScript = _scriptForLanguage(
       _languagePrefix(explanationLanguage),
     );
-    final hasExplanationText =
-        explanationScript == null ||
-        _containsScriptCharacter(projection.text, explanationScript);
-    // A target-only paragraph is not enough evidence that the prose is an
-    // explanation. Distinct-script inference requires visible explanation
-    // text; same-script targets must opt in with strong Markdown emphasis.
-    final explicitRanges = hasExplanationText
-        ? _findExplicitRunRanges(projection, learningLanguage)
-        : const <_TextRange>[];
-    final inferredRanges =
-        allowUnmarkedSharedScript ||
-            explanationScript == null ||
-            (explanationScript != learningScript && hasExplanationText)
-        ? _findScriptRunRanges(projection, learningScript, learningLanguage)
-        : const <_TextRange>[];
+    final explicitRanges = _findExplicitRunRanges(projection, learningLanguage);
+    final sharedScript =
+        explanationScript == learningScript ||
+        (learningScript == _LanguageScript.japanese &&
+            explanationScript == _LanguageScript.cjk) ||
+        (learningScript == _LanguageScript.cjk &&
+            explanationScript == _LanguageScript.japanese);
+    if (sharedScript) return explicitRanges;
+    final inferredRanges = _findScriptRunRanges(
+      projection,
+      learningScript,
+      learningLanguage,
+    );
 
     return _mergeRunRanges(explicitRanges, inferredRanges);
   }
@@ -239,7 +257,13 @@ class MarkdownParser {
       }
 
       final sentenceEnd = _sentenceEndingAt(text, end, script);
-      if (sentenceEnd > end) end = sentenceEnd;
+      if (sentenceEnd > end &&
+          _isLanguageRun(
+            text.substring(start, sentenceEnd),
+            learningLanguage,
+          )) {
+        end = sentenceEnd;
+      }
 
       final range = _trimRange(text, start, end);
       if (range != null &&
@@ -531,13 +555,6 @@ class MarkdownParser {
     return pattern.hasMatch(character);
   }
 
-  static bool _containsScriptCharacter(String text, _LanguageScript script) {
-    for (var index = 0; index < text.length; index++) {
-      if (_isScriptCharacter(text[index], script)) return true;
-    }
-    return false;
-  }
-
   static bool _overlapsExcluded(
     _PlainTextProjection projection,
     _TextRange range,
@@ -613,8 +630,19 @@ class MarkdownParser {
       index += width;
     }
 
+    final text = buffer.toString();
+    final phonetics = _phoneticPattern
+        .allMatches(text)
+        .where(
+          (match) => !excluded.sublist(match.start, match.end).contains(true),
+        )
+        .toList();
+    for (final match in phonetics) {
+      excluded.fillRange(match.start, match.end, true);
+    }
     return _PlainTextProjection(
-      text: buffer.toString(),
+      text: text,
+      phonetics: phonetics,
       sourceStarts: sourceStarts,
       sourceEnds: sourceEnds,
       excluded: excluded,
@@ -637,6 +665,9 @@ enum _LanguageScript {
 }
 
 final _latinPattern = RegExp(r'[A-Za-zÀ-ÖØ-öø-ÿĀ-žƀ-ɏḀ-ỿ]');
+final _phoneticPattern = RegExp(
+  r"/(?!\s)[a-zA-Z\u00C0-\u02FF\u0300-\u036F\u1D00-\u1D7F\u1E00-\u1EFF.'’ ‿-]+/(?![a-zA-Z0-9/])",
+);
 final _urlPrefixPattern = RegExp(r'(?:https?://|www\.)', caseSensitive: false);
 final _cyrillicPattern = RegExp(r'[\u0400-\u052F]');
 final _cjkPattern = RegExp(r'[\u4E00-\u9FFF]');
@@ -657,6 +688,7 @@ class _TextRange {
 
 class _PlainTextProjection {
   final String text;
+  final List<RegExpMatch> phonetics;
   final List<int> sourceStarts;
   final List<int> sourceEnds;
   final List<bool> excluded;
@@ -664,6 +696,7 @@ class _PlainTextProjection {
 
   const _PlainTextProjection({
     required this.text,
+    required this.phonetics,
     required this.sourceStarts,
     required this.sourceEnds,
     required this.excluded,

@@ -170,6 +170,42 @@ void main() {
     expect(lookedUp, ['calm']);
   });
 
+  testWidgets('skips inline phonetics but speaks each standalone bold term', (
+    tester,
+  ) async {
+    const ipa = '/ˈkriːəsoʊt bʊʃ/';
+    const phrases = [
+      'robotic voice',
+      'mechanical voice',
+      'computerized voice',
+      'monotone voice',
+    ];
+    final spoken = <String>[];
+    await tester.pumpWidget(
+      wrap(
+        wordExplanation: explanation(
+          [
+            '**creosote bush** $ipa 指的是灌木。',
+            '- desert plant/ˈdezərt plænt/ 沙漠植物',
+            '## 细微区别',
+            for (final phrase in phrases) '**$phrase**  \n中文说明。',
+          ].join('\n\n'),
+        ),
+        onSpeak: (sentence) async => spoken.add(sentence),
+        onWordTap: (_) async {},
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining(ipa, findRichText: true), findsOneWidget);
+    final buttons = find.byIcon(Icons.volume_up);
+    expect(buttons, findsNWidgets(6));
+    for (var index = 0; index < 6; index++) {
+      await tester.tap(buttons.at(index));
+      await tester.pump();
+    }
+    expect(spoken, ['creosote bush', 'desert plant', ...phrases]);
+  });
+
   testWidgets('keeps two speaker buttons and speaks their matching sentences', (
     tester,
   ) async {
@@ -220,12 +256,14 @@ void main() {
 
     expect(find.textContaining('Meaning:', findRichText: true), findsOneWidget);
     expect(find.textContaining('a b c', findRichText: true), findsWidgets);
-    expect(find.byIcon(Icons.volume_up), findsOneWidget);
+    expect(find.byIcon(Icons.volume_up), findsNWidgets(2));
 
-    await tester.tap(find.byIcon(Icons.volume_up));
+    await tester.tap(find.byIcon(Icons.volume_up).first);
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.volume_up).last);
     await tester.pump();
 
-    expect(spoken, ['a b c with enough words']);
+    expect(spoken, ['a b c', 'a b c with enough words']);
   });
 
   testWidgets(
