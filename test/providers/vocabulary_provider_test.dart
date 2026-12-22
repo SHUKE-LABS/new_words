@@ -5,6 +5,7 @@ import 'package:mockito/mockito.dart';
 import 'package:new_words/entities/add_word_request.dart';
 import 'package:new_words/entities/explanations_response.dart';
 import 'package:new_words/entities/page_data.dart';
+import 'package:new_words/entities/speech_range.dart';
 import 'package:new_words/entities/word_explanation.dart';
 import 'package:new_words/providers/vocabulary_provider.dart';
 import 'package:new_words/services/vocabulary_service_v2.dart';
@@ -18,6 +19,7 @@ void main() {
     int id = 1,
     int wordCollectionId = 100,
     String markdown = 'explanation',
+    List<SpeechRange>? speechRanges,
   }) {
     return WordExplanation(
       id: id,
@@ -26,6 +28,7 @@ void main() {
       learningLanguage: 'en',
       explanationLanguage: 'zh',
       markdownExplanation: markdown,
+      speechRanges: speechRanges,
       createdAt: 1234567890,
       updatedAt: 1234567890,
     );
@@ -132,7 +135,9 @@ void main() {
     );
 
     test('serves cached explanations without a second request', () async {
-      final word = makeWord();
+      final word = makeWord(
+        speechRanges: const [SpeechRange(start: 0, end: 11)],
+      );
       final response = ExplanationsResponse(
         explanations: [word],
         userDefaultExplanationId: word.id,
@@ -146,6 +151,9 @@ void main() {
 
       expect(first, same(response));
       expect(second, same(response));
+      expect(first.explanations.single.speechRanges, const [
+        SpeechRange(start: 0, end: 11),
+      ]);
       verify(mockService.getExplanationsForWord(any, any, any)).called(1);
     });
 

@@ -3,6 +3,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:new_words/entities/speech_range.dart';
 import 'package:new_words/entities/word_explanation.dart';
 import 'package:new_words/features/word_detail/widgets/tts_markdown_builder.dart';
 import 'package:new_words/theme/new_words_theme.dart';
@@ -22,6 +23,7 @@ void main() {
     String markdown, {
     String learningLanguage = 'en',
     String explanationLanguage = 'zh',
+    List<SpeechRange>? speechRanges,
   }) {
     return WordExplanation(
       id: 1,
@@ -30,6 +32,7 @@ void main() {
       learningLanguage: learningLanguage,
       explanationLanguage: explanationLanguage,
       markdownExplanation: markdown,
+      speechRanges: speechRanges,
       createdAt: 0,
       updatedAt: 0,
     );
@@ -484,5 +487,234 @@ void main() {
     }
 
     expect(spoken, expected);
+  });
+
+  testWidgets('uses only explicit ranges for ambiguous duplicate words', (
+    tester,
+  ) async {
+    const markdown = 'French pain means bread. English pain means suffering.';
+    final spoken = <String>[];
+
+    await tester.pumpWidget(
+      wrap(
+        wordExplanation: explanation(
+          markdown,
+          speechRanges: const [SpeechRange(start: 7, end: 11)],
+        ),
+        onSpeak: (sentence) async => spoken.add(sentence),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.volume_up), findsOneWidget);
+    expect(find.textContaining('🔊', findRichText: true), findsNothing);
+    await tester.tap(find.byIcon(Icons.volume_up));
+    await tester.pump();
+    expect(spoken, ['pain']);
+  });
+
+  testWidgets('honors UTF-16 ranges and strips emphasis from speech text', (
+    tester,
+  ) async {
+    const markdown = '**pain**';
+    final spoken = <String>[];
+
+    await tester.pumpWidget(
+      wrap(
+        wordExplanation: explanation(
+          markdown,
+          speechRanges: const [SpeechRange(start: 2, end: 6)],
+        ),
+        onSpeak: (sentence) async => spoken.add(sentence),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.volume_up), findsOneWidget);
+    final selectable = tester.widget<SelectableText>(
+      find.byType(SelectableText).first,
+    );
+    expect(selectable.textSpan!.toPlainText(), isNot(contains('🔊')));
+    await tester.tap(find.byIcon(Icons.volume_up));
+    await tester.pump();
+    expect(spoken, ['pain']);
+  });
+
+  testWidgets(
+    'speaks accented, multiword, multiline and full-sentence ranges',
+    (tester) async {
+      const markdown =
+          '😀 **élève modèle** /elev/\n'
+          'Bonjour, Montréal.\n'
+          'Je **mange** du pain.';
+      final ranges = [
+        SpeechRange(
+          start: markdown.indexOf('élève'),
+          end: markdown.indexOf('élève') + 'élève modèle'.length,
+        ),
+        SpeechRange(
+          start: markdown.indexOf('Bonjour'),
+          end: markdown.indexOf('Bonjour') + 'Bonjour, Montréal.'.length,
+        ),
+        SpeechRange(start: markdown.indexOf('Je'), end: markdown.length),
+      ];
+      final spoken = <String>[];
+
+      await tester.pumpWidget(
+        wrap(
+          wordExplanation: explanation(markdown, speechRanges: ranges),
+          onSpeak: (sentence) async => spoken.add(sentence),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.volume_up), findsNWidgets(3));
+      for (var index = 0; index < 3; index++) {
+        await tester.tap(find.byIcon(Icons.volume_up).at(index));
+        await tester.pump();
+      }
+      expect(spoken, [
+        'élève modèle',
+        'Bonjour, Montréal.',
+        'Je mange du pain.',
+      ]);
+    },
+  );
+
+  testWidgets('does not inject markers into code or existing links', (
+    tester,
+  ) async {
+    const markdown =
+        '`pain` [pain](https://example.com)\n'
+        '```\n'
+        'pain\n'
+        '```\n'
+        'visible pain';
+    final firstPain = markdown.indexOf('pain');
+    final linkedPain = markdown.indexOf('pain', firstPain + 1);
+    final fencedPain = markdown.indexOf('pain', linkedPain + 1);
+    final visiblePain = markdown.lastIndexOf('pain');
+    final spoken = <String>[];
+
+    await tester.pumpWidget(
+      wrap(
+        wordExplanation: explanation(
+          markdown,
+          speechRanges: [
+            SpeechRange(start: firstPain, end: firstPain + 4),
+            SpeechRange(start: linkedPain, end: linkedPain + 4),
+            SpeechRange(start: fencedPain, end: fencedPain + 4),
+            SpeechRange(start: visiblePain, end: visiblePain + 4),
+          ],
+        ),
+        onSpeak: (sentence) async => spoken.add(sentence),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.volume_up), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.volume_up));
+    await tester.pump();
+    expect(spoken, ['pain']);
+    for (final selectable in tester.widgetList<SelectableText>(
+      find.byType(SelectableText),
+    )) {
+      expect(selectable.textSpan?.toPlainText(), isNot(contains('🔊')));
+    }
+  });
+
+  testWidgets('scopes explicit word taps to the explicit ranges', (
+    tester,
+  ) async {
+    const markdown = 'French pain means bread. English pain means suffering.';
+    final lookedUp = <String>[];
+
+    await tester.pumpWidget(
+      wrap(
+        wordExplanation: explanation(
+          markdown,
+          speechRanges: const [SpeechRange(start: 7, end: 11)],
+        ),
+        onSpeak: (_) async {},
+        onWordTap: (word) async => lookedUp.add(word),
+        showTts: false,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.volume_up), findsNothing);
+    final selectable = tester.widget<SelectableText>(
+      find.byType(SelectableText).first,
+    );
+    final firstPain = findTextSpan(selectable.textSpan!, 'pain');
+    expect(firstPain?.recognizer, isA<TapGestureRecognizer>());
+    (firstPain!.recognizer! as TapGestureRecognizer).onTap!();
+    await tester.pump();
+    expect(lookedUp, ['pain']);
+  });
+
+  testWidgets(
+    'empty explicit ranges disable speakers and heuristic word taps',
+    (tester) async {
+      final lookedUp = <String>[];
+
+      await tester.pumpWidget(
+        wrap(
+          wordExplanation: explanation(
+            'French pain means bread.',
+            speechRanges: const [],
+          ),
+          onSpeak: (_) async {},
+          onWordTap: (word) async => lookedUp.add(word),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.volume_up), findsNothing);
+      final selectable = tester.widget<SelectableText>(
+        find.byType(SelectableText).first,
+      );
+      expect(findTextSpan(selectable.textSpan!, 'pain')?.recognizer, isNull);
+      expect(lookedUp, isEmpty);
+    },
+  );
+
+  testWidgets('rebuilds the range queue when only the ranges change', (
+    tester,
+  ) async {
+    const markdown = 'French pain means bread. English hurt means suffering.';
+    final spoken = <String>[];
+    final first = explanation(
+      markdown,
+      speechRanges: const [SpeechRange(start: 7, end: 11)],
+    );
+    final secondStart = markdown.indexOf('hurt');
+    final second = explanation(
+      markdown,
+      speechRanges: [SpeechRange(start: secondStart, end: secondStart + 4)],
+    );
+
+    await tester.pumpWidget(
+      wrap(
+        wordExplanation: first,
+        onSpeak: (sentence) async => spoken.add(sentence),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.volume_up));
+    await tester.pump();
+
+    await tester.pumpWidget(
+      wrap(
+        wordExplanation: second,
+        onSpeak: (sentence) async => spoken.add(sentence),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.volume_up), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.volume_up));
+    await tester.pump();
+
+    expect(spoken, ['pain', 'hurt']);
   });
 }

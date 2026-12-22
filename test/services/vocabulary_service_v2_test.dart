@@ -5,6 +5,7 @@ import 'package:new_words/services/vocabulary_service_v2.dart';
 import 'package:new_words/apis/vocabulary_api_v2.dart';
 import 'package:new_words/common/foundation/foundation.dart';
 import 'package:new_words/entities/add_word_request.dart';
+import 'package:new_words/entities/speech_range.dart';
 import 'package:new_words/entities/word_explanation.dart';
 import 'package:new_words/entities/page_data.dart';
 
@@ -391,6 +392,7 @@ void main() {
           learningLanguage: 'en',
           explanationLanguage: 'zh',
           markdownExplanation: 'refreshed explanation',
+          speechRanges: const [SpeechRange(start: 0, end: 9)],
           createdAt: 1704067200,
           updatedAt: 1704067200,
         );
@@ -403,6 +405,9 @@ void main() {
 
         expect(result.wasUpdated, isTrue);
         expect(result.explanation!.markdownExplanation, equals('refreshed explanation'));
+        expect(result.explanation!.speechRanges, const [
+          SpeechRange(start: 0, end: 9),
+        ]);
 
         verify(mockApi.refreshExplanation(1)).called(1);
       });
