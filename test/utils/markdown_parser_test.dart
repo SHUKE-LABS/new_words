@@ -2,6 +2,73 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:new_words/utils/markdown_parser.dart';
 
 void main() {
+  test('identifies target phrases independently of the explanation layout', () {
+    for (final line in [
+      'quiet voice',
+      '*quiet voice*',
+      '**quiet voice**',
+      '> quiet voice',
+      '- quiet voice',
+      '2. quiet voice',
+      'quiet voice /ˈkwaɪət vɔɪs/',
+      '中文说明：quiet voice',
+      'quiet voice（轻声）',
+    ]) {
+      expect(
+        MarkdownParser.extractLearningLanguageRuns(
+          line,
+          'en',
+          explanationLanguage: 'zh',
+        ).map((run) => run.text),
+        ['quiet voice'],
+        reason: line,
+      );
+    }
+    expect(
+      MarkdownParser.extractLearningLanguageRuns(
+        '説明文',
+        'zh',
+        explanationLanguage: 'ja',
+      ),
+      isEmpty,
+    );
+  });
+
+  test(
+    'phonetics are excluded without swallowing adjacent terms or slash alternatives',
+    () {
+      const line = '读 **cat** /kæt/ 或 **dog** /dɒɡ/，也可以说 yes/no。';
+      final runs = MarkdownParser.extractLearningLanguageRuns(
+        line,
+        'en',
+        explanationLanguage: 'zh',
+      );
+      expect(runs.map((run) => run.text), ['cat', 'dog', 'yes', 'no']);
+      expect(
+        MarkdownParser.extractLearningLanguageRuns(
+          'desert plant /ˈdezərt plænt/',
+          'en',
+          explanationLanguage: 'zh',
+        ).map((run) => run.text),
+        ['desert plant'],
+      );
+      expect(runs.map((run) => line.substring(run.start, run.end)), [
+        'cat**',
+        'dog**',
+        'yes',
+        'no',
+      ]);
+      expect(
+        MarkdownParser.extractLearningLanguageRuns(
+          '**/test/**',
+          'en',
+          explanationLanguage: 'zh',
+        ),
+        isEmpty,
+      );
+    },
+  );
+
   group('isLanguageText', () {
     test('English text returns true for en', () {
       expect(

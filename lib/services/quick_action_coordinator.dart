@@ -62,18 +62,19 @@ class QuickActionCoordinator {
 
   bool get isSupported => _platform.isAndroid || _platform.isIOS;
 
-  /// Initializes the native callback and publishes the localized shortcut.
+  /// Connects the callback before startup awaits and publishes Android's
+  /// shortcut once localizations are available. iOS uses Info.plist instead.
   ///
   /// Repeated calls are safe and refresh the native label after a locale
   /// change. Unsupported platforms return before touching the plugin.
-  Future<void> initialize(String localizedTitle) async {
+  Future<void> initialize([String? localizedTitle]) async {
     if (!isSupported) return;
-
-    _shortcutTitle = localizedTitle;
+    if (localizedTitle != null) _shortcutTitle = localizedTitle;
 
     try {
-      _initialization ??= _client.initialize(handleAction);
+      _initialization ??= _initializeClient();
       await _initialization;
+      if (_platform.isIOS || localizedTitle == null) return;
       final title = _shortcutTitle;
       if (title == null || title == _registeredShortcutTitle) return;
 
@@ -84,6 +85,11 @@ class QuickActionCoordinator {
     } catch (error, stackTrace) {
       debugPrint('Quick action initialization failed: $error\n$stackTrace');
     }
+  }
+
+  Future<void> _initializeClient() async {
+    await _client.initialize(handleAction);
+    if (_platform.isIOS) await _client.setShortcutItems(const []);
   }
 
   /// Updates whether an authenticated MainMenu may receive an action.
