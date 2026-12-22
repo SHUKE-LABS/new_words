@@ -31,6 +31,7 @@ import 'package:new_words/dependency_injection.dart' as di;
 import 'package:new_words/theme/new_words_theme.dart';
 import 'package:new_words/utils/timezone_helper.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:new_words/services/quick_action_coordinator.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -105,6 +106,9 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
+  final QuickActionCoordinator _quickActionCoordinator =
+      QuickActionCoordinator();
+
   @override
   void initState() {
     super.initState();
@@ -161,8 +165,15 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
             GlobalCupertinoLocalizations.delegate,
           ],
           supportedLocales: LocaleProvider.supportedLocales,
-          home:
-              const AuthWrapper(), // Use AuthWrapper for initial screen decision
+          builder: (context, child) {
+            return _QuickActionsHost(
+              coordinator: _quickActionCoordinator,
+              child: child ?? const SizedBox.shrink(),
+            );
+          },
+          home: AuthWrapper(
+            quickActionCoordinator: _quickActionCoordinator,
+          ), // Use AuthWrapper for initial screen decision
           routes: {
             // Define routes for explicit navigation
             Routes.login: (context) => const LoginScreen(),
@@ -170,8 +181,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
             Routes.newWordsList: (context) => const NewWordsListScreen(),
             Routes.deleteAccount: (context) => const DeleteAccountScreen(),
             Routes.privacyPolicy: (context) => const PrivacyPolicyScreen(),
-            Routes.subscriptionPaywall:
-                (context) => const SubscriptionPaywallScreen(),
+            Routes.subscriptionPaywall: (context) =>
+                const SubscriptionPaywallScreen(),
             // AuthWrapper handles MainMenuScreen navigation based on auth state
             // WordDetailScreen requires arguments, so it's handled via Navigator.pushNamed with arguments
           },
@@ -207,7 +218,9 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
                 // Handle unknown routes gracefully for web
                 if (kIsWeb) {
                   return MaterialPageRoute(
-                    builder: (context) => const AuthWrapper(),
+                    builder: (context) => AuthWrapper(
+                      quickActionCoordinator: _quickActionCoordinator,
+                    ),
                     settings: settings,
                   );
                 }
@@ -220,14 +233,74 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   }
 }
 
+/// Places the native quick-action lifecycle below MaterialApp's
+/// [Localizations] while keeping the coordinator shared with MainMenuScreen.
+class _QuickActionsHost extends StatefulWidget {
+  const _QuickActionsHost({required this.coordinator, required this.child});
+
+  final QuickActionCoordinator coordinator;
+  final Widget child;
+
+  @override
+  State<_QuickActionsHost> createState() => _QuickActionsHostState();
+}
+
+class _QuickActionsHostState extends State<_QuickActionsHost> {
+  AuthProvider? _authProvider;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    if (!identical(_authProvider, authProvider)) {
+      _authProvider?.removeListener(_syncAuthState);
+      _authProvider = authProvider;
+      _authProvider!.addListener(_syncAuthState);
+    }
+
+    _syncAuthState();
+    final localizations = AppLocalizations.of(context);
+    if (localizations != null) {
+      unawaited(
+        widget.coordinator.initialize(localizations.quickAddWordAction),
+      );
+    }
+  }
+
+  void _syncAuthState() {
+    final authProvider = _authProvider;
+    if (authProvider == null) return;
+
+    widget.coordinator.updateAuthState(
+      initialized: authProvider.isInitialized,
+      authenticated: authProvider.isAuthenticated,
+    );
+  }
+
+  @override
+  void dispose() {
+    _authProvider?.removeListener(_syncAuthState);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
 // AuthWrapper decides the initial screen based on authentication state
 class AuthWrapper extends StatelessWidget {
-  const AuthWrapper({super.key, this.authenticatedBuilder});
+  const AuthWrapper({
+    super.key,
+    this.authenticatedBuilder,
+    this.quickActionCoordinator,
+  });
 
   /// Builds the authenticated shell. Defaults to [MainMenuScreen]; tests pass
   /// a light widget so this branching and the route stack can be exercised
   /// without standing up the whole main-menu provider tree.
   final WidgetBuilder? authenticatedBuilder;
+  final QuickActionCoordinator? quickActionCoordinator;
 
   @override
   Widget build(BuildContext context) {
@@ -252,7 +325,8 @@ class AuthWrapper extends StatelessWidget {
 
     // Once initialized, show MainMenuScreen if authenticated, otherwise LoginScreen
     if (auth.isAuthenticated) {
-      return authenticatedBuilder?.call(context) ?? const MainMenuScreen();
+      return authenticatedBuilder?.call(context) ??
+          MainMenuScreen(quickActionCoordinator: quickActionCoordinator);
     } else {
       return const LoginScreen();
     }

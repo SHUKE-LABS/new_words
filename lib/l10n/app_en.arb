@@ -102,6 +102,10 @@
     }
   },
   "addNewWordTooltip": "Add New Word",
+  "quickAddWordAction": "Add Word",
+  "@quickAddWordAction": {
+    "description": "Launcher quick action that opens the add-word dialog"
+  },
   "myStoriesTab": "My Stories",
   "discoverTab": "Discover",
   "favoritesTab": "Favorites",

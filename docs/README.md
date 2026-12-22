@@ -187,6 +187,17 @@ void main() {
 
 The V2 layers above are domain-bounded; the services below span multiple features and are documented here so they aren't lost between feature-specific docs.
 
+### Launcher quick capture
+
+Ordinary launches open the authenticated MainMenu without showing the Add Word dialog. On iOS and supported Android versions, long-press the NewWords launcher icon and choose the localized `Add Word` action (`记生词` in Chinese) for a focused Add Word dialog. The action waits for authentication and MainMenu navigation to be ready, never bypasses login, and does not replay on resume. The `+` FAB remains the ordinary in-app entry point.
+
+Native cold/warm smoke recipe:
+
+1. Run a debug build on a physical iOS or Android device and sign in.
+2. Terminate the app, long-press its launcher icon, and choose `Add Word` (cold start). Confirm that MainMenu loads and one focused dialog appears; save and cancel once.
+3. Relaunch normally and confirm no dialog appears. With the app visible or backgrounded, long-press the icon and choose the action again (warm start); confirm one focused dialog appears.
+4. Open the `+` dialog first, trigger the launcher action, and confirm a second dialog is not stacked. Sign out and repeat; the login screen must remain visible.
+
 ### Text-to-Speech (TTS)
 
 - **Implementation**: `lib/services/tts_service.dart`

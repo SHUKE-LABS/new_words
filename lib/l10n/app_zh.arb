@@ -78,6 +78,7 @@
     }
   },
   "addNewWordTooltip": "添加新单词",
+  "quickAddWordAction": "记生词",
   "myStoriesTab": "我的故事",
   "discoverTab": "发现",
   "favoritesTab": "收藏",

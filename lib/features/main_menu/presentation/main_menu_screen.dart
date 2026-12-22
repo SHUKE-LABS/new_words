@@ -7,16 +7,17 @@ import 'package:new_words/features/new_words_list/presentation/new_words_list_sc
 import 'package:new_words/features/memories/presentation/memories_screen.dart';
 import 'package:new_words/features/stories/presentation/stories_screen.dart';
 import 'package:new_words/features/settings/presentation/settings_screen.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:new_words/common/constants/constants.dart';
 import 'package:new_words/features/add_word/widgets/add_word_fab.dart';
 import 'package:new_words/features/add_word/presentation/add_word_dialog.dart';
+import 'package:new_words/services/quick_action_coordinator.dart';
 import 'package:new_words/theme/new_words_theme.dart';
 
 class MainMenuScreen extends StatefulWidget {
-  const MainMenuScreen({super.key});
+  const MainMenuScreen({super.key, this.quickActionCoordinator});
 
   static const routeName = '/main-menu'; // Added routeName
+
+  final QuickActionCoordinator? quickActionCoordinator;
 
   @override
   State<MainMenuScreen> createState() => _MainMenuScreenState();
@@ -24,29 +25,43 @@ class MainMenuScreen extends StatefulWidget {
 
 class _MainMenuScreenState extends State<MainMenuScreen> {
   int _selectedIndex = indexNewWords;
+  late final Future<void> Function() _openQuickAddWord;
 
   @override
   void initState() {
     super.initState();
+    _openQuickAddWord = _showQuickAddWord;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _maybeShowAddWordDialog(context);
+      if (!mounted) return;
+      widget.quickActionCoordinator?.registerMainMenu(_openQuickAddWord);
     });
   }
 
-  Future<void> _maybeShowAddWordDialog(BuildContext context) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final lastShown = prefs.getInt(StorageKeys.lastAddWordShownTime) ?? 0;
-      final now = DateTime.now().millisecondsSinceEpoch;
+  Future<void> _showQuickAddWord() async {
+    if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    await AddWordDialog.show(context);
+  }
 
-      if (lastShown == 0 || (now - lastShown) > 3600000) {
-        if (mounted && context.mounted) {
-          AddWordDialog.show(context);
+  @override
+  void dispose() {
+    widget.quickActionCoordinator?.unregisterMainMenu(_openQuickAddWord);
+    super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(covariant MainMenuScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.quickActionCoordinator == widget.quickActionCoordinator) {
+      return;
+    }
+
+    oldWidget.quickActionCoordinator?.unregisterMainMenu(_openQuickAddWord);
+    if (widget.quickActionCoordinator != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          widget.quickActionCoordinator?.registerMainMenu(_openQuickAddWord);
         }
-        await prefs.setInt(StorageKeys.lastAddWordShownTime, now);
-      }
-    } catch (e) {
-      debugPrint('Error showing add word dialog: $e');
+      });
     }
   }
 
@@ -87,19 +102,18 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
       ),
       floatingActionButton: const AddWordFab(),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      bottomNavigationBar:
-          !isDesktop
-              ? AppBottomNavigation(
-                currentIndex: _selectedIndex,
-                onTap: _onItemTapped,
-              )
-              : DecoratedBox(
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  border: Border(top: BorderSide(color: colors.line)),
-                ),
-                child: const SizedBox(height: kBottomNavigationBarHeight),
+      bottomNavigationBar: !isDesktop
+          ? AppBottomNavigation(
+              currentIndex: _selectedIndex,
+              onTap: _onItemTapped,
+            )
+          : DecoratedBox(
+              decoration: BoxDecoration(
+                color: colors.surface,
+                border: Border(top: BorderSide(color: colors.line)),
               ),
+              child: const SizedBox(height: kBottomNavigationBarHeight),
+            ),
     );
   }
 }
