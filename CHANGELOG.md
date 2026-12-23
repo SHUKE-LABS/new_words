@@ -2,10 +2,11 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v1.31.4 … v1.31.1 (2026-12-23)
+## v1.31.5 … v1.31.1 (2026-12-23)
 
 ### Fixes
 - fix(tts): guard mismatched word title speakers (#207)
+- fix: show exact listening answer (#216)
 
 ### Other Changes
 - release: v1.31.1
@@ -15,6 +16,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - release: v1.31.3
 - fix listening compound spelling equivalence (#214)
 - release: v1.31.4
+- release: v1.31.5
 
 ## v1.31.0 … v1.30.0 (2026-12-22)
 
