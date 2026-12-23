@@ -59,6 +59,8 @@ class _RecordingTtsService extends TtsService {
 
   bool supported = true;
   final List<String> spoken = [];
+  final List<String?> spokenLanguages = [];
+  final List<String> availabilityLanguages = [];
   int stopCount = 0;
   int availabilityChecks = 0;
   int installerCalls = 0;
@@ -77,6 +79,7 @@ class _RecordingTtsService extends TtsService {
   @override
   Future<void> speak(String text, {String? language}) async {
     spoken.add(text);
+    spokenLanguages.add(language);
   }
 
   @override
@@ -84,6 +87,7 @@ class _RecordingTtsService extends TtsService {
     String languageCode,
   ) async {
     availabilityChecks++;
+    availabilityLanguages.add(languageCode);
     return availability;
   }
 
@@ -120,6 +124,7 @@ void main() {
     required String markdown,
     String? model,
     String learningLanguage = 'en',
+    List<SpeechRange>? speechRanges,
   }) {
     return WordExplanation(
       id: id,
@@ -128,6 +133,7 @@ void main() {
       learningLanguage: learningLanguage,
       explanationLanguage: 'zh',
       markdownExplanation: markdown,
+      speechRanges: speechRanges,
       createdAt: 1700000000,
       updatedAt: 1700000000,
       providerModelName: model,
@@ -146,7 +152,11 @@ void main() {
         theme: theme ?? newWordsTheme(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: WordDetailScreen(wordExplanation: initial, platform: platform),
+        home: WordDetailScreen(
+          key: ValueKey(initial.id),
+          wordExplanation: initial,
+          platform: platform,
+        ),
       ),
     );
   }
@@ -347,6 +357,170 @@ void main() {
     expect(tts.availabilityChecks, 3);
   });
 
+  testWidgets(
+    'hides a mismatched Chinese title but keeps legacy inline English speech',
+    (tester) async {
+      final word = explanation(
+        id: 1,
+        word: '机器味儿的声音',
+        markdown: '**a robotic voice** — 这是说明',
+      );
+      final service = _FakeVocabularyService(
+        response: ExplanationsResponse(
+          explanations: [word],
+          userDefaultExplanationId: word.id,
+        ),
+      );
+
+      await pumpDetail(tester, initial: word, service: service);
+
+      expect(find.byKey(const Key('word_detail_card_word')), findsOneWidget);
+      expect(find.byTooltip('Pronounce word'), findsNothing);
+      expect(find.byIcon(Icons.volume_up), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.volume_up));
+      await tester.pump();
+
+      expect(tts.spoken, ['a robotic voice']);
+      expect(tts.spokenLanguages, ['en']);
+      expect(tts.availabilityChecks, 1);
+      expect(tts.availabilityLanguages, ['en']);
+    },
+  );
+
+  testWidgets(
+    'hides a mismatched Chinese title but keeps explicit inline English speech',
+    (tester) async {
+      final word = explanation(
+        id: 1,
+        word: '机器味儿的声音',
+        markdown: 'a robotic voice — 这是说明',
+        learningLanguage: 'en-US',
+        speechRanges: const [SpeechRange(start: 0, end: 15)],
+      );
+      final service = _FakeVocabularyService(
+        response: ExplanationsResponse(
+          explanations: [word],
+          userDefaultExplanationId: word.id,
+        ),
+      );
+
+      await pumpDetail(tester, initial: word, service: service);
+
+      expect(find.byTooltip('Pronounce word'), findsNothing);
+      expect(find.byIcon(Icons.volume_up), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.volume_up));
+      await tester.pump();
+
+      expect(tts.spoken, ['a robotic voice']);
+      expect(tts.spokenLanguages, ['en-US']);
+      expect(tts.availabilityChecks, 1);
+      expect(tts.availabilityLanguages, ['en-US']);
+    },
+  );
+
+  testWidgets('hides a known mismatch for a French learning title', (
+    tester,
+  ) async {
+    final word = explanation(
+      id: 1,
+      word: '机器味儿的声音',
+      markdown: '说明文字',
+      learningLanguage: 'fr',
+    );
+    final service = _FakeVocabularyService(
+      response: ExplanationsResponse(
+        explanations: [word],
+        userDefaultExplanationId: word.id,
+      ),
+    );
+
+    await pumpDetail(tester, initial: word, service: service);
+
+    expect(find.byKey(const Key('word_detail_card_word')), findsOneWidget);
+    expect(find.byTooltip('Pronounce word'), findsNothing);
+    expect(tts.availabilityChecks, 0);
+    expect(tts.spoken, isEmpty);
+  });
+
+  testWidgets('keeps same-script title voices and their original locales', (
+    tester,
+  ) async {
+    final cases = [
+      (word: 'creosote bush', language: 'en'),
+      (word: '机器味儿的声音', language: 'zh'),
+    ];
+
+    for (var index = 0; index < cases.length; index++) {
+      if (index > 0) {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+      }
+      final item = cases[index];
+      final word = explanation(
+        id: item.language == 'en' ? 1 : 2,
+        word: item.word,
+        markdown: '说明',
+        learningLanguage: item.language,
+      );
+      final service = _FakeVocabularyService(
+        response: ExplanationsResponse(
+          explanations: [word],
+          userDefaultExplanationId: word.id,
+        ),
+      );
+
+      await pumpDetail(tester, initial: word, service: service);
+      expect(find.byTooltip('Pronounce word'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Pronounce word'));
+      await tester.pump();
+
+      expect(tts.spoken, [item.word]);
+      expect(tts.spokenLanguages, [item.language]);
+      expect(tts.availabilityLanguages, [item.language]);
+
+      tts.spoken.clear();
+      tts.spokenLanguages.clear();
+      tts.availabilityLanguages.clear();
+      tts.availabilityChecks = 0;
+    }
+  });
+
+  testWidgets('updates title-speaker eligibility when switching entries', (
+    tester,
+  ) async {
+    final mismatch = explanation(id: 1, word: '机器味儿的声音', markdown: '说明文字');
+    final matching = explanation(
+      id: 2,
+      word: 'creosote bush',
+      markdown: '说明文字',
+    );
+    final service = _FakeVocabularyService(
+      response: ExplanationsResponse(
+        explanations: [mismatch, matching],
+        userDefaultExplanationId: mismatch.id,
+      ),
+    );
+
+    await pumpDetail(tester, initial: mismatch, service: service);
+    expect(find.byTooltip('Pronounce word'), findsNothing);
+
+    await tester.tap(find.byIcon(Icons.chevron_right));
+    await tester.pump();
+    expect(find.byTooltip('Pronounce word'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Pronounce word'));
+    await tester.pump();
+    expect(tts.spoken, ['creosote bush']);
+    expect(tts.availabilityLanguages, ['en']);
+
+    await tester.tap(find.byIcon(Icons.chevron_left));
+    await tester.pump();
+    expect(find.byTooltip('Pronounce word'), findsNothing);
+  });
+
   testWidgets('shows retry guidance when the voice query fails', (
     tester,
   ) async {
@@ -415,7 +589,7 @@ void main() {
     tts.availability = TtsVoiceAvailability.missing;
     final word = explanation(
       id: 1,
-      word: 'quiet',
+      word: '安静',
       markdown: 'quiet explanation',
       learningLanguage: 'zh-TW',
     );
