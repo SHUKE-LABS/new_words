@@ -74,6 +74,15 @@ class MockAccountServiceV2 extends _i1.Mock implements _i4.AccountServiceV2 {
           as _i3.Future<void>);
 
   @override
+  _i3.Future<void> appleLogin(String? idToken, String? authorizationCode) =>
+      (super.noSuchMethod(
+            Invocation.method(#appleLogin, [idToken, authorizationCode]),
+            returnValue: _i3.Future<void>.value(),
+            returnValueForMissingStub: _i3.Future<void>.value(),
+          )
+          as _i3.Future<void>);
+
+  @override
   _i3.Future<void> register(
     String? email,
     String? password,

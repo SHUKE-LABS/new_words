@@ -271,6 +271,62 @@ void main() {
       });
     });
 
+    group('appleLogin', () {
+      test('sends exactly the Apple ID token and authorization code', () async {
+        when(
+          mockDio.post(
+            any,
+            data: anyNamed('data'),
+            options: anyNamed('options'),
+          ),
+        ).thenAnswer(
+          (_) async => Response(
+            requestOptions: RequestOptions(path: '/test'),
+            data: {
+              'successful': true,
+              'data': {'token': 'apple-session-token'},
+            },
+            statusCode: 200,
+          ),
+        );
+
+        final result = await api.appleLogin(
+          'apple-id-token',
+          'apple-authorization-code',
+        );
+
+        expect(result.isSuccess, isTrue);
+        verify(
+          mockDio.post(
+            ApiConstants.authAppleLogin,
+            data: {
+              'idToken': 'apple-id-token',
+              'authorizationCode': 'apple-authorization-code',
+            },
+            options: anyNamed('options'),
+          ),
+        ).called(1);
+      });
+
+      test('rejects blank Apple credentials before making a request', () async {
+        expect(
+          () => api.appleLogin('  ', 'apple-authorization-code'),
+          throwsA(isA<DataException>()),
+        );
+        expect(
+          () => api.appleLogin('apple-id-token', '  '),
+          throwsA(isA<DataException>()),
+        );
+        verifyNever(
+          mockDio.post(
+            any,
+            data: anyNamed('data'),
+            options: anyNamed('options'),
+          ),
+        );
+      });
+    });
+
     group('refreshToken', () {
       test('successfully refreshes token', () async {
         final responseData = {

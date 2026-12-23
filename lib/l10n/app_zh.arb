@@ -447,5 +447,12 @@
   "googleReauthOptional": "可选：Google-only 账户可使用 Google 重新验证。",
   "signInWithGoogleAgain": "再次使用 Google 登录",
   "googleSignInComplete": "Google 登录完成。",
+  "signInWithApple": "通过 Apple 登录",
+  "appleSignInFailed": "Apple 登录失败。",
+  "appleSignInUnavailable": "此版本不支持 Apple 登录。",
+  "appleSignInCanceled": "已取消 Apple 登录。",
+  "appleReauthOptional": "可选：Apple-only 账户可使用 Apple 重新验证。",
+  "signInWithAppleAgain": "再次使用 Apple 登录",
+  "appleSignInComplete": "Apple 登录完成。",
   "websiteLabel": "网站："
 }

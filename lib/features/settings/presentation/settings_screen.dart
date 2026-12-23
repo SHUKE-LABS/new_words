@@ -15,12 +15,14 @@ import 'package:new_words/dependency_injection.dart';
 import 'package:new_words/features/settings/presentation/language_selection_dialog.dart';
 import 'package:new_words/features/settings/presentation/tts_voice_selection_dialog.dart';
 import 'package:new_words/services/tts_service.dart';
+import 'package:new_words/services/apple_auth_service.dart';
 import 'package:new_words/services/google_auth_service.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/providers/subscription_provider.dart';
 import 'package:new_words/common/constants/routes.dart';
 import 'package:new_words/theme/new_words_theme.dart';
 import 'package:provider/provider.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -38,6 +40,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       locator.isRegistered<GoogleAuthService>()
       ? locator<GoogleAuthService>()
       : GoogleAuthService();
+  late final AppleAuthService _appleAuthService =
+      locator.isRegistered<AppleAuthService>()
+      ? locator<AppleAuthService>()
+      : AppleAuthService();
   List<Language> _availableLanguages = [];
   bool _isLoadingLanguages = true;
   User? _currentUser;
@@ -45,6 +51,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _isSendingVerificationEmail = false;
   String? _googleIdToken;
   bool _isGoogleSigningIn = false;
+  AppleAuthCredential? _appleCredential;
+  bool _isAppleSigningIn = false;
 
   /// The voices installed for the learning language, and which one is in use.
   /// A null [_selectedVoice] with voices present means automatic.
@@ -136,7 +144,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
         );
         return;
       }
-      setState(() => _googleIdToken = idToken);
+      setState(() {
+        _googleIdToken = idToken;
+        _appleCredential = null;
+      });
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -145,6 +156,40 @@ class _SettingsScreenState extends State<SettingsScreen> {
       }
     } finally {
       if (mounted) setState(() => _isGoogleSigningIn = false);
+    }
+  }
+
+  Future<void> _signInWithApple() async {
+    if (_isAppleSigningIn) return;
+    final localizations = AppLocalizations.of(context)!;
+    if (!_appleAuthService.isAvailable) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(localizations.appleSignInUnavailable)),
+      );
+      return;
+    }
+    setState(() => _isAppleSigningIn = true);
+    try {
+      final credential = await _appleAuthService.signInWithButton();
+      if (!mounted) return;
+      if (credential == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(localizations.appleSignInCanceled)),
+        );
+      } else {
+        setState(() {
+          _appleCredential = credential;
+          _googleIdToken = null;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(localizations.appleSignInFailed)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isAppleSigningIn = false);
     }
   }
 
@@ -578,6 +623,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final radii = context.newWordsRadii;
     final theme = Theme.of(context);
     _googleIdToken = null;
+    _appleCredential = null;
 
     final confirmed = await showDialog<bool>(
       context: context,
@@ -649,6 +695,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 if (_googleIdToken != null) ...[
                   const SizedBox(height: 6),
                   Text(localizations.googleSignInComplete),
+                ],
+              ],
+              if (_appleAuthService.isAvailable) ...[
+                if (_googleAuthService.isAvailable) const SizedBox(height: 16),
+                Text(
+                  localizations.appleReauthOptional,
+                  style: theme.textTheme.bodySmall,
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: SignInWithAppleButton(
+                    onPressed: _isAppleSigningIn ? null : _signInWithApple,
+                    text: localizations.signInWithAppleAgain,
+                    iconAlignment: SignInWithAppleIconAlignment.left,
+                  ),
+                ),
+                if (_appleCredential != null) ...[
+                  const SizedBox(height: 6),
+                  Text(localizations.appleSignInComplete),
                 ],
               ],
             ],
@@ -725,7 +791,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
 
     try {
-      await accountService.deleteAccount(idToken: _googleIdToken);
+      await accountService.deleteAccount(
+        idToken: _appleCredential?.identityToken ?? _googleIdToken,
+      );
 
       if (context.mounted) {
         Navigator.of(context).pop(); // Close loading dialog

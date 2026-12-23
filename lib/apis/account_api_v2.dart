@@ -143,6 +143,33 @@ class AccountApiV2 extends BaseApi {
     );
   }
 
+  /// Authenticate with an Apple identity token and authorization code.
+  Future<ApiResponseV2<Map<String, dynamic>>> appleLogin(
+    String idToken,
+    String authorizationCode,
+  ) async {
+    validateInput({'idToken': idToken, 'authorizationCode': authorizationCode});
+    if (idToken.trim().isEmpty) {
+      throw DataException.validation('idToken', 'Apple ID token is required');
+    }
+    if (authorizationCode.trim().isEmpty) {
+      throw DataException.validation(
+        'authorizationCode',
+        'Apple authorization code is required',
+      );
+    }
+
+    return await post<Map<String, dynamic>>(
+      ApiConstants.authAppleLogin,
+      data: {
+        ApiConstants.paramIdToken: idToken,
+        ApiConstants.paramAuthorizationCode: authorizationCode,
+      },
+      options: createAnonymousOptions(),
+      fromJson: (json) => json as Map<String, dynamic>,
+    );
+  }
+
   /// Refresh authentication token
   ///
   /// [currentToken] is the still-valid access token being renewed.

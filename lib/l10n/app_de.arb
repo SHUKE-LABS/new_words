@@ -442,5 +442,12 @@
   "googleReauthOptional": "Optional: Google-only-Konten können sich erneut mit Google authentifizieren.",
   "signInWithGoogleAgain": "Erneut mit Google anmelden",
   "googleSignInComplete": "Google-Anmeldung abgeschlossen.",
+  "signInWithApple": "Mit Apple anmelden",
+  "appleSignInFailed": "Apple-Anmeldung fehlgeschlagen.",
+  "appleSignInUnavailable": "Apple-Anmeldung ist in diesem Build nicht verfügbar.",
+  "appleSignInCanceled": "Apple-Anmeldung abgebrochen.",
+  "appleReauthOptional": "Optional: Apple-only-Konten können sich erneut mit Apple authentifizieren.",
+  "signInWithAppleAgain": "Erneut mit Apple anmelden",
+  "appleSignInComplete": "Apple-Anmeldung abgeschlossen.",
   "websiteLabel": "Website:"
 }

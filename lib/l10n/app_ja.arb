@@ -442,5 +442,12 @@
   "googleReauthOptional": "任意：Google のみのアカウントは Google で再認証できます。",
   "signInWithGoogleAgain": "もう一度 Google でログイン",
   "googleSignInComplete": "Google ログインが完了しました。",
+  "signInWithApple": "Apple でサインイン",
+  "appleSignInFailed": "Apple ログインに失敗しました。",
+  "appleSignInUnavailable": "このビルドでは Apple ログインを利用できません。",
+  "appleSignInCanceled": "Apple ログインをキャンセルしました。",
+  "appleReauthOptional": "任意：Apple のみのアカウントは Apple で再認証できます。",
+  "signInWithAppleAgain": "もう一度 Apple でログイン",
+  "appleSignInComplete": "Apple ログインが完了しました。",
   "websiteLabel": "ウェブサイト："
 }

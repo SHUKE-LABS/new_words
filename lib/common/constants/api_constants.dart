@@ -14,6 +14,7 @@ class ApiConstants {
   static const String authLogin = '/auth/login';
   static const String authRegister = '/auth/register';
   static const String authGoogleLogin = '/Auth/GoogleLogin';
+  static const String authAppleLogin = '/Auth/AppleLogin';
   static const String accountRefreshToken = '/account/refreshToken';
   static const String userMyProfile = '/User/MyProfile';
   static const String accountSendVerificationEmail =
@@ -107,6 +108,7 @@ class ApiConstants {
   static const String paramNativeLanguage = 'nativeLanguage';
   static const String paramLearningLanguage = 'learningLanguage';
   static const String paramIdToken = 'idToken';
+  static const String paramAuthorizationCode = 'authorizationCode';
   static const String paramPageNumber = 'pageNumber';
   static const String paramPageSize = 'pageSize';
   static const String paramLocalTimezone = 'localTimezone';
@@ -132,6 +134,7 @@ class ApiConstants {
     authLogin,
     authRegister,
     authGoogleLogin,
+    authAppleLogin,
     accountRefreshToken,
     userMyProfile,
     accountSendVerificationEmail,
@@ -194,6 +197,7 @@ class ApiConstants {
       authLogin,
       authRegister,
       authGoogleLogin,
+      authAppleLogin,
       accountRefreshToken,
       userMyProfile,
       accountSendVerificationEmail,

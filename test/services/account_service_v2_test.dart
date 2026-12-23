@@ -263,6 +263,57 @@ API_BASE_URL=https://test.example.com
       );
     });
 
+    group('appleLogin', () {
+      test('stores the regular NewWords session after Apple login', () async {
+        final apiResponse = ApiResponseV2<Map<String, dynamic>>.success({
+          'token': 'apple-session-token',
+          'userId': 10,
+          'email': 'apple@example.com',
+          'nativeLanguage': 'en',
+          'currentLearningLanguage': 'zh',
+        }, statusCode: 200);
+
+        when(
+          mockApi.appleLogin('apple-id-token', 'apple-authorization-code'),
+        ).thenAnswer((_) async => apiResponse);
+        when(mockUserSettingsService.getAll()).thenAnswer((_) async => []);
+
+        await service.appleLogin('apple-id-token', 'apple-authorization-code');
+
+        verify(
+          mockApi.appleLogin('apple-id-token', 'apple-authorization-code'),
+        ).called(1);
+        expect(UserSession().token, 'apple-session-token');
+        expect(UserSession().email, 'apple@example.com');
+      });
+
+      test(
+        'preserves the server business message for an invalid token',
+        () async {
+          const message = 'Invalid or expired sign-in ID token';
+          when(
+            mockApi.appleLogin('apple-id-token', 'apple-authorization-code'),
+          ).thenAnswer(
+            (_) async => ApiResponseV2<Map<String, dynamic>>.error(
+              message,
+              statusCode: 200,
+            ),
+          );
+
+          await expectLater(
+            service.appleLogin('apple-id-token', 'apple-authorization-code'),
+            throwsA(
+              isA<ApiBusinessException>().having(
+                (error) => error.message,
+                'message',
+                message,
+              ),
+            ),
+          );
+        },
+      );
+    });
+
     group('logout', () {
       test('successfully logs out user', () async {
         // Setup initial session
