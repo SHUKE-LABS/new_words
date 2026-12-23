@@ -5,7 +5,6 @@ import 'package:get_it/get_it.dart';
 import 'package:mockito/mockito.dart';
 import 'package:new_words/apis/settings_api_v2.dart';
 import 'package:new_words/common/constants/constants.dart';
-import 'package:new_words/common/constants/language_constants.dart';
 import 'package:new_words/entities/language.dart';
 import 'package:new_words/features/auth/presentation/language_setup_screen.dart';
 import 'package:new_words/features/auth/presentation/login_screen.dart';
