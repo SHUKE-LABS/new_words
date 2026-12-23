@@ -139,7 +139,6 @@
   "passwordMinLength": "密码至少需要6个字符",
   "passwordsDoNotMatch": "密码不匹配",
   "pleaseSelectBothLanguages": "请选择母语和学习语言。",
-  "languagesCannotBeSame": "母语和学习语言不能相同。",
   "registrationFailed": "注册失败。请重试。",
   "errorLoadingStories": "加载故事错误",
   "failedToGenerateStories": "生成故事失败：",
@@ -414,7 +413,6 @@
       "version": { "type": "String" }
     }
   },
-  "languagesMustDiffer": "母语和学习语言不能相同",
   "pleaseTypeConfirmation": "请输入“{text}”以确认删除",
   "@pleaseTypeConfirmation": {
     "placeholders": {

@@ -5,6 +5,7 @@ class User {
   int createdAt;
   String? nativeLanguage; // Added
   String? currentLearningLanguage; // Added
+  bool? languageSetupCompleted;
   bool emailVerified;
 
   User({
@@ -14,6 +15,7 @@ class User {
     required this.createdAt,
     this.nativeLanguage, // Added
     this.currentLearningLanguage, // Added
+    this.languageSetupCompleted,
     this.emailVerified = true,
   });
 
@@ -28,6 +30,7 @@ class User {
       nativeLanguage: json['nativeLanguage'] as String?, // Added
       currentLearningLanguage:
           json['currentLearningLanguage'] as String?, // Added
+      languageSetupCompleted: json['languageSetupCompleted'] as bool?,
       emailVerified: _parseEmailVerified(json['emailVerified']),
     );
   }
@@ -62,6 +65,7 @@ class User {
     data['createdAt'] = createdAt;
     data['nativeLanguage'] = nativeLanguage; // Added
     data['currentLearningLanguage'] = currentLearningLanguage; // Added
+    data['languageSetupCompleted'] = languageSetupCompleted;
     data['emailVerified'] = emailVerified;
     return data;
   }

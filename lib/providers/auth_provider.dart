@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:new_words/common/navigation/app_navigator.dart';
 import 'package:new_words/services/account_service_v2.dart';
@@ -22,14 +24,10 @@ class AuthProvider with ChangeNotifier {
 
   /// Whether the signed-in user still has to choose their languages.
   ///
-  /// Google and Apple sign-in create an account without asking, and the API
-  /// then stores the same default for both languages. Every place that lets a
-  /// user choose requires the two to differ, so equal means "never chosen".
+  /// The API owns this decision. A missing field is a legacy session and is
+  /// treated as complete; equal language codes are a valid deliberate choice.
   bool get needsLanguageSetup {
-    final session = UserSession();
-    return isAuthenticated &&
-        session.nativeLanguage != null &&
-        session.nativeLanguage == session.currentLearningLanguage;
+    return isAuthenticated && UserSession().languageSetupCompleted == false;
   }
 
   bool get isLoading => _isLoading;
@@ -94,6 +92,9 @@ class AuthProvider with ChangeNotifier {
           await _accountService.setUserSession(
             tokenFromInit: _token,
           ); // Ensure session is populated
+          if (UserSession().languageSetupCompleted == false) {
+            _reconcilePendingLanguageSetup();
+          }
         } else {
           _token = null; // Token is invalid or expired
           await _accountService.logout(); // Clear any stale session data
@@ -224,6 +225,30 @@ class AuthProvider with ChangeNotifier {
   ) async {
     await _accountService.updateUserLanguages(nativeLanguage, learningLanguage);
     notifyListeners();
+  }
+
+  void _reconcilePendingLanguageSetup() {
+    final expectedToken = UserSession().token;
+    if (expectedToken == null || expectedToken.isEmpty) return;
+
+    unawaited(() async {
+      try {
+        final profile = await _accountService.getMyProfile();
+        if (UserSession().token != expectedToken) return;
+
+        final completed = profile.languageSetupCompleted;
+        if (completed == null) return;
+
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setBool(StorageKeys.userLanguageSetupCompleted, completed);
+        UserSession().languageSetupCompleted = completed;
+        if (hasListeners) notifyListeners();
+      } catch (e) {
+        // Keep the explicit local pending state when the server confirmation
+        // cannot be read; equality is never a fallback signal.
+        debugPrint('AuthProvider: language setup reconciliation failed: $e');
+      }
+    }());
   }
 
   Future<void> logout() async {

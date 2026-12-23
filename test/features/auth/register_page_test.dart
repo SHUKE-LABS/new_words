@@ -122,6 +122,16 @@ void main() {
     await tester.pump();
   }
 
+  Future<void> selectSameLanguages(WidgetTester tester) async {
+    final dropdowns = find.byType(DropdownButtonFormField<String>);
+    for (final dropdown in [dropdowns.at(0), dropdowns.at(1)]) {
+      await tester.tap(dropdown);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('English').last);
+      await tester.pump();
+    }
+  }
+
   testWidgets('uses the themed mascot and preserves register field order', (
     tester,
   ) async {
@@ -208,6 +218,24 @@ void main() {
 
     registerGate.complete();
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('accepts identical native and learning languages', (
+    tester,
+  ) async {
+    useTallView(tester);
+    when(accountService.register(any, any, any, any)).thenAnswer((_) async {});
+    when(accountService.getToken()).thenAnswer((_) async => 'test-token');
+    await pumpRegister(tester);
+    await fillRegistration(tester);
+    await selectSameLanguages(tester);
+
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Register'));
+    await tester.pumpAndSettle();
+
+    verify(
+      accountService.register('person@example.com', 'secret', 'en', 'en'),
+    ).called(1);
   });
 
   testWidgets('validates both language dropdowns before registering', (

@@ -10,6 +10,7 @@ void main() {
       'createdAt': 1704067200,
       'nativeLanguage': 'en',
       'currentLearningLanguage': 'zh',
+      'languageSetupCompleted': false,
     });
 
     expect(user.userId, 42);
@@ -18,6 +19,7 @@ void main() {
     expect(user.createdAt, 1704067200);
     expect(user.nativeLanguage, 'en');
     expect(user.currentLearningLanguage, 'zh');
+    expect(user.languageSetupCompleted, isFalse);
     expect(user.emailVerified, isFalse);
   });
 
@@ -35,6 +37,7 @@ void main() {
     expect(user.email, isEmpty);
     expect(user.createdAt, 0);
     expect(user.emailVerified, isTrue);
+    expect(user.languageSetupCompleted, isNull);
     expect(user.toJson()['emailVerified'], isTrue);
   });
 }

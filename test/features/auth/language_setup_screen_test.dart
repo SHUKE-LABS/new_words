@@ -6,6 +6,7 @@ import 'package:mockito/mockito.dart';
 import 'package:new_words/apis/settings_api_v2.dart';
 import 'package:new_words/common/constants/constants.dart';
 import 'package:new_words/entities/language.dart';
+import 'package:new_words/entities/user.dart';
 import 'package:new_words/features/auth/presentation/language_setup_screen.dart';
 import 'package:new_words/features/auth/presentation/login_screen.dart';
 import 'package:new_words/generated/app_localizations.dart';
@@ -45,14 +46,24 @@ void main() {
       when(accountService.isValidToken()).thenAnswer((_) async => true);
       when(
         accountService.setUserSession(tokenFromInit: anyNamed('tokenFromInit')),
-      ).thenAnswer((_) async {});
+      ).thenAnswer((_) async {
+        UserSession().token = 'stored-token';
+      });
       when(accountService.logout()).thenAnswer((_) async {});
+      when(accountService.getMyProfile()).thenAnswer(
+        (_) async => User(
+          email: 'user@example.com',
+          createdAt: 0,
+          languageSetupCompleted: false,
+        ),
+      );
       when(accountService.updateUserLanguages(any, any)).thenAnswer((
         call,
       ) async {
         UserSession().nativeLanguage = call.positionalArguments[0] as String;
         UserSession().currentLearningLanguage =
             call.positionalArguments[1] as String;
+        UserSession().languageSetupCompleted = true;
       });
 
       GetIt.I.reset();
@@ -66,17 +77,20 @@ void main() {
       UserSession()
         ..token = null
         ..nativeLanguage = null
-        ..currentLearningLanguage = null;
+        ..currentLearningLanguage = null
+        ..languageSetupCompleted = null;
     });
 
     Future<void> pumpApp(
       WidgetTester tester, {
       required String native,
       required String learning,
+      required bool? completed,
     }) async {
       UserSession()
         ..nativeLanguage = native
-        ..currentLearningLanguage = learning;
+        ..currentLearningLanguage = learning
+        ..languageSetupCompleted = completed;
       await tester.pumpWidget(
         MultiProvider(
           providers: [
@@ -110,7 +124,7 @@ void main() {
       tester,
     ) async {
       useDeviceLocale(tester, const Locale('zh', 'CN'));
-      await pumpApp(tester, native: 'en', learning: 'en');
+      await pumpApp(tester, native: 'en', learning: 'en', completed: false);
 
       expect(find.byType(LanguageSetupScreen), findsOneWidget);
       expect(find.text('shell'), findsNothing);
@@ -127,7 +141,7 @@ void main() {
       when(
         accountService.updateUserLanguages(any, any),
       ).thenAnswer((_) async => throw Exception('offline'));
-      await pumpApp(tester, native: 'en', learning: 'en');
+      await pumpApp(tester, native: 'en', learning: 'en', completed: false);
 
       await tester.tap(find.byType(ElevatedButton));
       await tester.pumpAndSettle();
@@ -137,7 +151,7 @@ void main() {
     });
 
     testWidgets('the only other way out is signing out', (tester) async {
-      await pumpApp(tester, native: 'en', learning: 'en');
+      await pumpApp(tester, native: 'en', learning: 'en', completed: false);
 
       await tester.tap(find.byType(TextButton));
       await tester.pumpAndSettle();
@@ -149,10 +163,38 @@ void main() {
     testWidgets('an account with two languages goes straight in', (
       tester,
     ) async {
-      await pumpApp(tester, native: 'zh-CN', learning: 'en');
+      await pumpApp(tester, native: 'zh-CN', learning: 'en', completed: true);
 
       expect(find.byType(LanguageSetupScreen), findsNothing);
       expect(find.text('shell'), findsOneWidget);
+    });
+
+    testWidgets('legacy equal languages do not imply pending setup', (
+      tester,
+    ) async {
+      await pumpApp(tester, native: 'en', learning: 'en', completed: null);
+
+      expect(find.byType(LanguageSetupScreen), findsNothing);
+      expect(find.text('shell'), findsOneWidget);
+    });
+
+    testWidgets('server completion clears a stale pending restart state', (
+      tester,
+    ) async {
+      when(accountService.getMyProfile()).thenAnswer(
+        (_) async => User(
+          email: 'user@example.com',
+          createdAt: 0,
+          languageSetupCompleted: true,
+        ),
+      );
+      await pumpApp(tester, native: 'en', learning: 'en', completed: false);
+
+      expect(find.byType(LanguageSetupScreen), findsNothing);
+      expect(find.text('shell'), findsOneWidget);
+      expect(UserSession().languageSetupCompleted, isTrue);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool(StorageKeys.userLanguageSetupCompleted), isTrue);
     });
   });
 

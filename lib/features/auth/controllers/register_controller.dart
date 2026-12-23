@@ -165,10 +165,6 @@ class RegisterController {
       );
       return false;
     }
-    if (selectedNativeLanguage == selectedLearningLanguage) {
-      Util.showError(scaffoldMessenger, localizations.languagesCannotBeSame);
-      return false;
-    }
     return true;
   }
 

@@ -166,7 +166,6 @@
   "passwordMinLength": "Password must be at least 6 characters",
   "passwordsDoNotMatch": "Passwords do not match",
   "pleaseSelectBothLanguages": "Please select both native and learning languages.",
-  "languagesCannotBeSame": "Native and learning languages cannot be the same.",
   "registrationFailed": "Registration failed. Please try again.",
   "errorLoadingStories": "Error loading stories",
   "failedToGenerateStories": "Failed to generate stories:",
@@ -449,7 +448,6 @@
       "version": { "type": "String" }
     }
   },
-  "languagesMustDiffer": "Native language and learning language must be different",
   "pleaseTypeConfirmation": "Please type \"{text}\" to confirm deletion",
   "@pleaseTypeConfirmation": {
     "placeholders": {

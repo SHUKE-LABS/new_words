@@ -139,7 +139,6 @@
   "passwordMinLength": "パスワードは6文字以上である必要があります",
   "passwordsDoNotMatch": "パスワードが一致しません",
   "pleaseSelectBothLanguages": "母国語と学習言語の両方を選択してください。",
-  "languagesCannotBeSame": "母国語と学習言語を同じにすることはできません。",
   "registrationFailed": "登録に失敗しました。もう一度お試しください。",
   "errorLoadingStories": "ストーリーの読み込みエラー",
   "failedToGenerateStories": "ストーリーの生成に失敗しました：",
@@ -409,7 +408,6 @@
       "version": { "type": "String" }
     }
   },
-  "languagesMustDiffer": "母語と学習言語は異なる必要があります",
   "pleaseTypeConfirmation": "削除を確認するには「{text}」と入力してください",
   "@pleaseTypeConfirmation": {
     "placeholders": {

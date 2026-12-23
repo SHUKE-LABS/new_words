@@ -58,6 +58,7 @@ API_BASE_URL=https://test.example.com
       UserSession().token = null;
       UserSession().nativeLanguage = null;
       UserSession().currentLearningLanguage = null;
+      UserSession().languageSetupCompleted = null;
       UserSession().userSettings = null;
     });
 
@@ -71,6 +72,7 @@ API_BASE_URL=https://test.example.com
           'email': email,
           'nativeLanguage': 'en',
           'currentLearningLanguage': 'zh',
+          'languageSetupCompleted': true,
         };
 
         final apiResponse = ApiResponseV2<Map<String, dynamic>>.success(
@@ -94,6 +96,7 @@ API_BASE_URL=https://test.example.com
         expect(UserSession().token, equals('mock-jwt-token'));
         expect(UserSession().nativeLanguage, equals('en'));
         expect(UserSession().currentLearningLanguage, equals('zh'));
+        expect(UserSession().languageSetupCompleted, isTrue);
 
         // Verify SharedPreferences was updated
         final prefs = await SharedPreferences.getInstance();
@@ -140,6 +143,28 @@ API_BASE_URL=https://test.example.com
           throwsA(isA<DataException>()),
         );
       });
+
+      test('legacy login clears a previous account completion state', () async {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setBool(StorageKeys.userLanguageSetupCompleted, false);
+
+        final apiResponse = ApiResponseV2<Map<String, dynamic>>.success({
+          'token': 'legacy-session-token',
+          'userId': 3,
+          'email': 'legacy@example.com',
+          'nativeLanguage': 'en',
+          'currentLearningLanguage': 'en',
+        }, statusCode: 200);
+        when(
+          mockApi.login('legacy@example.com', 'Legacy123!'),
+        ).thenAnswer((_) async => apiResponse);
+        when(mockUserSettingsService.getAll()).thenAnswer((_) async => []);
+
+        await service.login('legacy@example.com', 'Legacy123!');
+
+        expect(UserSession().languageSetupCompleted, isNull);
+        expect(prefs.getBool(StorageKeys.userLanguageSetupCompleted), isNull);
+      });
     });
 
     group('register', () {
@@ -154,6 +179,7 @@ API_BASE_URL=https://test.example.com
           'email': email,
           'nativeLanguage': nativeLanguage,
           'currentLearningLanguage': learningLanguage,
+          'languageSetupCompleted': true,
         };
 
         final apiResponse = ApiResponseV2<Map<String, dynamic>>.success(
@@ -181,6 +207,7 @@ API_BASE_URL=https://test.example.com
         expect(UserSession().email, equals(email));
         expect(UserSession().nativeLanguage, equals(nativeLanguage));
         expect(UserSession().currentLearningLanguage, equals(learningLanguage));
+        expect(UserSession().languageSetupCompleted, isTrue);
       });
 
       test('throws exception for registration error', () async {
@@ -210,6 +237,7 @@ API_BASE_URL=https://test.example.com
           'email': 'google@example.com',
           'nativeLanguage': 'en',
           'currentLearningLanguage': 'zh',
+          'languageSetupCompleted': false,
         }, statusCode: 200);
 
         when(
@@ -236,6 +264,7 @@ API_BASE_URL=https://test.example.com
         ).called(1);
         expect(UserSession().token, 'google-session-token');
         expect(UserSession().email, 'google@example.com');
+        expect(UserSession().languageSetupCompleted, isFalse);
       });
 
       test(
@@ -271,6 +300,7 @@ API_BASE_URL=https://test.example.com
           'email': 'apple@example.com',
           'nativeLanguage': 'en',
           'currentLearningLanguage': 'zh',
+          'languageSetupCompleted': false,
         }, statusCode: 200);
 
         when(
@@ -285,6 +315,7 @@ API_BASE_URL=https://test.example.com
         ).called(1);
         expect(UserSession().token, 'apple-session-token');
         expect(UserSession().email, 'apple@example.com');
+        expect(UserSession().languageSetupCompleted, isFalse);
       });
 
       test(
@@ -320,6 +351,7 @@ API_BASE_URL=https://test.example.com
         UserSession().id = 1;
         UserSession().email = 'test@example.com';
         UserSession().token = 'some-token';
+        UserSession().languageSetupCompleted = true;
 
         await service.logout();
 
@@ -327,6 +359,7 @@ API_BASE_URL=https://test.example.com
         expect(UserSession().id, isNull);
         expect(UserSession().email, isNull);
         expect(UserSession().token, isNull);
+        expect(UserSession().languageSetupCompleted, isNull);
 
         // Verify SharedPreferences was cleared
         final prefs = await SharedPreferences.getInstance();
@@ -343,6 +376,7 @@ API_BASE_URL=https://test.example.com
           createdAt: 1704067200,
           nativeLanguage: 'en',
           currentLearningLanguage: 'zh',
+          languageSetupCompleted: true,
         );
 
         final apiResponse = ApiResponseV2<User>.success(user, statusCode: 200);
@@ -353,6 +387,7 @@ API_BASE_URL=https://test.example.com
 
         expect(result.email, equals('user@example.com'));
         expect(result.nativeLanguage, equals('en'));
+        expect(result.languageSetupCompleted, isTrue);
         verify(mockApi.getMyProfile()).called(1);
       });
 
@@ -454,6 +489,21 @@ API_BASE_URL=https://test.example.com
         final prefs = await SharedPreferences.getInstance();
         expect(prefs.getString(StorageKeys.userNativeLanguage), equals('en'));
         expect(prefs.getString(StorageKeys.userLearningLanguage), equals('fr'));
+        expect(UserSession().languageSetupCompleted, isTrue);
+        expect(prefs.getBool(StorageKeys.userLanguageSetupCompleted), isTrue);
+      });
+
+      test('same-language update marks setup complete', () async {
+        when(mockApi.updateLanguages(any, any)).thenAnswer(
+          (_) async => ApiResponseV2<void>.success(null, statusCode: 200),
+        );
+
+        await service.updateUserLanguages('en', 'en');
+
+        verify(mockApi.updateLanguages('en', 'en')).called(1);
+        expect(UserSession().nativeLanguage, 'en');
+        expect(UserSession().currentLearningLanguage, 'en');
+        expect(UserSession().languageSetupCompleted, isTrue);
       });
 
       test('throws exception for API error', () async {
@@ -465,6 +515,9 @@ API_BASE_URL=https://test.example.com
         when(
           mockApi.updateLanguages(any, any),
         ).thenAnswer((_) async => apiResponse);
+        UserSession().languageSetupCompleted = false;
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setBool(StorageKeys.userLanguageSetupCompleted, false);
 
         expect(
           () => service.updateUserLanguages('invalid', 'fr'),
@@ -474,6 +527,8 @@ API_BASE_URL=https://test.example.com
         // Verify UserSession was not updated on error
         expect(UserSession().nativeLanguage, isNull);
         expect(UserSession().currentLearningLanguage, isNull);
+        expect(UserSession().languageSetupCompleted, isFalse);
+        expect(prefs.getBool(StorageKeys.userLanguageSetupCompleted), isFalse);
       });
     });
 
@@ -770,12 +825,15 @@ API_BASE_URL=https://test.example.com
           mockTokenUtils.decodeToken(token),
         ).thenAnswer((_) async => payload);
         when(mockUserSettingsService.getAll()).thenAnswer((_) async => []);
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setBool(StorageKeys.userLanguageSetupCompleted, false);
 
         await service.setUserSession(tokenFromInit: token);
 
         expect(UserSession().id, equals(123));
         expect(UserSession().email, equals('user@example.com'));
         expect(UserSession().token, equals(token));
+        expect(UserSession().languageSetupCompleted, isFalse);
         verify(mockUserSettingsService.getAll()).called(1);
       });
 

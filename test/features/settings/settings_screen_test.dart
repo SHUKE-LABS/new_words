@@ -14,6 +14,7 @@ import 'package:new_words/entities/language.dart';
 import 'package:new_words/entities/user.dart';
 import 'package:new_words/features/settings/presentation/delete_account_screen.dart';
 import 'package:new_words/features/settings/presentation/settings_screen.dart';
+import 'package:new_words/features/settings/presentation/language_selection_dialog.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/providers/auth_provider.dart';
 import 'package:new_words/providers/locale_provider.dart';
@@ -168,6 +169,7 @@ void main() {
     await GetIt.I.reset();
     UserSession().nativeLanguage = null;
     UserSession().currentLearningLanguage = null;
+    UserSession().languageSetupCompleted = null;
   });
 
   Future<void> pumpSettings(
@@ -306,6 +308,49 @@ void main() {
     final settingsContext = tester.element(find.byType(SettingsScreen));
     expect(Theme.of(settingsContext).brightness, Brightness.dark);
     expect(settingsContext.newWordsPalette, same(NewWordsColors.dark));
+  });
+
+  testWidgets('Settings accepts and reopens identical languages', (
+    tester,
+  ) async {
+    UserSession()
+      ..nativeLanguage = 'en'
+      ..currentLearningLanguage = 'en';
+    await pumpSettings(tester, _FakeAccountService());
+
+    await tester.tap(find.widgetWithText(ListTile, 'Native Language'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LanguageSelectionDialog), findsOneWidget);
+    final dropdowns = find.byType(DropdownButtonFormField<String>);
+    for (final dropdown in [dropdowns.at(0), dropdowns.at(1)]) {
+      await tester.tap(dropdown);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('English').last);
+      await tester.pump();
+    }
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Save'));
+    await tester.pumpAndSettle();
+
+    expect(UserSession().nativeLanguage, 'en');
+    expect(UserSession().currentLearningLanguage, 'en');
+
+    await tester.tap(find.widgetWithText(ListTile, 'Native Language'));
+    await tester.pumpAndSettle();
+    final reopened = find.byType(DropdownButtonFormField<String>);
+    expect(
+      tester
+          .widget<DropdownButtonFormField<String>>(reopened.at(0))
+          .initialValue,
+      'en',
+    );
+    expect(
+      tester
+          .widget<DropdownButtonFormField<String>>(reopened.at(1))
+          .initialValue,
+      'en',
+    );
+    expect(find.textContaining('must be different'), findsNothing);
   });
 
   test('theme mode defaults to system with no saved preference', () async {

@@ -70,28 +70,22 @@ class _LanguageSelectionDialogState extends State<LanguageSelectionDialog> {
   }
 
   void _validateSelectedLanguages() {
-    final availableCodes =
-        _availableLanguages.map((lang) => lang.code).toList();
+    final availableCodes = _availableLanguages
+        .map((lang) => lang.code)
+        .toList();
 
     // If current native language is not in the available list, default to 'en'
     if (!availableCodes.contains(_selectedNativeLanguage)) {
-      _selectedNativeLanguage =
-          availableCodes.contains('en') ? 'en' : availableCodes.first;
+      _selectedNativeLanguage = availableCodes.contains('en')
+          ? 'en'
+          : availableCodes.first;
     }
 
     // If current learning language is not in the available list, default to 'en' or first available
     if (!availableCodes.contains(_selectedLearningLanguage)) {
-      _selectedLearningLanguage =
-          availableCodes.contains('en') ? 'en' : availableCodes.first;
-    }
-
-    // Ensure they are different
-    if (_selectedNativeLanguage == _selectedLearningLanguage &&
-        availableCodes.length > 1) {
-      _selectedLearningLanguage = availableCodes.firstWhere(
-        (code) => code != _selectedNativeLanguage,
-        orElse: () => availableCodes.first,
-      );
+      _selectedLearningLanguage = availableCodes.contains('en')
+          ? 'en'
+          : availableCodes.first;
     }
   }
 
@@ -112,7 +106,9 @@ class _LanguageSelectionDialogState extends State<LanguageSelectionDialog> {
   }
 
   bool _isValidSelection() {
-    return _selectedNativeLanguage != _selectedLearningLanguage;
+    final availableCodes = _availableLanguages.map((lang) => lang.code);
+    return availableCodes.contains(_selectedNativeLanguage) &&
+        availableCodes.contains(_selectedLearningLanguage);
   }
 
   @override
@@ -171,79 +167,63 @@ class _LanguageSelectionDialogState extends State<LanguageSelectionDialog> {
       contentPadding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 440),
-        child:
-            _isLoadingLanguages
-                ? Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    CircularProgressIndicator(color: colors.accent),
-                    const SizedBox(height: 16),
-                    Text(localizations.loadingLanguagesText),
-                  ],
-                )
-                : Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    DropdownButtonFormField<String>(
-                      initialValue: _selectedNativeLanguage,
-                      decoration: dropdownDecoration(
-                        localizations.nativeLanguageLabel,
-                      ),
-                      items:
-                          _availableLanguages.map((language) {
-                            return DropdownMenuItem<String>(
-                              value: language.code,
-                              child: Text(language.name),
-                            );
-                          }).toList(),
-                      onChanged:
-                          _isLoading || _isLoadingLanguages
-                              ? null
-                              : (String? newValue) {
-                                if (newValue != null) {
-                                  setState(() {
-                                    _selectedNativeLanguage = newValue;
-                                  });
-                                }
-                              },
+        child: _isLoadingLanguages
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CircularProgressIndicator(color: colors.accent),
+                  const SizedBox(height: 16),
+                  Text(localizations.loadingLanguagesText),
+                ],
+              )
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DropdownButtonFormField<String>(
+                    initialValue: _selectedNativeLanguage,
+                    decoration: dropdownDecoration(
+                      localizations.nativeLanguageLabel,
                     ),
-                    const SizedBox(height: 16),
-                    DropdownButtonFormField<String>(
-                      initialValue: _selectedLearningLanguage,
-                      decoration: dropdownDecoration(
-                        localizations.learningLanguageLabel,
-                      ),
-                      items:
-                          _availableLanguages.map((language) {
-                            return DropdownMenuItem<String>(
-                              value: language.code,
-                              child: Text(language.name),
-                            );
-                          }).toList(),
-                      onChanged:
-                          _isLoading || _isLoadingLanguages
-                              ? null
-                              : (String? newValue) {
-                                if (newValue != null) {
-                                  setState(() {
-                                    _selectedLearningLanguage = newValue;
-                                  });
-                                }
-                              },
+                    items: _availableLanguages.map((language) {
+                      return DropdownMenuItem<String>(
+                        value: language.code,
+                        child: Text(language.name),
+                      );
+                    }).toList(),
+                    onChanged: _isLoading || _isLoadingLanguages
+                        ? null
+                        : (String? newValue) {
+                            if (newValue != null) {
+                              setState(() {
+                                _selectedNativeLanguage = newValue;
+                              });
+                            }
+                          },
+                  ),
+                  const SizedBox(height: 16),
+                  DropdownButtonFormField<String>(
+                    initialValue: _selectedLearningLanguage,
+                    decoration: dropdownDecoration(
+                      localizations.learningLanguageLabel,
                     ),
-                    if (!_isValidSelection())
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: Text(
-                          localizations.languagesMustDiffer,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colors.danger,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
+                    items: _availableLanguages.map((language) {
+                      return DropdownMenuItem<String>(
+                        value: language.code,
+                        child: Text(language.name),
+                      );
+                    }).toList(),
+                    onChanged: _isLoading || _isLoadingLanguages
+                        ? null
+                        : (String? newValue) {
+                            if (newValue != null) {
+                              setState(() {
+                                _selectedLearningLanguage = newValue;
+                              });
+                            }
+                          },
+                  ),
+                ],
+              ),
       ),
       actionsPadding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
       actions: [
@@ -251,11 +231,9 @@ class _LanguageSelectionDialogState extends State<LanguageSelectionDialog> {
           children: [
             Expanded(
               child: TextButton(
-                onPressed:
-                    _isLoading || _isLoadingLanguages
-                        ? null
-                        : widget.onSignOut ??
-                            () => Navigator.of(context).pop(),
+                onPressed: _isLoading || _isLoadingLanguages
+                    ? null
+                    : widget.onSignOut ?? () => Navigator.of(context).pop(),
                 style: TextButton.styleFrom(
                   foregroundColor: colors.accent,
                   textStyle: theme.textTheme.labelLarge?.copyWith(
@@ -280,40 +258,40 @@ class _LanguageSelectionDialogState extends State<LanguageSelectionDialog> {
               child: ElevatedButton(
                 onPressed:
                     _isLoading || _isLoadingLanguages || !_isValidSelection()
-                        ? null
-                        : () async {
-                          setState(() {
-                            _isLoading = true;
-                          });
+                    ? null
+                    : () async {
+                        setState(() {
+                          _isLoading = true;
+                        });
 
-                          try {
-                            await widget.onLanguagesSelected(
-                              _selectedNativeLanguage,
-                              _selectedLearningLanguage,
-                            );
-                            if (context.mounted && widget.onSignOut == null) {
-                              Navigator.of(context).pop();
-                            }
-                          } catch (e) {
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    '${localizations.failedToUpdateLanguages} '
-                                    '${e.toString()}',
-                                  ),
-                                  backgroundColor: colors.danger,
-                                ),
-                              );
-                            }
-                          } finally {
-                            if (mounted) {
-                              setState(() {
-                                _isLoading = false;
-                              });
-                            }
+                        try {
+                          await widget.onLanguagesSelected(
+                            _selectedNativeLanguage,
+                            _selectedLearningLanguage,
+                          );
+                          if (context.mounted && widget.onSignOut == null) {
+                            Navigator.of(context).pop();
                           }
-                        },
+                        } catch (e) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  '${localizations.failedToUpdateLanguages} '
+                                  '${e.toString()}',
+                                ),
+                                backgroundColor: colors.danger,
+                              ),
+                            );
+                          }
+                        } finally {
+                          if (mounted) {
+                            setState(() {
+                              _isLoading = false;
+                            });
+                          }
+                        }
+                      },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: colors.accent,
                   foregroundColor: colors.surface,
@@ -326,17 +304,16 @@ class _LanguageSelectionDialogState extends State<LanguageSelectionDialog> {
                   padding: const EdgeInsets.symmetric(vertical: 11),
                   shape: RoundedRectangleBorder(borderRadius: radii.pill),
                 ),
-                child:
-                    _isLoading
-                        ? SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: colors.surface,
-                          ),
-                        )
-                        : Text(localizations.saveButton),
+                child: _isLoading
+                    ? SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: colors.surface,
+                        ),
+                      )
+                    : Text(localizations.saveButton),
               ),
             ),
           ],

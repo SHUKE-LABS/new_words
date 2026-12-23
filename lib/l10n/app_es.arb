@@ -139,7 +139,6 @@
   "passwordMinLength": "La contraseña debe tener al menos 6 caracteres",
   "passwordsDoNotMatch": "Las contraseñas no coinciden",
   "pleaseSelectBothLanguages": "Por favor selecciona tanto el idioma nativo como el de aprendizaje.",
-  "languagesCannotBeSame": "El idioma nativo y el de aprendizaje no pueden ser el mismo.",
   "registrationFailed": "Error en el registro. Por favor intenta de nuevo.",
   "errorLoadingStories": "Error al cargar historias",
   "failedToGenerateStories": "Error al generar historias:",
@@ -409,7 +408,6 @@
       "version": { "type": "String" }
     }
   },
-  "languagesMustDiffer": "El idioma nativo y el idioma de aprendizaje deben ser diferentes",
   "pleaseTypeConfirmation": "Escribe \"{text}\" para confirmar la eliminación",
   "@pleaseTypeConfirmation": {
     "placeholders": {

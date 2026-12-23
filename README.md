@@ -102,10 +102,10 @@ The Android plugin requires minSdk 21; this app already inherits Flutter's
 `flutter.minSdkVersion`. iOS already uses a compatible Podfile deployment
 target, and the reversed URL scheme is in `ios/Runner/Info.plist`.
 
-Google and Apple sign-in create an account without asking for its languages, and
-the API then stores the same default for both. The app treats two equal languages
-as "never chosen" and shows `LanguageSetupScreen` until the user picks two
-different ones.
+Google and Apple sign-in create an account without asking for its languages. The
+API returns an explicit `languageSetupCompleted` flag, which the app uses to
+show `LanguageSetupScreen` only when setup is pending. Choosing the same
+language for both roles, such as en/en, is valid.
 
 Keep generated Mockito mocks compatible with the Flutter 3.44.x toolchain. Run
 mock generation with that SDK; if a newer SDK emits `package:listen` for
