@@ -378,6 +378,7 @@ class ListeningViewState extends State<ListeningView> {
     };
     final passed = score?.outcome == ListeningOutcome.pass && !revealed;
     final reference = item.isCloze ? item.reference : item.sentence;
+    final checked = _session.status == ListeningItemStatus.checked;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -397,14 +398,14 @@ class ListeningViewState extends State<ListeningView> {
               ),
               const SizedBox(height: 4),
               Text(reference, style: theme.textTheme.bodyMedium),
-              if (score != null && !revealed) ...[
+              if (checked) ...[
                 const SizedBox(height: 12),
                 Text(
-                  l10n.listeningDiffLabel,
+                  l10n.listeningUserAnswerLabel,
                   style: theme.textTheme.labelLarge,
                 ),
                 const SizedBox(height: 4),
-                PracticeDiff(diff: score.diff, metric: _session.metric),
+                Text(_input.text, style: theme.textTheme.bodyMedium),
               ],
             ],
           ),

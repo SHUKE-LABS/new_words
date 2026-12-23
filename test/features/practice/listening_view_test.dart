@@ -193,9 +193,17 @@ void main() {
 
       expect(find.text('Correct'), findsOneWidget);
       expect(find.text('The morning air was cold and clean.'), findsWidgets);
+      expect(find.text('Your answer'), findsOneWidget);
+      final submittedText = find.byWidgetPredicate(
+        (widget) =>
+            widget is Text &&
+            widget.data == 'the morning air was cold and clean',
+      );
+      expect(
+        tester.widget<Text>(submittedText).data,
+        'the morning air was cold and clean',
+      );
       expect(find.text('Retry'), findsOneWidget);
-      expect(find.text('Missing'), findsNothing);
-      expect(find.text('Extra'), findsNothing);
     });
 
     testWidgets('Check and Show answer are only enabled while hidden', (
@@ -226,7 +234,8 @@ void main() {
       final tts = _FakeTtsService();
       await pumpScreen(tester, storyWith(dictationStory), tts);
 
-      await tester.enterText(find.byType(TextField), 'nothing like that');
+      const submitted = '  Nothing  like that!?  ';
+      await tester.enterText(find.byType(TextField), submitted);
       await tapButton(tester, 'Check');
       expect(find.text('Not quite'), findsOneWidget);
       expect(
@@ -246,34 +255,12 @@ void main() {
       );
       expect(find.text('Missing'), findsNothing);
       expect(find.text('Extra'), findsNothing);
-      final diffText = tester.widget<RichText>(
-        find.descendant(
-          of: find.byType(PracticeDiff),
-          matching: find.byType(RichText),
-        ),
+      expect(find.text('Your answer'), findsOneWidget);
+      final submittedText = find.byWidgetPredicate(
+        (widget) => widget is Text && widget.data == submitted,
       );
-      final diffStyles = <TextStyle?>[];
-      void collectDiffStyles(InlineSpan span) {
-        if (span is! TextSpan) return;
-        diffStyles.add(span.style);
-        for (final child in span.children ?? const <InlineSpan>[]) {
-          collectDiffStyles(child);
-        }
-      }
-
-      collectDiffStyles(diffText.text);
-      expect(
-        diffStyles.any(
-          (style) => style?.decoration == TextDecoration.underline,
-        ),
-        isTrue,
-      );
-      expect(
-        diffStyles.any(
-          (style) => style?.decoration == TextDecoration.lineThrough,
-        ),
-        isTrue,
-      );
+      expect(tester.widget<Text>(submittedText).data, submitted);
+      expect(find.byType(PracticeDiff), findsNothing);
 
       await tapButton(tester, 'Retry');
 
@@ -294,6 +281,8 @@ void main() {
 
       expect(find.text('Answer shown'), findsOneWidget);
       expect(find.text('The morning air was cold and clean.'), findsWidgets);
+      expect(find.text('Your answer'), findsNothing);
+      expect(find.byType(PracticeDiff), findsNothing);
     });
 
     testWidgets('advancing plays the next sentence and finishes the set', (
