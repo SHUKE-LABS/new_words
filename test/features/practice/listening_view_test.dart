@@ -190,6 +190,8 @@ void main() {
       expect(find.text('Correct'), findsOneWidget);
       expect(find.text('The morning air was cold and clean.'), findsWidgets);
       expect(find.text('Retry'), findsOneWidget);
+      expect(find.text('Missing'), findsNothing);
+      expect(find.text('Extra'), findsNothing);
     });
 
     testWidgets('Check and Show answer are only enabled while hidden', (
@@ -238,16 +240,28 @@ void main() {
         tester.widget<Text>(find.text('Not quite')).style?.color,
         NewWordsColors.light.danger,
       );
-      final missing = tester.widget<Text>(find.text('Missing'));
-      final extra = tester.widget<Text>(find.text('Extra'));
-      expect(missing.style?.color, NewWordsColors.light.ink);
-      expect(
-        missing.style?.backgroundColor,
-        NewWordsColors.light.successBackground,
+      expect(find.text('Missing'), findsNothing);
+      expect(find.text('Extra'), findsNothing);
+      final diffText = tester.widget<RichText>(
+        find.descendant(
+          of: find.byType(PracticeDiff),
+          matching: find.byType(RichText),
+        ),
       );
-      expect(missing.style?.decoration, TextDecoration.underline);
-      expect(extra.style?.color, NewWordsColors.light.danger);
-      expect(extra.style?.decoration, TextDecoration.lineThrough);
+      final diffSpans = (diffText.text as TextSpan).children!
+          .whereType<TextSpan>();
+      expect(
+        diffSpans.any(
+          (span) => span.style?.decoration == TextDecoration.underline,
+        ),
+        isTrue,
+      );
+      expect(
+        diffSpans.any(
+          (span) => span.style?.decoration == TextDecoration.lineThrough,
+        ),
+        isTrue,
+      );
 
       await tapButton(tester, 'Retry');
 
