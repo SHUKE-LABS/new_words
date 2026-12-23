@@ -28,6 +28,32 @@ class MarkdownParser {
     return _matchesLanguageRatio(text, langPrefix, totalChars);
   }
 
+  /// Whether [text] contains only recognized writing-system content outside
+  /// the script used by [languageCode]. Unknown letters and mixed target
+  /// content remain eligible because script inference would be ambiguous.
+  static bool isKnownScriptMismatch(String text, String languageCode) {
+    final targetScript = _scriptForLanguage(_languagePrefix(languageCode));
+    if (targetScript == null) return false;
+
+    final recognizedScripts = <_LanguageScript>{};
+    for (final rune in text.runes) {
+      final character = String.fromCharCode(rune);
+      if (!_letterPattern.hasMatch(character)) continue;
+
+      var recognized = false;
+      for (final script in _LanguageScript.values) {
+        if (_isScriptCharacter(character, script)) {
+          recognized = true;
+          recognizedScripts.add(script);
+        }
+      }
+      if (!recognized) return false;
+    }
+
+    if (recognizedScripts.isEmpty) return false;
+    return !recognizedScripts.contains(targetScript);
+  }
+
   static List<MarkdownLanguageRun> extractLearningLanguageRuns(
     String line,
     String learningLanguage, {
@@ -671,12 +697,13 @@ enum _LanguageScript {
 }
 
 final _latinPattern = RegExp(r'[A-Za-zÀ-ÖØ-öø-ÿĀ-žƀ-ɏḀ-ỿ]');
+final _letterPattern = RegExp(r'\p{L}', unicode: true);
 final _phoneticPattern = RegExp(
   r"/(?!\s)[a-zA-Z\u00C0-\u02FF\u0300-\u036F\u1D00-\u1D7F\u1E00-\u1EFF.'’ ‿-]+/(?![a-zA-Z0-9/])",
 );
 final _urlPrefixPattern = RegExp(r'(?:https?://|www\.)', caseSensitive: false);
 final _cyrillicPattern = RegExp(r'[\u0400-\u052F]');
-final _cjkPattern = RegExp(r'[\u4E00-\u9FFF]');
+final _cjkPattern = RegExp(r'[\u3400-\u4DBF\u4E00-\u9FFF]');
 final _japanesePattern = RegExp(r'[\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF]');
 final _hangulPattern = RegExp(r'[\uAC00-\uD7AF]');
 final _arabicPattern = RegExp(r'[\u0600-\u06FF\u0750-\u077F]');

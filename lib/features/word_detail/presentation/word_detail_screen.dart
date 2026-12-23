@@ -21,6 +21,7 @@ import 'package:new_words/dependency_injection.dart';
 import 'package:new_words/theme/new_words_theme.dart';
 import 'package:new_words/utils/platform_info.dart';
 import 'package:new_words/utils/util.dart';
+import 'package:new_words/utils/markdown_parser.dart';
 
 class WordDetailScreen extends StatefulWidget {
   final WordExplanation wordExplanation;
@@ -223,8 +224,16 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
     }
   }
 
-  Future<void> _speakWord() {
-    return _speakText(_currentExplanation.wordText);
+  bool get _canSpeakWord =>
+      _ttsService.isSupported &&
+      !MarkdownParser.isKnownScriptMismatch(
+        _currentExplanation.wordText,
+        _currentExplanation.learningLanguage,
+      );
+
+  Future<void> _speakWord() async {
+    if (!_canSpeakWord) return;
+    await _speakText(_currentExplanation.wordText);
   }
 
   Future<void> _speakSentence(String sentence) {
@@ -576,7 +585,7 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
                               style: wordStyle,
                             ),
                           ),
-                          if (_ttsService.isSupported)
+                          if (_canSpeakWord)
                             IconButton(
                               icon: const Icon(Icons.volume_up),
                               onPressed: _speakWord,

@@ -110,6 +110,33 @@ void main() {
     });
   });
 
+  group('isKnownScriptMismatch', () {
+    test('recognizes a known title script outside the target script', () {
+      expect(MarkdownParser.isKnownScriptMismatch('机器味儿的声音', 'en'), isTrue);
+      expect(MarkdownParser.isKnownScriptMismatch('机器味儿的声音', 'en-US'), isTrue);
+      expect(MarkdownParser.isKnownScriptMismatch('机器味儿的声音', 'fr'), isTrue);
+      expect(
+        MarkdownParser.isKnownScriptMismatch('creosote bush', 'en'),
+        isFalse,
+      );
+      expect(MarkdownParser.isKnownScriptMismatch('机器味儿的声音', 'zh'), isFalse);
+      expect(MarkdownParser.isKnownScriptMismatch('㐀', 'zh'), isFalse);
+    });
+
+    test('keeps unknown, mixed, and shared-script titles eligible', () {
+      expect(
+        MarkdownParser.isKnownScriptMismatch('机器味儿的声音 robotic voice', 'en'),
+        isFalse,
+      );
+      expect(MarkdownParser.isKnownScriptMismatch('Հայերեն', 'en'), isFalse);
+      expect(MarkdownParser.isKnownScriptMismatch('123!?', 'en'), isFalse);
+      // Han characters are shared by the existing Chinese/Japanese script
+      // model, so a Chinese-only title stays eligible for Japanese learning.
+      expect(MarkdownParser.isKnownScriptMismatch('机器味儿的声音', 'ja'), isFalse);
+      expect(MarkdownParser.isKnownScriptMismatch('こんにちは', 'zh'), isTrue);
+    });
+  });
+
   group('extractLearningLanguageSentence', () {
     test('List item with English sentence returns the sentence', () {
       final result = MarkdownParser.extractLearningLanguageSentence(
