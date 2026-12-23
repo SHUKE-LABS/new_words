@@ -128,42 +128,31 @@ class AuthProvider with ChangeNotifier {
     String? nativeLanguage,
     String? learningLanguage,
   }) async {
-    _isLoading = true;
-    _error = null;
-    notifyListeners();
-
-    try {
-      await _accountService.googleLogin(
+    return _externalLogin(
+      () => _accountService.googleLogin(
         idToken,
         nativeLanguage: nativeLanguage,
         learningLanguage: learningLanguage,
-      );
-      _token = UserSession().token;
-      _token ??= await _accountService.getToken();
-      _error = null;
-      notifyListeners();
-      return true;
-    } catch (e) {
-      _error = _messageForError(e);
-      _token = null;
-      notifyListeners();
-      return false;
-    } finally {
-      _isLoading = false;
-      notifyListeners();
-    }
+      ),
+    );
   }
 
   Future<bool> signInWithApple({
     required String identityToken,
     required String authorizationCode,
   }) async {
+    return _externalLogin(
+      () => _accountService.appleLogin(identityToken, authorizationCode),
+    );
+  }
+
+  Future<bool> _externalLogin(Future<void> Function() login) async {
     _isLoading = true;
     _error = null;
     notifyListeners();
 
     try {
-      await _accountService.appleLogin(identityToken, authorizationCode);
+      await login();
       _token = UserSession().token;
       _token ??= await _accountService.getToken();
       _error = null;

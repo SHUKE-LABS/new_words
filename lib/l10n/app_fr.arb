@@ -441,5 +441,12 @@
   "googleReauthOptional": "Facultatif : les comptes Google uniquement peuvent se réauthentifier avec Google.",
   "signInWithGoogleAgain": "Se reconnecter avec Google",
   "googleSignInComplete": "Connexion avec Google terminée.",
+  "signInWithApple": "Se connecter avec Apple",
+  "appleSignInFailed": "Échec de la connexion avec Apple.",
+  "appleSignInUnavailable": "La connexion avec Apple n’est pas disponible dans cette version.",
+  "appleSignInCanceled": "Connexion avec Apple annulée.",
+  "appleReauthOptional": "Facultatif : les comptes Apple uniquement peuvent se réauthentifier avec Apple.",
+  "signInWithAppleAgain": "Se reconnecter avec Apple",
+  "appleSignInComplete": "Connexion avec Apple terminée.",
   "websiteLabel": "Site web :"
 }

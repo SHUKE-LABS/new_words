@@ -65,6 +65,9 @@ void main() {
         ..addFont(rootBundle.load('assets/fonts/Nunito-Regular.ttf'))
         ..addFont(rootBundle.load('assets/fonts/Nunito-Bold.ttf'))
         ..addFont(rootBundle.load('assets/fonts/Nunito-ExtraBold.ttf')),
+      FontLoader('.SF Pro Text')
+        ..addFont(rootBundle.load('assets/fonts/Nunito-Regular.ttf'))
+        ..addFont(rootBundle.load('assets/fonts/Nunito-Bold.ttf')),
       FontLoader('Baloo 2')
         ..addFont(rootBundle.load('assets/fonts/Baloo2-ExtraBold.ttf')),
       FontLoader('Space Mono')

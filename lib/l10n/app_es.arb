@@ -441,5 +441,12 @@
   "googleReauthOptional": "Opcional: las cuentas solo de Google pueden volver a autenticarse con Google.",
   "signInWithGoogleAgain": "Volver a iniciar sesión con Google",
   "googleSignInComplete": "Inicio de sesión con Google completado.",
+  "signInWithApple": "Iniciar sesión con Apple",
+  "appleSignInFailed": "No se pudo iniciar sesión con Apple.",
+  "appleSignInUnavailable": "El inicio de sesión con Apple no está disponible en esta versión.",
+  "appleSignInCanceled": "Se canceló el inicio de sesión con Apple.",
+  "appleReauthOptional": "Opcional: las cuentas solo de Apple pueden volver a autenticarse con Apple.",
+  "signInWithAppleAgain": "Volver a iniciar sesión con Apple",
+  "appleSignInComplete": "Inicio de sesión con Apple completado.",
   "websiteLabel": "Sitio web:"
 }

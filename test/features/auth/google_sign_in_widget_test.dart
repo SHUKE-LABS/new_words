@@ -292,11 +292,38 @@ void main() {
     });
   });
 
+  testWidgets('register Apple cancellation leaves no error or API call', (
+    tester,
+  ) async {
+    await withTargetPlatform(TargetPlatform.iOS, () async {
+      useTallView(tester);
+      appleAuthService.credential = null;
+
+      await pumpRegister(tester);
+      await tester.tap(find.text('Sign in with Apple'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SnackBar), findsNothing);
+      verifyNever(accountService.appleLogin(any, any));
+    });
+  });
+
   testWidgets('login hides Apple on non-iOS platforms', (tester) async {
     await withTargetPlatform(TargetPlatform.android, () async {
       useTallView(tester);
 
       await pumpLogin(tester);
+
+      expect(find.text('Sign in with Apple'), findsNothing);
+      expect(find.text('Continue with Google'), findsOneWidget);
+    });
+  });
+
+  testWidgets('register hides Apple on non-iOS platforms', (tester) async {
+    await withTargetPlatform(TargetPlatform.android, () async {
+      useTallView(tester);
+
+      await pumpRegister(tester);
 
       expect(find.text('Sign in with Apple'), findsNothing);
       expect(find.text('Continue with Google'), findsOneWidget);
