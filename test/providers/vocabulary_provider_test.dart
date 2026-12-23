@@ -17,6 +17,7 @@ void main() {
   WordExplanation makeWord({
     int id = 1,
     int wordCollectionId = 100,
+    String explanationLanguage = 'zh',
     String markdown = 'explanation',
     List<SpeechRange>? speechRanges,
   }) {
@@ -25,7 +26,7 @@ void main() {
       wordCollectionId: wordCollectionId,
       wordText: 'test',
       learningLanguage: 'en',
-      explanationLanguage: 'zh',
+      explanationLanguage: explanationLanguage,
       markdownExplanation: markdown,
       speechRanges: speechRanges,
       createdAt: 1234567890,
@@ -154,6 +155,40 @@ void main() {
         SpeechRange(start: 0, end: 11),
       ]);
       verify(mockService.getExplanationsForWord(any, any, any)).called(1);
+    });
+
+    test('explanations of one word are cached per language pair', () async {
+      final english = makeWord(id: 1, explanationLanguage: 'en');
+      final chinese = makeWord(id: 2, explanationLanguage: 'zh');
+      when(
+        mockService.getExplanationsForWord(100, 'en', 'en'),
+      ).thenAnswer(
+        (_) async => ExplanationsResponse(
+          explanations: [english],
+          userDefaultExplanationId: 1,
+        ),
+      );
+      when(
+        mockService.getExplanationsForWord(100, 'en', 'zh'),
+      ).thenAnswer(
+        (_) async => ExplanationsResponse(
+          explanations: [chinese],
+          userDefaultExplanationId: 1,
+        ),
+      );
+      when(
+        mockService.switchDefaultExplanation(any, any),
+      ).thenAnswer((_) async {});
+
+      final before = await provider.loadExplanationsForWord(english);
+      final after = await provider.loadExplanationsForWord(chinese);
+      expect(before.explanations.single.id, 1);
+      expect(after.explanations.single.id, 2);
+
+      // A new default reaches only the language pair that contains it.
+      await provider.switchExplanation(100, 2);
+      expect(after.userDefaultExplanationId, 2);
+      expect(before.userDefaultExplanationId, 1);
     });
 
     test(

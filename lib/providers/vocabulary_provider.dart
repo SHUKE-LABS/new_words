@@ -8,6 +8,12 @@ import 'package:new_words/services/vocabulary_service_v2.dart';
 import 'package:new_words/user_session.dart'; // To get language preferences
 import 'package:new_words/providers/provider_base.dart';
 
+typedef _ExplanationsKey = ({
+  int wordCollectionId,
+  String learningLanguage,
+  String explanationLanguage,
+});
+
 class VocabularyProvider extends AuthAwareProvider {
   final VocabularyServiceV2 _vocabularyService;
 
@@ -263,8 +269,15 @@ class VocabularyProvider extends AuthAwareProvider {
     }
   }
 
-  // Cache for explanations
-  final Map<int, ExplanationsResponse> _explanationsCache = {};
+  // Cache for explanations. The same word has a separate set of explanations
+  // for each language pair, so the pair is part of the key.
+  final Map<_ExplanationsKey, ExplanationsResponse> _explanationsCache = {};
+
+  static _ExplanationsKey _keyFor(WordExplanation word) => (
+    wordCollectionId: word.wordCollectionId,
+    learningLanguage: word.learningLanguage,
+    explanationLanguage: word.explanationLanguage,
+  );
 
   Future<RefreshResult> refreshExplanation(WordExplanation explanation) async {
     if (_isRefreshing) return RefreshResult.error('Already refreshing');
@@ -283,7 +296,7 @@ class VocabularyProvider extends AuthAwareProvider {
       }
 
       // Invalidate cache to force reload
-      _explanationsCache.remove(explanation.wordCollectionId);
+      _explanationsCache.remove(_keyFor(explanation));
 
       // Note: We don't update _words list here because:
       // 1. Refresh creates a NEW explanation with a NEW id
@@ -309,7 +322,7 @@ class VocabularyProvider extends AuthAwareProvider {
   Future<ExplanationsResponse> loadExplanationsForWord(
     WordExplanation word,
   ) async {
-    final cached = _explanationsCache[word.wordCollectionId];
+    final cached = _explanationsCache[_keyFor(word)];
     if (cached != null) {
       return cached;
     }
@@ -321,7 +334,7 @@ class VocabularyProvider extends AuthAwareProvider {
         word.explanationLanguage,
       );
 
-      _explanationsCache[word.wordCollectionId] = response;
+      _explanationsCache[_keyFor(word)] = response;
       notifyListeners();
 
       return response;
@@ -341,9 +354,10 @@ class VocabularyProvider extends AuthAwareProvider {
       );
 
       // Update cache - this is enough for detail screen to show correct default
-      if (_explanationsCache.containsKey(wordCollectionId)) {
-        _explanationsCache[wordCollectionId]!.userDefaultExplanationId =
-            newExplanationId;
+      for (final response in _explanationsCache.values) {
+        if (response.explanations.any((e) => e.id == newExplanationId)) {
+          response.userDefaultExplanationId = newExplanationId;
+        }
       }
 
       // Note: We intentionally DON'T update _words list here because:
