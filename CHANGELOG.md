@@ -2,11 +2,12 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v1.33.0 … v1.31.1 (2026-12-23)
+## v1.34.0 … v1.31.1 (2026-12-23)
 
 ### Features
 - feat: configure the Google sign-in client IDs and iOS URL scheme (#219)
 - feat: ask for languages after a first Google or Apple sign-in (#220)
+- feat: add Sign in with Apple (#221)
 
 ### Fixes
 - fix(tts): guard mismatched word title speakers (#207)
@@ -29,6 +30,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - release: v1.31.7
 - release: v1.32.0
 - release: v1.33.0
+- release: v1.34.0
 
 ## v1.31.0 … v1.30.0 (2026-12-22)
 
