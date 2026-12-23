@@ -86,6 +86,14 @@ class ListeningScorer {
   /// Languages whose text has no word boundaries.
   static const Set<String> _characterLanguages = {'zh', 'ja'};
 
+  /// Hyphenated compounds made from Unicode letters, marks or numbers. The
+  /// separator remains the ASCII hyphen: a spaced dash such as `one - two`
+  /// and a leading/trailing dash are not compound markers.
+  static final RegExp _hyphenatedCompound = RegExp(
+    r'[\p{L}\p{M}\p{N}]+(?:-[\p{L}\p{M}\p{N}]+)+',
+    unicode: true,
+  );
+
   /// Picks the metric from the story's language — never from the input, which
   /// would let an empty or latin-only attempt change how it is judged.
   ///
@@ -103,14 +111,117 @@ class ListeningScorer {
           ? TextNormalizer.characters(text)
           : TextNormalizer.tokens(text);
 
+  /// Returns units after folding hyphenated compounds into one token on both
+  /// sides of a comparison. The current normalizer already joins a compound
+  /// written with hyphens (`machine-like`), so this also folds the matching
+  /// spaced (`machine like`) or joined form into the same unit.
+  static ({List<String> reference, List<String> attempt}) _comparisonUnits(
+    String reference,
+    String attempt,
+    ScoringMetric metric,
+  ) {
+    if (metric == ScoringMetric.character) {
+      return (
+        reference: _units(reference, metric),
+        attempt: _units(attempt, metric),
+      );
+    }
+
+    final compounds = <List<String>>[];
+    final seen = <String>{};
+    for (final text in [reference, attempt]) {
+      for (final parts in _compoundParts(text)) {
+        final key = parts.join('\u0000');
+        if (seen.add(key)) compounds.add(parts);
+      }
+    }
+
+    // A multi-part compound must win over one of its prefixes, otherwise
+    // `state-of-the-art` could be folded as `state-of-the` + `art`.
+    compounds.sort((a, b) {
+      final byPartCount = b.length.compareTo(a.length);
+      if (byPartCount != 0) return byPartCount;
+      return b.join().length.compareTo(a.join().length);
+    });
+
+    return (
+      reference: _canonicalTokens(reference, compounds),
+      attempt: _canonicalTokens(attempt, compounds),
+    );
+  }
+
+  static List<List<String>> _compoundParts(String text) {
+    final compounds = <List<String>>[];
+    for (final match in _hyphenatedCompound.allMatches(text)) {
+      final hasAdjacentHyphen =
+          (match.start > 0 && text[match.start - 1] == '-') ||
+          (match.end < text.length && text[match.end] == '-');
+      if (hasAdjacentHyphen) continue;
+
+      final parts = [
+        for (final part in match.group(0)!.split('-'))
+          TextNormalizer.normalize(part),
+      ];
+      if (parts.length >= 2 && parts.every((part) => part.isNotEmpty)) {
+        compounds.add(parts);
+      }
+    }
+    return compounds;
+  }
+
+  static List<String> _canonicalTokens(
+    String text,
+    List<List<String>> compounds,
+  ) {
+    final tokens = TextNormalizer.tokens(text);
+    if (compounds.isEmpty || tokens.isEmpty) return tokens;
+
+    final canonical = <String>[];
+    var index = 0;
+    while (index < tokens.length) {
+      final compound = _compoundAt(tokens, index, compounds);
+      if (compound == null) {
+        canonical.add(tokens[index]);
+        index++;
+      } else {
+        canonical.add(compound.joined);
+        index = compound.nextIndex;
+      }
+    }
+    return canonical;
+  }
+
+  /// Finds a compound whose joined form is represented by one or more tokens
+  /// beginning at [index]. This handles both `machine like` and an already
+  /// partially joined form such as `stateofthe art`.
+  static ({String joined, int nextIndex})? _compoundAt(
+    List<String> tokens,
+    int index,
+    List<List<String>> compounds,
+  ) {
+    for (final parts in compounds) {
+      final joined = parts.join();
+      var candidate = '';
+      for (var end = index; end < tokens.length; end++) {
+        candidate += tokens[end];
+        if (candidate == joined) {
+          return (joined: joined, nextIndex: end + 1);
+        }
+        if (candidate.length >= joined.length) break;
+      }
+    }
+    return null;
+  }
+
   /// Scores a full-sentence dictation attempt.
   static ListeningScore scoreDictation(
     String reference,
     String attempt,
     ScoringMetric metric,
   ) {
-    final referenceUnits = _units(reference, metric);
-    final attemptUnits = _units(attempt, metric);
+    final units = _comparisonUnits(reference, attempt, metric);
+    final referenceUnits = units.reference;
+    final attemptUnits = units.attempt;
 
     final ratio = levenshteinRatio(referenceUnits, attemptUnits);
     final overlap =
@@ -144,8 +255,9 @@ class ListeningScorer {
     String attempt,
     ScoringMetric metric,
   ) {
-    final referenceUnits = _units(reference, metric);
-    final attemptUnits = _units(attempt, metric);
+    final units = _comparisonUnits(reference, attempt, metric);
+    final referenceUnits = units.reference;
+    final attemptUnits = units.attempt;
     final exact = _sameUnits(referenceUnits, attemptUnits);
     final ratio = levenshteinRatio(referenceUnits, attemptUnits);
 
@@ -235,8 +347,9 @@ class ListeningScorer {
     String attempt,
     ScoringMetric metric,
   ) {
-    final a = _units(reference, metric);
-    final b = _units(attempt, metric);
+    final units = _comparisonUnits(reference, attempt, metric);
+    final a = units.reference;
+    final b = units.attempt;
     final joiner = metric == ScoringMetric.character ? '' : ' ';
 
     // lcs[i][j] = length of the LCS of a[i:] and b[j:].

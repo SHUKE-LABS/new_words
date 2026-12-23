@@ -86,6 +86,10 @@ void main() {
       'He was **running** through the park at dawn. '
       'The morning air was cold and clean.';
 
+  const compoundDictationStory = 'The robot spoke in a machine-like voice.';
+
+  const compoundClozeStory = 'The **machine-like voice** sounded clear.';
+
   Story storyWith(String content, {String language = 'en'}) => Story(
     id: 1,
     userId: 1,
@@ -478,6 +482,52 @@ void main() {
 
       expect(find.text('Correct'), findsNothing);
     });
+  });
+
+  group('hyphenated compounds', () {
+    testWidgets('dictation accepts all three compound spellings', (
+      tester,
+    ) async {
+      final tts = _FakeTtsService();
+      await pumpScreen(tester, storyWith(compoundDictationStory), tts);
+
+      const attempts = [
+        'the robot spoke in machine-like voice',
+        'the robot spoke in machinelike voice',
+        'the robot spoke in machine like voice',
+      ];
+      for (var index = 0; index < attempts.length; index++) {
+        await tester.enterText(find.byType(TextField), attempts[index]);
+        await tapButton(tester, 'Check');
+        expect(find.text('Correct'), findsOneWidget, reason: attempts[index]);
+        if (index < attempts.length - 1) await tapButton(tester, 'Retry');
+      }
+    });
+
+    testWidgets(
+      'cloze accepts compound spellings but rejects a different word',
+      (tester) async {
+        final tts = _FakeTtsService();
+        await pumpScreen(tester, storyWith(compoundClozeStory), tts);
+
+        const equivalentAttempts = [
+          'machine-like voice',
+          'machinelike voice',
+          'machine like voice',
+        ];
+        for (final attempt in equivalentAttempts) {
+          await tester.enterText(find.byType(TextField), attempt);
+          await tapButton(tester, 'Check');
+          expect(find.text('Correct'), findsOneWidget, reason: attempt);
+          await tapButton(tester, 'Retry');
+        }
+
+        await tester.enterText(find.byType(TextField), 'machine voice');
+        await tapButton(tester, 'Check');
+        expect(find.text('Correct'), findsNothing);
+        expect(find.text('Not quite'), findsOneWidget);
+      },
+    );
   });
 
   group('unavailable', () {
