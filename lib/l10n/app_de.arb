@@ -251,8 +251,6 @@
   "listeningAnswerShown": "Antwort angezeigt",
   "listeningReferenceLabel": "Referenz",
   "listeningDiffLabel": "Ihre Antwort im Vergleich zur Referenz",
-  "listeningDiffMissing": "Fehlt",
-  "listeningDiffExtra": "Zusätzlich",
   "listeningEmptySet": "Diese Geschichte enthält keinen Satz, der lang genug zum Üben ist",
   "listeningUnavailableUnsupported": "Hörverständnisübungen benötigen Text-to-Speech, das dieses Gerät nicht unterstützt",
   "listeningUnavailableNoVoices": "Keine Text-to-Speech-Stimme ist installiert; Hörverständnisübungen sind nicht verfügbar",

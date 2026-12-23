@@ -405,11 +405,6 @@ class ListeningViewState extends State<ListeningView> {
                 ),
                 const SizedBox(height: 4),
                 PracticeDiff(diff: score.diff, metric: _session.metric),
-                const SizedBox(height: 8),
-                PracticeDiffLegend(
-                  missingLabel: l10n.listeningDiffMissing,
-                  extraLabel: l10n.listeningDiffExtra,
-                ),
               ],
             ],
           ),

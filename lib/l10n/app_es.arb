@@ -251,8 +251,6 @@
   "listeningAnswerShown": "Respuesta mostrada",
   "listeningReferenceLabel": "Referencia",
   "listeningDiffLabel": "Tu respuesta comparada con la referencia",
-  "listeningDiffMissing": "Falta",
-  "listeningDiffExtra": "Extra",
   "listeningEmptySet": "Esta historia no tiene ninguna oración lo bastante larga para practicar",
   "listeningUnavailableUnsupported": "La práctica auditiva necesita texto a voz, que no es compatible con este dispositivo",
   "listeningUnavailableNoVoices": "No hay ninguna voz de texto a voz instalada, por lo que la práctica auditiva no está disponible",
