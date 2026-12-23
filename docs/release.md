@@ -59,12 +59,10 @@ names aligned across every `.env.*` file:
 | `GOOGLE_SIGN_IN_SERVER_CLIENT_ID` | The web client ID and the API audience (`GoogleOAuth:ClientId`). Use it as Android `serverClientId`; iOS ID tokens also use this audience. |
 | `GOOGLE_SIGN_IN_IOS_CLIENT_ID` | The native iOS client ID used for the reversed-client-ID URL scheme only. |
 
-The operator must hand over the existing NewWords.Api #62 values, not create a
-new client, and must set the NewWords.Api repository variable
-`PRODUCTION_GOOGLE_OAUTH_CLIENT_ID` to the server client ID. That variable is
-currently unset, so the deploy workflow retains its `GOOGLE_OAUTH_CLIENT_ID`
-placeholder. Until it is configured, `Invalid or expired sign-in ID token` is
-the expected server-side response for otherwise valid tokens.
+The clients live in Google Cloud project `new-words-api` (web, iOS, Android).
+The NewWords.Api repository variable `PRODUCTION_GOOGLE_OAUTH_CLIENT_ID` holds
+the web client ID; a change takes effect at the next API deploy. If the two
+values differ, the API answers `Invalid or expired sign-in ID token`.
 
 The `google_sign_in_ios` override pins the plugin graph to 6.3.8, keeping the
 committed lockfile compatible with the Flutter 3.44.x CI/release toolchain.
@@ -72,12 +70,14 @@ Regenerate Mockito mocks with that same SDK. A newer SDK may emit
 `package:listen` for `VoidCallback`; keep the committed generated mock on its
 `dart:ui` alias instead, because Flutter 3.44 does not resolve that package.
 
-Before shipping, register `com.shukebeta.newwords` with the Android release
-SHA-1/SHA-256 fingerprints, configure the web client's deployed origins, and
-add the iOS reversed-client-ID scheme in Xcode/URL types. The scheme is a
-build-time operator value and must not be committed. The operator also owns
-the staging iOS Simulator sign-in and confirmation of one real verification
-email; those checks are the delivery condition for issue #176.
+The Android client is registered with the SHA-1 of the Google Play app signing
+key, so Google sign-in works in builds installed from Play. The debug-signed
+APK on the GitHub Release has another certificate and cannot use it. The iOS
+reversed-client-ID URL scheme is in `ios/Runner/Info.plist`; if the iOS client
+changes, change it together with `GOOGLE_SIGN_IN_IOS_CLIENT_ID`. The web client
+lists the deployed web origins and `http://localhost:7357`.
+A real iOS sign-in and one real verification email are the delivery condition
+for issue #176.
 Confirm the native Google action still meets Google's branding requirements
 before submitting the mobile builds; the web surface uses Google's official
 GIS-rendered button.
