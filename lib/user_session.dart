@@ -11,6 +11,10 @@ class UserSession {
   String? token;
   String? nativeLanguage;
   String? currentLearningLanguage;
+
+  /// Explicit server-backed setup state. Null means a legacy response did not
+  /// include the additive field and must not be inferred from language equality.
+  bool? languageSetupCompleted;
   List<UserSettings>? userSettings;
   bool isDesktop = false;
 

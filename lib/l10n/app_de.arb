@@ -139,7 +139,6 @@
   "passwordMinLength": "Das Passwort muss mindestens 6 Zeichen lang sein",
   "passwordsDoNotMatch": "Passwörter stimmen nicht überein",
   "pleaseSelectBothLanguages": "Bitte wählen Sie sowohl Mutter- als auch Lernsprache aus.",
-  "languagesCannotBeSame": "Mutter- und Lernsprache können nicht identisch sein.",
   "registrationFailed": "Registrierung fehlgeschlagen. Bitte versuchen Sie es erneut.",
   "errorLoadingStories": "Fehler beim Laden der Geschichten",
   "failedToGenerateStories": "Fehler beim Generieren von Geschichten:",
@@ -409,7 +408,6 @@
       "version": { "type": "String" }
     }
   },
-  "languagesMustDiffer": "Mutter- und Lernsprache müssen unterschiedlich sein",
   "pleaseTypeConfirmation": "Gib \"{text}\" ein, um das Löschen zu bestätigen",
   "@pleaseTypeConfirmation": {
     "placeholders": {

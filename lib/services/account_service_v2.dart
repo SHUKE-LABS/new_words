@@ -207,6 +207,7 @@ class AccountServiceV2 extends BaseService {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(StorageKeys.userNativeLanguage, nativeLanguage);
       await prefs.setString(StorageKeys.userLearningLanguage, learningLanguage);
+      await _persistLanguageSetupCompletion(true, prefs: prefs);
 
       // Update UserSession
       UserSession().nativeLanguage = nativeLanguage;
@@ -350,6 +351,9 @@ class AccountServiceV2 extends BaseService {
       UserSession().currentLearningLanguage = prefs.getString(
         StorageKeys.userLearningLanguage,
       );
+      UserSession().languageSetupCompleted = prefs.getBool(
+        StorageKeys.userLanguageSetupCompleted,
+      );
 
       // Load user settings
       UserSession().userSettings = await _userSettingsService.getAll();
@@ -391,6 +395,17 @@ class AccountServiceV2 extends BaseService {
       );
     }
 
+    if (sessionData.containsKey('languageSetupCompleted')) {
+      await _persistLanguageSetupCompletion(
+        sessionData['languageSetupCompleted'] as bool?,
+        prefs: prefs,
+      );
+    } else {
+      // A legacy response has no explicit pending state. Clear any previous
+      // account's value rather than letting it leak into this session.
+      await _persistLanguageSetupCompletion(null, prefs: prefs);
+    }
+
     // Populate UserSession singleton
     UserSession().id = userId;
     UserSession().email = email;
@@ -414,13 +429,31 @@ class AccountServiceV2 extends BaseService {
     await prefs.remove(StorageKeys.userEmail);
     await prefs.remove(StorageKeys.userNativeLanguage);
     await prefs.remove(StorageKeys.userLearningLanguage);
+    await prefs.remove(StorageKeys.userLanguageSetupCompleted);
 
     UserSession().id = null;
     UserSession().email = null;
     UserSession().token = null;
     UserSession().nativeLanguage = null;
     UserSession().currentLearningLanguage = null;
+    UserSession().languageSetupCompleted = null;
     UserSession().userSettings = null;
+  }
+
+  Future<void> _persistLanguageSetupCompletion(
+    bool? completed, {
+    SharedPreferences? prefs,
+  }) async {
+    final preferences = prefs ?? await SharedPreferences.getInstance();
+    if (completed == null) {
+      await preferences.remove(StorageKeys.userLanguageSetupCompleted);
+    } else {
+      await preferences.setBool(
+        StorageKeys.userLanguageSetupCompleted,
+        completed,
+      );
+    }
+    UserSession().languageSetupCompleted = completed;
   }
 
   /// Refresh authentication token

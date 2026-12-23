@@ -9,6 +9,8 @@ import 'package:provider/provider.dart';
 /// `AuthWrapper` shows this instead of the main menu while
 /// [AuthProvider.needsLanguageSetup] is true, so the choice cannot be skipped;
 /// the only other way out is signing out.
+/// Completion comes from the server-backed flag, so an intentional en/en pair
+/// is valid and does not keep this screen open.
 class LanguageSetupScreen extends StatelessWidget {
   const LanguageSetupScreen({super.key});
 

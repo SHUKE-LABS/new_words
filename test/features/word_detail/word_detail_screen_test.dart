@@ -124,6 +124,7 @@ void main() {
     required String markdown,
     String? model,
     String learningLanguage = 'en',
+    String explanationLanguage = 'zh',
     List<SpeechRange>? speechRanges,
   }) {
     return WordExplanation(
@@ -131,7 +132,7 @@ void main() {
       wordCollectionId: 7,
       wordText: word,
       learningLanguage: learningLanguage,
-      explanationLanguage: 'zh',
+      explanationLanguage: explanationLanguage,
       markdownExplanation: markdown,
       speechRanges: speechRanges,
       createdAt: 1700000000,
@@ -355,6 +356,49 @@ void main() {
     expect(tts.spoken, contains('The river is calm today.'));
     expect(tts.spoken, contains('A definition.'));
     expect(tts.availabilityChecks, 3);
+  });
+
+  testWidgets('keeps en/en headword, example, and gloss speakers usable', (
+    tester,
+  ) async {
+    const markdown = 'Example: The river is calm today.\nGloss: peaceful.';
+    const exampleText = 'The river is calm today.';
+    const glossText = 'peaceful.';
+    final exampleStart = markdown.indexOf(exampleText);
+    final glossStart = markdown.indexOf(glossText);
+    final word = explanation(
+      id: 1,
+      word: 'calm',
+      markdown: markdown,
+      explanationLanguage: 'en',
+      speechRanges: [
+        SpeechRange(
+          start: exampleStart,
+          end: exampleStart + exampleText.length,
+        ),
+        SpeechRange(start: glossStart, end: glossStart + glossText.length),
+      ],
+    );
+    final service = _FakeVocabularyService(
+      response: ExplanationsResponse(
+        explanations: [word],
+        userDefaultExplanationId: word.id,
+      ),
+    );
+
+    await pumpDetail(tester, initial: word, service: service);
+
+    final speakers = find.byIcon(Icons.volume_up);
+    expect(speakers, findsNWidgets(3));
+    for (var index = 0; index < 3; index++) {
+      await tester.tap(speakers.at(index));
+      await tester.pump();
+    }
+
+    expect(tts.spoken, ['calm', exampleText, glossText]);
+    expect(tts.spoken.toSet(), hasLength(3));
+    expect(tts.spokenLanguages, ['en', 'en', 'en']);
+    expect(tts.availabilityLanguages, ['en', 'en', 'en']);
   });
 
   testWidgets(

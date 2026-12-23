@@ -421,6 +421,7 @@ void main() {
             'createdAt': 1704067200,
             'nativeLanguage': 'en',
             'currentLearningLanguage': 'zh',
+            'languageSetupCompleted': true,
           },
         };
 
@@ -443,6 +444,7 @@ void main() {
         expect(result.isSuccess, isTrue);
         expect(result.data!.email, equals('user@example.com'));
         expect(result.data!.nativeLanguage, equals('en'));
+        expect(result.data!.languageSetupCompleted, isTrue);
 
         verify(
           mockDio.get(

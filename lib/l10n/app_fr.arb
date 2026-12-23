@@ -139,7 +139,6 @@
   "passwordMinLength": "Le mot de passe doit contenir au moins 6 caractères",
   "passwordsDoNotMatch": "Les mots de passe ne correspondent pas",
   "pleaseSelectBothLanguages": "Veuillez sélectionner à la fois la langue maternelle et la langue d'apprentissage.",
-  "languagesCannotBeSame": "La langue maternelle et la langue d'apprentissage ne peuvent pas être identiques.",
   "registrationFailed": "Échec de l'inscription. Veuillez réessayer.",
   "errorLoadingStories": "Erreur lors du chargement des histoires",
   "failedToGenerateStories": "Échec de la génération d'histoires :",
@@ -409,7 +408,6 @@
       "version": { "type": "String" }
     }
   },
-  "languagesMustDiffer": "La langue maternelle et la langue d’apprentissage doivent être différentes",
   "pleaseTypeConfirmation": "Saisissez « {text} » pour confirmer la suppression",
   "@pleaseTypeConfirmation": {
     "placeholders": {
