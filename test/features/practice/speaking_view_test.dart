@@ -745,8 +745,8 @@ void main() {
 
         expect(find.text('Well said'), findsOneWidget);
         expect(find.text('Word accuracy: 100%'), findsOneWidget);
-        expect(find.text('Missing'), findsOneWidget);
-        expect(find.text('Extra'), findsOneWidget);
+        expect(find.text('Missing'), findsNothing);
+        expect(find.text('Extra'), findsNothing);
         expect(find.text('Next'), findsOneWidget);
       },
     );
