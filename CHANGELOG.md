@@ -2,7 +2,7 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v1.31.6 … v1.31.1 (2026-12-23)
+## v1.31.7 … v1.31.1 (2026-12-23)
 
 ### Fixes
 - fix(tts): guard mismatched word title speakers (#207)
@@ -21,6 +21,8 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - release: v1.31.4
 - release: v1.31.5
 - release: v1.31.6
+- Remove redundant speaking diff legend (#218)
+- release: v1.31.7
 
 ## v1.31.0 … v1.30.0 (2026-12-22)
 
