@@ -251,8 +251,6 @@
   "listeningAnswerShown": "정답 표시됨",
   "listeningReferenceLabel": "기준 문장",
   "listeningDiffLabel": "내 답변과 기준 문장 비교",
-  "listeningDiffMissing": "누락",
-  "listeningDiffExtra": "추가",
   "listeningEmptySet": "이 스토리에는 연습할 만큼 긴 문장이 없습니다",
   "listeningUnavailableUnsupported": "듣기 연습에는 TTS가 필요하며 이 기기는 TTS를 지원하지 않습니다",
   "listeningUnavailableNoVoices": "TTS 음성이 설치되어 있지 않아 듣기 연습을 사용할 수 없습니다",

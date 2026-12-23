@@ -251,8 +251,6 @@
   "listeningAnswerShown": "Réponse affichée",
   "listeningReferenceLabel": "Référence",
   "listeningDiffLabel": "Votre réponse comparée à la référence",
-  "listeningDiffMissing": "Manquant",
-  "listeningDiffExtra": "En plus",
   "listeningEmptySet": "Cette histoire ne contient aucune phrase assez longue pour s’exercer",
   "listeningUnavailableUnsupported": "L’exercice d’écoute nécessite la synthèse vocale, qui n’est pas prise en charge sur cet appareil",
   "listeningUnavailableNoVoices": "Aucune voix de synthèse vocale n’est installée ; l’exercice d’écoute n’est pas disponible",

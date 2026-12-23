@@ -251,8 +251,6 @@
   "listeningAnswerShown": "答えを表示しました",
   "listeningReferenceLabel": "正解文",
   "listeningDiffLabel": "あなたの答えと正解文の比較",
-  "listeningDiffMissing": "不足",
-  "listeningDiffExtra": "余分",
   "listeningEmptySet": "このストーリーには練習できる長さの文がありません",
   "listeningUnavailableUnsupported": "このデバイスは音声合成に対応していないため、リスニング練習を利用できません",
   "listeningUnavailableNoVoices": "音声合成の音声がインストールされていないため、リスニング練習を利用できません",
