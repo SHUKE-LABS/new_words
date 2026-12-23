@@ -268,8 +268,6 @@
   "speakingTranscriptLabel": "Lo que se ha oído",
   "speakingReferenceLabel": "Oración",
   "speakingDiffLabel": "Lo que dijiste comparado con la oración",
-  "speakingDiffMissing": "Falta",
-  "speakingDiffExtra": "Extra",
   "speakingAccuracyLabel": "Precisión de palabras",
   "speakingWordAccuracyNote": "Evalúa las palabras que dices, no tu pronunciación.",
   "speakingRetry": "Decir de nuevo",

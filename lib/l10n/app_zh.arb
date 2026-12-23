@@ -268,8 +268,6 @@
   "speakingTranscriptLabel": "识别结果",
   "speakingReferenceLabel": "原句",
   "speakingDiffLabel": "你说的内容与原句对比",
-  "speakingDiffMissing": "缺少",
-  "speakingDiffExtra": "多余",
   "speakingAccuracyLabel": "用词准确率",
   "speakingWordAccuracyNote": "只评分你说出的词，不评估发音。",
   "speakingRetry": "再说一次",

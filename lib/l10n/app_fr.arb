@@ -268,8 +268,6 @@
   "speakingTranscriptLabel": "Transcription entendue",
   "speakingReferenceLabel": "Phrase",
   "speakingDiffLabel": "Ce que vous avez dit comparé à la phrase",
-  "speakingDiffMissing": "Manquant",
-  "speakingDiffExtra": "En plus",
   "speakingAccuracyLabel": "Précision des mots",
   "speakingWordAccuracyNote": "Évalue les mots prononcés, pas votre prononciation.",
   "speakingRetry": "Répéter",

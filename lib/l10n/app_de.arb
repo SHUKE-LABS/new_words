@@ -268,8 +268,6 @@
   "speakingTranscriptLabel": "Was erkannt wurde",
   "speakingReferenceLabel": "Satz",
   "speakingDiffLabel": "Ihr Gesagtes im Vergleich zum Satz",
-  "speakingDiffMissing": "Fehlt",
-  "speakingDiffExtra": "Zusätzlich",
   "speakingAccuracyLabel": "Wortgenauigkeit",
   "speakingWordAccuracyNote": "Bewertet die von Ihnen gesagten Wörter, nicht Ihre Aussprache.",
   "speakingRetry": "Erneut sagen",

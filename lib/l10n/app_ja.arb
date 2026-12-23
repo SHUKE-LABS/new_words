@@ -268,8 +268,6 @@
   "speakingTranscriptLabel": "認識された内容",
   "speakingReferenceLabel": "文",
   "speakingDiffLabel": "あなたの発話と文の比較",
-  "speakingDiffMissing": "不足",
-  "speakingDiffExtra": "余分",
   "speakingAccuracyLabel": "単語の正確さ",
   "speakingWordAccuracyNote": "発音ではなく、発話した単語を採点します。",
   "speakingRetry": "もう一度言う",

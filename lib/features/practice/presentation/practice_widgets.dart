@@ -435,46 +435,6 @@ class PracticeDiff extends StatelessWidget {
   }
 }
 
-class PracticeDiffLegend extends StatelessWidget {
-  const PracticeDiffLegend({
-    super.key,
-    required this.missingLabel,
-    required this.extraLabel,
-  });
-
-  final String missingLabel;
-  final String extraLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.newWordsPalette;
-    final small = Theme.of(context).textTheme.bodySmall;
-
-    return Wrap(
-      spacing: 16,
-      children: [
-        Text(
-          missingLabel,
-          style: small?.copyWith(
-            color: colors.ink,
-            backgroundColor: colors.successBackground,
-            decoration: TextDecoration.underline,
-            decorationColor: colors.ink,
-          ),
-        ),
-        Text(
-          extraLabel,
-          style: small?.copyWith(
-            color: colors.danger,
-            decoration: TextDecoration.lineThrough,
-            decorationColor: colors.danger,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 class PracticeSummaryHeader extends StatelessWidget {
   const PracticeSummaryHeader({
     super.key,
