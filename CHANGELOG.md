@@ -2,13 +2,15 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v1.31.1 (2026-12-23)
+## v1.31.2 … v1.31.1 (2026-12-23)
 
 ### Fixes
 - fix(tts): guard mismatched word title speakers (#207)
 
 ### Other Changes
 - release: v1.31.1
+- Remove redundant listening answer diff labels (#208)
+- release: v1.31.2
 
 ## v1.31.0 … v1.30.0 (2026-12-22)
 
