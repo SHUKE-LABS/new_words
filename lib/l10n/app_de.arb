@@ -119,6 +119,7 @@
   "languageResetToAutoDetect": "Sprache auf automatische Erkennung zurückgesetzt",
   "autoDetection": "Automatische Erkennung",
   "changeLanguagesTitle": "Sprachen ändern",
+  "chooseLanguagesTitle": "Wähle deine Sprachen",
   "loadingLanguagesText": "Sprachen werden geladen...",
   "nativeLanguageLabel": "Muttersprache",
   "learningLanguageLabel": "Lernsprache",

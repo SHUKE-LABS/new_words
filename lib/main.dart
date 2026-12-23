@@ -16,6 +16,7 @@ import 'package:new_words/services/memories_service_v2.dart'; // Import Memories
 import 'package:new_words/providers/memories_provider.dart'; // Import MemoriesProvider
 import 'package:new_words/providers/subscription_provider.dart'; // Import SubscriptionProvider
 import 'package:new_words/providers/app_state_provider.dart'; // Import AppStateProvider
+import 'package:new_words/features/auth/presentation/language_setup_screen.dart';
 import 'package:new_words/features/auth/presentation/login_screen.dart';
 import 'package:new_words/features/auth/presentation/register_page.dart';
 import 'package:new_words/features/main_menu/presentation/main_menu_screen.dart';
@@ -329,6 +330,7 @@ class AuthWrapper extends StatelessWidget {
 
     // Once initialized, show MainMenuScreen if authenticated, otherwise LoginScreen
     if (auth.isAuthenticated) {
+      if (auth.needsLanguageSetup) return const LanguageSetupScreen();
       return authenticatedBuilder?.call(context) ??
           MainMenuScreen(quickActionCoordinator: quickActionCoordinator);
     } else {

@@ -146,6 +146,7 @@
   "languageResetToAutoDetect": "Language reset to auto-detect",
   "autoDetection": "Auto Detection",
   "changeLanguagesTitle": "Change Languages",
+  "chooseLanguagesTitle": "Choose Your Languages",
   "loadingLanguagesText": "Loading languages...",
   "nativeLanguageLabel": "Native Language",
   "learningLanguageLabel": "Learning Language",

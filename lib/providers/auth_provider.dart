@@ -19,6 +19,19 @@ class AuthProvider with ChangeNotifier {
 
   String? get token => _token;
   bool get isAuthenticated => _token != null && _token!.isNotEmpty;
+
+  /// Whether the signed-in user still has to choose their languages.
+  ///
+  /// Google and Apple sign-in create an account without asking, and the API
+  /// then stores the same default for both languages. Every place that lets a
+  /// user choose requires the two to differ, so equal means "never chosen".
+  bool get needsLanguageSetup {
+    final session = UserSession();
+    return isAuthenticated &&
+        session.nativeLanguage != null &&
+        session.nativeLanguage == session.currentLearningLanguage;
+  }
+
   bool get isLoading => _isLoading;
   String? get error => _error;
   bool get isInitialized => _isInitialized; // To track if initAuth has run
@@ -202,6 +215,15 @@ class AuthProvider with ChangeNotifier {
       _isLoading = false;
       notifyListeners();
     }
+  }
+
+  /// Saves the first language choice and lets `AuthWrapper` move on.
+  Future<void> completeLanguageSetup(
+    String nativeLanguage,
+    String learningLanguage,
+  ) async {
+    await _accountService.updateUserLanguages(nativeLanguage, learningLanguage);
+    notifyListeners();
   }
 
   Future<void> logout() async {
