@@ -2,7 +2,7 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v1.34.0 … v1.31.1 (2026-12-23)
+## v1.34.1 … v1.31.1 (2026-12-23)
 
 ### Features
 - feat: configure the Google sign-in client IDs and iOS URL scheme (#219)
@@ -12,6 +12,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 ### Fixes
 - fix(tts): guard mismatched word title speakers (#207)
 - fix: show exact listening answer (#216)
+- fix: cache word explanations per language pair (#222)
 
 ### Docs
 - docs: regenerate dark word detail golden (#217)
@@ -31,6 +32,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - release: v1.32.0
 - release: v1.33.0
 - release: v1.34.0
+- release: v1.34.1
 
 ## v1.31.0 … v1.30.0 (2026-12-22)
 
