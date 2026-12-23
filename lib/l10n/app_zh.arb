@@ -119,6 +119,7 @@
   "languageResetToAutoDetect": "语言已重置为自动检测",
   "autoDetection": "自动检测",
   "changeLanguagesTitle": "更改语言",
+  "chooseLanguagesTitle": "选择你的语言",
   "loadingLanguagesText": "加载语言中...",
   "nativeLanguageLabel": "母语",
   "learningLanguageLabel": "学习语言",

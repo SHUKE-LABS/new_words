@@ -119,6 +119,7 @@
   "languageResetToAutoDetect": "言語が自動検出にリセットされました",
   "autoDetection": "自動検出",
   "changeLanguagesTitle": "言語を変更",
+  "chooseLanguagesTitle": "言語を選択",
   "loadingLanguagesText": "言語を読み込み中...",
   "nativeLanguageLabel": "母国語",
   "learningLanguageLabel": "学習言語",
