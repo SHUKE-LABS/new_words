@@ -1043,7 +1043,7 @@ void main() {
       },
     );
 
-    testWidgets('uses the story detail redesign tokens and keeps AddWordFab', (
+    testWidgets('uses the story detail redesign tokens and renders no FAB', (
       tester,
     ) async {
       await pumpScreen(
@@ -1079,9 +1079,115 @@ void main() {
       final decoration = vocabulary.decoration! as BoxDecoration;
       expect(decoration.color, colors.accentSoft);
       expect(decoration.borderRadius, radii.pill);
-      expect(find.byType(AddWordFab), findsOneWidget);
+      expect(find.byType(AddWordFab), findsNothing);
+      expect(find.byType(FloatingActionButton), findsNothing);
     });
   });
+
+  group('StoryDetailScreen add-word app-bar action', () {
+    /// The add-word action, scoped to the app bar.
+    Finder addWordAction() => find.descendant(
+      of: find.byType(AppBar),
+      matching: find.byTooltip('Add New Word'),
+    );
+
+    Finder dialogTitle() => find.text('Got a new word?');
+
+    /// Raises a simulated soft keyboard over the bottom of the screen.
+    Future<void> showKeyboard(WidgetTester tester) async {
+      tester.view.viewInsets = const FakeViewPadding(bottom: 600);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+    }
+
+    /// Asserts a tap at the centre of [finder] reaches it, i.e. nothing such
+    /// as a floating button sits on top of it.
+    Future<void> expectHittable(WidgetTester tester, Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      final target = tester.renderObject(finder);
+      final result = tester.hitTestOnBinding(tester.getCenter(finder));
+      expect(
+        result.path.any((entry) => identical(entry.target, target)),
+        isTrue,
+        reason: 'a tap on $finder should reach it',
+      );
+    }
+
+    Future<void> openAndCancel(WidgetTester tester) async {
+      expect(addWordAction(), findsOneWidget);
+      await tester.tap(addWordAction());
+      await tester.pumpAndSettle();
+      expect(dialogTitle(), findsOneWidget);
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(dialogTitle(), findsNothing);
+    }
+
+    for (final mode in ['Read', 'Listen', 'Speak']) {
+      testWidgets('$mode shows one app-bar action that opens AddWordDialog', (
+        tester,
+      ) async {
+        await pumpScreen(tester, storyWith(practiceStory));
+        if (mode != 'Read') await selectMode(tester, mode);
+
+        expect(find.byType(FloatingActionButton), findsNothing);
+        await openAndCancel(tester);
+      });
+    }
+
+    testWidgets('Listen with the keyboard up keeps the answer field and '
+        'actions reachable', (tester) async {
+      await pumpScreen(tester, storyWith(practiceStory));
+      await selectMode(tester, 'Listen');
+
+      await tester.showKeyboard(find.byType(TextField));
+      await showKeyboard(tester);
+
+      expect(find.byType(FloatingActionButton), findsNothing);
+      await expectHittable(tester, find.byType(TextField));
+      await expectHittable(tester, find.byType(FilledButton));
+      await expectHittable(
+        tester,
+        find.widgetWithText(OutlinedButton, 'Show answer'),
+      );
+      await openAndCancel(tester);
+    });
+
+    testWidgets('Speak with the keyboard up keeps its controls reachable', (
+      tester,
+    ) async {
+      await pumpScreen(tester, storyWith(practiceStory));
+      await selectMode(tester, 'Speak');
+      await showKeyboard(tester);
+
+      expect(find.byType(FloatingActionButton), findsNothing);
+      await expectHittable(tester, find.text('Record'));
+      await expectHittable(tester, find.text('Play'));
+      await openAndCancel(tester);
+    });
+
+    testWidgets('cancelling the dialog keeps Listen and its typed draft', (
+      tester,
+    ) async {
+      await pumpScreen(tester, storyWith(practiceStory));
+      await selectMode(tester, 'Listen');
+      await tester.enterText(find.byType(TextField), 'She waited');
+      await tester.pumpAndSettle();
+
+      await openAndCancel(tester);
+
+      expect(find.byType(ListeningView), findsOneWidget);
+      final switcher = tester.widget<SegmentedButton<PracticeMode>>(
+        find.byType(SegmentedButton<PracticeMode>),
+      );
+      expect(switcher.selected, {PracticeMode.listen});
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.controller!.text, 'She waited');
+    });
+  });
+
 
   group('StoryDetailScreen playback options', () {
     testWidgets('repeat and advance carry localized labels', (tester) async {
