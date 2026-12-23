@@ -82,6 +82,14 @@ void main() {
       expect(controller.status, SpeakingItemStatus.scored);
     });
 
+    test('accepts a spaced spelling of a hyphenated compound', () {
+      final controller = controllerFor(['The machine-like voice was clear.']);
+
+      controller.score('the machine like voice was clear');
+
+      expect(controller.lastScore!.outcome, ListeningOutcome.pass);
+    });
+
     test('a dropped article still passes on token overlap', () {
       final controller = controllerFor(['The morning air was cold and clean.']);
 

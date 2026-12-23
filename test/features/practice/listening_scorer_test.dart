@@ -73,6 +73,84 @@ void main() {
     });
   });
 
+  group('hyphenated compounds', () {
+    const equivalentForms = [
+      'machine-like voice',
+      'machinelike voice',
+      'machine like voice',
+    ];
+
+    test('cloze treats hyphen, joined and spaced forms as equal', () {
+      for (final attempt in equivalentForms) {
+        final score = ListeningScorer.scoreCloze(
+          'machine-like voice',
+          attempt,
+          ScoringMetric.token,
+        );
+
+        expect(score.outcome, ListeningOutcome.pass, reason: attempt);
+        expect(score.ratio, 1.0, reason: attempt);
+        expect(score.diff, [
+          const DiffSegment('machinelike voice', DiffKind.same),
+        ], reason: attempt);
+      }
+    });
+
+    test('a different word is not a compound spelling variant', () {
+      final score = ListeningScorer.scoreCloze(
+        'machine-like voice',
+        'machine voice',
+        ScoringMetric.token,
+      );
+
+      expect(score.outcome, ListeningOutcome.fail);
+    });
+
+    test('dictation keeps the same small omission across compound forms', () {
+      const reference = 'The robot spoke in a machine-like voice';
+      const attempts = [
+        'The robot spoke in machine-like voice',
+        'The robot spoke in machinelike voice',
+        'The robot spoke in machine like voice',
+      ];
+
+      for (final attempt in attempts) {
+        final score = ListeningScorer.scoreDictation(
+          reference,
+          attempt,
+          ScoringMetric.token,
+        );
+
+        expect(score.outcome, ListeningOutcome.pass, reason: attempt);
+        expect(score.ratio, closeTo(6 / 7, 0.001), reason: attempt);
+        expect(score.tokenOverlap, closeTo(6 / 7, 0.001), reason: attempt);
+      }
+    });
+
+    test('matches a multi-part compound before a shorter prefix', () {
+      final score = ListeningScorer.scoreCloze(
+        'state-of-the-art',
+        'state-of-the art',
+        ScoringMetric.token,
+      );
+
+      expect(score.outcome, ListeningOutcome.pass);
+      expect(score.ratio, 1.0);
+    });
+
+    test('a spaced dash does not create a compound', () {
+      for (final reference in ['one - two', '-one two', 'one two-']) {
+        final score = ListeningScorer.scoreCloze(
+          reference,
+          'onetwo',
+          ScoringMetric.token,
+        );
+
+        expect(score.outcome, isNot(ListeningOutcome.pass), reason: reference);
+      }
+    });
+  });
+
   group('scoreDictation — token metric', () {
     test('punctuation inside a token is a pass, not a token mismatch', () {
       final score = ListeningScorer.scoreDictation(
