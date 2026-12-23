@@ -277,7 +277,7 @@
   "listeningOutcomeFail": "Not quite",
   "listeningAnswerShown": "Answer shown",
   "listeningReferenceLabel": "Reference",
-  "listeningDiffLabel": "Your answer compared with the reference",
+  "listeningUserAnswerLabel": "Your answer",
   "listeningEmptySet": "This story has no sentence long enough to practise with",
   "listeningUnavailableUnsupported": "Listening practice needs text-to-speech, which this device does not support",
   "listeningUnavailableNoVoices": "No text-to-speech voice is installed, so listening practice is unavailable",

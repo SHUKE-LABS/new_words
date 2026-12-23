@@ -250,7 +250,7 @@
   "listeningOutcomeFail": "还不对",
   "listeningAnswerShown": "已显示答案",
   "listeningReferenceLabel": "参考答案",
-  "listeningDiffLabel": "你的答案与参考答案对比",
+  "listeningUserAnswerLabel": "你的答案",
   "listeningEmptySet": "这个故事没有足够长的句子可供练习",
   "listeningUnavailableUnsupported": "听力练习需要语音合成，此设备不支持",
   "listeningUnavailableNoVoices": "此设备未安装语音合成语音包，无法进行听力练习",
