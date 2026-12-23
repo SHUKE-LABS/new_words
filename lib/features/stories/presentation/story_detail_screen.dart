@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:new_words/features/add_word/widgets/add_word_fab.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -8,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:new_words/app_config.dart';
 import 'package:new_words/dependency_injection.dart';
 import 'package:new_words/entities/story.dart';
+import 'package:new_words/features/add_word/presentation/add_word_dialog.dart';
 import 'package:new_words/features/reporting/presentation/report_content_dialog.dart';
 import 'package:new_words/features/practice/models/listening_item.dart';
 import 'package:new_words/features/practice/presentation/listening_view.dart';
@@ -838,6 +838,14 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
               child: _buildModeSwitcher(l10n),
             ),
             actions: [
+              // Lives in the app bar rather than a FAB so it never covers the
+              // practice controls or the answer field when the keyboard is up.
+              IconButton(
+                icon: const Icon(Icons.add),
+                style: IconButton.styleFrom(foregroundColor: colors.muted),
+                onPressed: () => AddWordDialog.show(context),
+                tooltip: l10n.addNewWordTooltip,
+              ),
               IconButton(
                 icon: Icon(
                   story.isFavorited ? Icons.favorite : Icons.favorite_border,
@@ -914,7 +922,6 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
           // underneath them.
           bottomNavigationBar:
               _mode == PracticeMode.read ? _buildPlayerBar(theme) : null,
-          floatingActionButton: const AddWordFab(),
         );
       },
     );
