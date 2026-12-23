@@ -268,8 +268,6 @@
   "speakingTranscriptLabel": "인식된 내용",
   "speakingReferenceLabel": "문장",
   "speakingDiffLabel": "내가 말한 내용과 문장 비교",
-  "speakingDiffMissing": "누락",
-  "speakingDiffExtra": "추가",
   "speakingAccuracyLabel": "단어 정확도",
   "speakingWordAccuracyNote": "발음이 아니라 말한 단어를 평가합니다.",
   "speakingRetry": "다시 말하기",

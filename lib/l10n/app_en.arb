@@ -295,8 +295,6 @@
   "speakingTranscriptLabel": "What was heard",
   "speakingReferenceLabel": "Sentence",
   "speakingDiffLabel": "What you said compared with the sentence",
-  "speakingDiffMissing": "Missing",
-  "speakingDiffExtra": "Extra",
   "speakingAccuracyLabel": "Word accuracy",
   "speakingWordAccuracyNote": "Scores the words you said, not your pronunciation.",
   "speakingRetry": "Say it again",

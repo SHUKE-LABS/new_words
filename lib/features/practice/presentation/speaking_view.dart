@@ -926,11 +926,6 @@ class SpeakingViewState extends State<SpeakingView>
               Text(l10n.speakingDiffLabel, style: theme.textTheme.labelLarge),
               const SizedBox(height: 4),
               PracticeDiff(diff: score.diff, metric: _session!.metric),
-              const SizedBox(height: 8),
-              PracticeDiffLegend(
-                missingLabel: l10n.speakingDiffMissing,
-                extraLabel: l10n.speakingDiffExtra,
-              ),
             ],
           ),
         ),
