@@ -12,11 +12,21 @@ class LanguageSelectionDialog extends StatefulWidget {
   final Function(String nativeLanguage, String learningLanguage)
   onLanguagesSelected;
 
+  /// Overrides the default "Change Languages" title.
+  final String? title;
+
+  /// Set when the choice is mandatory and the widget is a screen's body rather
+  /// than a dialog route: signing out replaces cancelling, and the widget never
+  /// pops, because its parent swaps it out once the languages are saved.
+  final VoidCallback? onSignOut;
+
   const LanguageSelectionDialog({
     super.key,
     required this.currentNativeLanguage,
     required this.currentLearningLanguage,
     required this.onLanguagesSelected,
+    this.title,
+    this.onSignOut,
   });
 
   @override
@@ -148,7 +158,7 @@ class _LanguageSelectionDialogState extends State<LanguageSelectionDialog> {
           const SizedBox(width: 6),
           Expanded(
             child: Text(
-              localizations.changeLanguagesTitle,
+              widget.title ?? localizations.changeLanguagesTitle,
               style: theme.textTheme.titleMedium?.copyWith(
                 color: colors.ink,
                 fontFamily: 'Baloo 2',
@@ -244,7 +254,8 @@ class _LanguageSelectionDialogState extends State<LanguageSelectionDialog> {
                 onPressed:
                     _isLoading || _isLoadingLanguages
                         ? null
-                        : () => Navigator.of(context).pop(),
+                        : widget.onSignOut ??
+                            () => Navigator.of(context).pop(),
                 style: TextButton.styleFrom(
                   foregroundColor: colors.accent,
                   textStyle: theme.textTheme.labelLarge?.copyWith(
@@ -257,7 +268,11 @@ class _LanguageSelectionDialogState extends State<LanguageSelectionDialog> {
                     side: BorderSide(color: colors.accent, width: 2),
                   ),
                 ),
-                child: Text(localizations.cancelButton),
+                child: Text(
+                  widget.onSignOut == null
+                      ? localizations.cancelButton
+                      : localizations.logoutButton,
+                ),
               ),
             ),
             const SizedBox(width: 8),
@@ -276,7 +291,7 @@ class _LanguageSelectionDialogState extends State<LanguageSelectionDialog> {
                               _selectedNativeLanguage,
                               _selectedLearningLanguage,
                             );
-                            if (context.mounted) {
+                            if (context.mounted && widget.onSignOut == null) {
                               Navigator.of(context).pop();
                             }
                           } catch (e) {

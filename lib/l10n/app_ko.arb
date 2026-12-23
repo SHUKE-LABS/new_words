@@ -119,6 +119,7 @@
   "languageResetToAutoDetect": "언어가 자동 감지로 재설정되었습니다",
   "autoDetection": "자동 감지",
   "changeLanguagesTitle": "언어 변경",
+  "chooseLanguagesTitle": "언어 선택",
   "loadingLanguagesText": "언어 로딩 중...",
   "nativeLanguageLabel": "모국어",
   "learningLanguageLabel": "학습 언어",
