@@ -237,11 +237,11 @@ class AuthProvider with ChangeNotifier {
         if (UserSession().token != expectedToken) return;
 
         final completed = profile.languageSetupCompleted;
-        if (completed == null) return;
+        if (completed != true) return;
 
         final prefs = await SharedPreferences.getInstance();
-        await prefs.setBool(StorageKeys.userLanguageSetupCompleted, completed);
-        UserSession().languageSetupCompleted = completed;
+        await prefs.setBool(StorageKeys.userLanguageSetupCompleted, true);
+        UserSession().languageSetupCompleted = true;
         if (hasListeners) notifyListeners();
       } catch (e) {
         // Keep the explicit local pending state when the server confirmation

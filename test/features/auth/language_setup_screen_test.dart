@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -137,6 +139,21 @@ void main() {
       expect(find.text('shell'), findsOneWidget);
     });
 
+    testWidgets('an unchanged en/en choice completes mandatory onboarding', (
+      tester,
+    ) async {
+      useDeviceLocale(tester, const Locale('en'));
+      await pumpApp(tester, native: 'en', learning: 'en', completed: false);
+
+      expect(find.byType(LanguageSetupScreen), findsOneWidget);
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Save'));
+      await tester.pumpAndSettle();
+
+      verify(accountService.updateUserLanguages('en', 'en')).called(1);
+      expect(find.byType(LanguageSetupScreen), findsNothing);
+      expect(find.text('shell'), findsOneWidget);
+    });
+
     testWidgets('a failed save keeps the choice on screen', (tester) async {
       when(
         accountService.updateUserLanguages(any, any),
@@ -196,6 +213,33 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getBool(StorageKeys.userLanguageSetupCompleted), isTrue);
     });
+
+    testWidgets(
+      'an old pending profile response cannot undo a successful save',
+      (tester) async {
+        final profile = Completer<User>();
+        when(accountService.getMyProfile()).thenAnswer((_) => profile.future);
+
+        await pumpApp(tester, native: 'en', learning: 'en', completed: false);
+        await tester.tap(find.widgetWithText(ElevatedButton, 'Save'));
+        await tester.pumpAndSettle();
+
+        expect(UserSession().languageSetupCompleted, isTrue);
+        expect(find.text('shell'), findsOneWidget);
+
+        profile.complete(
+          User(
+            email: 'user@example.com',
+            createdAt: 0,
+            languageSetupCompleted: false,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(UserSession().languageSetupCompleted, isTrue);
+        expect(find.text('shell'), findsOneWidget);
+      },
+    );
   });
 
   test('the device language maps to a supported language code', () {
