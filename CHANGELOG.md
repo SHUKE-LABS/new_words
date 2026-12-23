@@ -2,7 +2,7 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v1.31.3 … v1.31.1 (2026-12-23)
+## v1.31.4 … v1.31.1 (2026-12-23)
 
 ### Fixes
 - fix(tts): guard mismatched word title speakers (#207)
@@ -13,6 +13,8 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - release: v1.31.2
 - feat/issue 209 story appbar add word (#213)
 - release: v1.31.3
+- fix listening compound spelling equivalence (#214)
+- release: v1.31.4
 
 ## v1.31.0 … v1.30.0 (2026-12-22)
 
