@@ -91,30 +91,16 @@ appropriate; do not put a client secret in any app configuration file.
 | `GOOGLE_SIGN_IN_SERVER_CLIENT_ID` | The Google **web client ID**. It must be the same value as the API's `GoogleOAuth:ClientId`, Android's `serverClientId`, and the audience of the iOS ID token. |
 | `GOOGLE_SIGN_IN_IOS_CLIENT_ID` | The native iOS client ID used only for the iOS redirect URL scheme. It is not the API audience. |
 
-Use the existing client IDs supplied for NewWords.Api #62 and the Google project
-for package `com.shukebeta.newwords`; do not create a replacement client for a
-build. The operator must also set the NewWords.Api repository variable
-`PRODUCTION_GOOGLE_OAUTH_CLIENT_ID` to the value of
-`GOOGLE_SIGN_IN_SERVER_CLIENT_ID`. It is currently unset, so the production
-deploy workflow leaves `GOOGLE_OAUTH_CLIENT_ID` as a placeholder. Until that
-variable is set, a valid Google token is expected to fail with
-`Invalid or expired sign-in ID token`; this is a server configuration issue,
-not a client sign-in defect.
-
-Before a device release, the operator must:
-
-1. Register the Android package `com.shukebeta.newwords` and the release
-   signing key's SHA-1/SHA-256 fingerprints with the same Google project.
-2. Configure the web OAuth client with the deployed web origins.
-3. Add the reversed iOS client-ID URL scheme to the Runner target's URL types
-   (the value is a build/operator value and is intentionally not committed).
-4. Run Google sign-in against staging on the iOS Simulator and confirm that a
-   real unverified account receives one verification email before closing the
-   delivery issue.
+Both IDs belong to Google Cloud project `new-words-api`. The NewWords.Api
+repository variable `PRODUCTION_GOOGLE_OAUTH_CLIENT_ID` must equal
+`GOOGLE_SIGN_IN_SERVER_CLIENT_ID`; otherwise the API rejects valid Google tokens
+with `Invalid or expired sign-in ID token`. For local web runs use port 7357
+(`flutter run -d chrome --web-port 7357`), an allowed origin of the web client.
+See [docs/release.md](docs/release.md) for the certificate and URL-scheme rules.
 
 The Android plugin requires minSdk 21; this app already inherits Flutter's
 `flutter.minSdkVersion`. iOS already uses a compatible Podfile deployment
-target; its remaining Google-specific prerequisite is the reversed URL scheme.
+target, and the reversed URL scheme is in `ios/Runner/Info.plist`.
 
 Keep generated Mockito mocks compatible with the Flutter 3.44.x toolchain. Run
 mock generation with that SDK; if a newer SDK emits `package:listen` for
