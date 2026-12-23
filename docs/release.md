@@ -49,6 +49,8 @@ The Android and iOS jobs use the same build number, `github.run_number + 100`, a
 
 The iOS job runs on the self-hosted `macmini` runner with labels `self-hosted`, `macOS`, and `ARM64`. It uses the runner's installed Xcode 27.3, installs Flutter 3.44.x with `subosito/flutter-action`, and uses Homebrew Ruby/CocoaPods from `/opt/homebrew/bin`. It prepares `.env` from `.env.production`, exports with automatic App Store Connect signing, and waits for TestFlight processing. The job creates a run-scoped temporary signing keychain, restores the runner's original keychain configuration, deletes the keychain and API-key file in an always-run cleanup step, and checks the worktree for leaked signing or provisioning files. The Runner target uses Apple team `9KE8FSF9Z8` and bundle ID `com.shukebeta.newwords`.
 
+The archive is intentionally unsigned, so the iOS job ad-hoc signs `Runner.app` with `ios/Runner/Runner.entitlements` before export. It then extracts the exported IPA and fails before the TestFlight upload if any entitlement declared by that file is missing. The first dispatched store release after this change is the live proof of the entitlement-preservation check.
+
 ### Google sign-in release prerequisites
 
 The app configuration contains only public OAuth client IDs. Keep these key

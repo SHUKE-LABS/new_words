@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
@@ -10,6 +11,7 @@ import 'package:new_words/features/auth/presentation/login_screen.dart';
 import 'package:new_words/features/auth/presentation/register_page.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/providers/auth_provider.dart';
+import 'package:new_words/services/apple_auth_service.dart';
 import 'package:new_words/services/account_service_v2.dart';
 import 'package:new_words/services/google_auth_service.dart';
 import 'package:new_words/services/settings_service_v2.dart';
@@ -49,25 +51,50 @@ class _FakeGoogleAuthService extends GoogleAuthService {
   Future<void> signOut() async {}
 }
 
+class _FakeAppleAuthService extends AppleAuthService {
+  _FakeAppleAuthService(this.credential);
+
+  AppleAuthCredential? credential;
+  int signInCalls = 0;
+
+  @override
+  bool get isAvailable => defaultTargetPlatform == TargetPlatform.iOS;
+
+  @override
+  Future<AppleAuthCredential?> signInWithButton() async {
+    signInCalls++;
+    return credential;
+  }
+}
+
 void main() {
   late MockAccountServiceV2 accountService;
   late _FakeGoogleAuthService googleAuthService;
+  late _FakeAppleAuthService appleAuthService;
 
   setUp(() async {
     await GetIt.I.reset();
     SharedPreferences.setMockInitialValues({});
     accountService = MockAccountServiceV2();
     googleAuthService = _FakeGoogleAuthService('google-id-token');
+    appleAuthService = _FakeAppleAuthService(
+      const AppleAuthCredential(
+        identityToken: 'apple-id-token',
+        authorizationCode: 'apple-authorization-code',
+      ),
+    );
     when(accountService.isValidToken()).thenAnswer((_) async => false);
     when(
       accountService.setUserSession(tokenFromInit: anyNamed('tokenFromInit')),
     ).thenAnswer((_) async {});
     GetIt.I.registerSingleton<AccountServiceV2>(accountService);
     GetIt.I.registerSingleton<GoogleAuthService>(googleAuthService);
+    GetIt.I.registerSingleton<AppleAuthService>(appleAuthService);
     GetIt.I.registerSingleton<SettingsServiceV2>(_TestSettingsService());
   });
 
   tearDown(() async {
+    debugDefaultTargetPlatformOverride = null;
     await GetIt.I.reset();
   });
 
@@ -123,6 +150,18 @@ void main() {
     await tester.pump();
   }
 
+  Future<void> withTargetPlatform(
+    TargetPlatform platform,
+    Future<void> Function() body,
+  ) async {
+    debugDefaultTargetPlatformOverride = platform;
+    try {
+      await body();
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  }
+
   testWidgets('login exposes Google and forwards its ID token', (tester) async {
     useTallView(tester);
     when(
@@ -172,6 +211,96 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(message), findsOneWidget);
+  });
+
+  testWidgets('login exposes Apple and forwards both credentials', (
+    tester,
+  ) async {
+    await withTargetPlatform(TargetPlatform.iOS, () async {
+      useTallView(tester);
+      when(
+        accountService.appleLogin('apple-id-token', 'apple-authorization-code'),
+      ).thenAnswer((_) async {});
+      when(accountService.getToken()).thenAnswer((_) async => 'session-token');
+
+      await pumpLogin(tester);
+      expect(find.text('Sign in with Apple'), findsOneWidget);
+
+      await tester.tap(find.text('Sign in with Apple'));
+      await tester.pumpAndSettle();
+
+      expect(appleAuthService.signInCalls, 1);
+      verify(
+        accountService.appleLogin('apple-id-token', 'apple-authorization-code'),
+      ).called(1);
+    });
+  });
+
+  testWidgets('Apple cancellation leaves login without an error banner', (
+    tester,
+  ) async {
+    await withTargetPlatform(TargetPlatform.iOS, () async {
+      useTallView(tester);
+      appleAuthService.credential = null;
+
+      await pumpLogin(tester);
+      await tester.tap(find.text('Sign in with Apple'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SnackBar), findsNothing);
+      verifyNever(accountService.appleLogin(any, any));
+    });
+  });
+
+  testWidgets('login shows the server message for an invalid Apple token', (
+    tester,
+  ) async {
+    await withTargetPlatform(TargetPlatform.iOS, () async {
+      useTallView(tester);
+      const message = 'Invalid or expired sign-in ID token';
+      when(
+        accountService.appleLogin('apple-id-token', 'apple-authorization-code'),
+      ).thenThrow(const ApiBusinessException(message));
+
+      await pumpLogin(tester);
+      await tester.tap(find.text('Sign in with Apple'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(message), findsOneWidget);
+    });
+  });
+
+  testWidgets('register Apple login uses the server default languages', (
+    tester,
+  ) async {
+    await withTargetPlatform(TargetPlatform.iOS, () async {
+      useTallView(tester);
+      when(
+        accountService.appleLogin('apple-id-token', 'apple-authorization-code'),
+      ).thenAnswer((_) async {});
+      when(accountService.getToken()).thenAnswer((_) async => 'session-token');
+
+      await pumpRegister(tester);
+      expect(find.text('Sign in with Apple'), findsOneWidget);
+
+      await tester.tap(find.text('Sign in with Apple'));
+      await tester.pumpAndSettle();
+
+      verify(
+        accountService.appleLogin('apple-id-token', 'apple-authorization-code'),
+      ).called(1);
+    });
+  });
+
+  testWidgets('login hides Apple on non-iOS platforms', (tester) async {
+    await withTargetPlatform(TargetPlatform.android, () async {
+      useTallView(tester);
+
+      await pumpLogin(tester);
+
+      expect(find.text('Sign in with Apple'), findsNothing);
+      expect(find.text('Continue with Google'), findsOneWidget);
+    });
   });
 
   testWidgets('register forwards both selected languages to Google login', (

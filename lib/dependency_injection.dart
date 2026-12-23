@@ -21,6 +21,7 @@ import 'package:new_words/utils/token_utils.dart';
 import 'package:new_words/utils/app_logger_interface.dart';
 import 'package:new_words/utils/app_logger.dart';
 import 'package:new_words/services/google_auth_service.dart';
+import 'package:new_words/services/apple_auth_service.dart';
 
 final locator = GetIt.instance;
 
@@ -73,6 +74,7 @@ void _registerServices() {
     () => SubscriptionService(logger: locator<AppLoggerInterface>()),
   );
   locator.registerLazySingleton(() => GoogleAuthService());
+  locator.registerLazySingleton(() => AppleAuthService());
   locator.registerLazySingleton(
     () => EntitlementService(
       entitlementApi: locator<EntitlementApi>(),

@@ -5,6 +5,7 @@ import 'package:new_words/common/widgets/hedgehog.dart';
 import 'package:new_words/features/auth/controllers/login_controller.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/theme/new_words_theme.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 class LoginScreen extends StatefulWidget {
   static const routeName = '/login';
@@ -116,25 +117,42 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: Text(localizations.loginButton),
                     ),
                   ),
-                if (_controller.googleSignInAvailable) ...[
+                if (_controller.googleSignInAvailable ||
+                    _controller.appleSignInAvailable) ...[
                   const SizedBox(height: 16),
                   const Divider(),
                   const SizedBox(height: 8),
-                  if (kIsWeb)
-                    _controller.googleAuthService.buildWebSignInButton(
-                      onIdToken: (idToken) =>
-                          _controller.handleGoogleIdToken(context, idToken),
-                    )
-                  else
+                  if (_controller.googleSignInAvailable) ...[
+                    if (kIsWeb)
+                      _controller.googleAuthService.buildWebSignInButton(
+                        onIdToken: (idToken) =>
+                            _controller.handleGoogleIdToken(context, idToken),
+                      )
+                    else
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton(
+                          onPressed: _isSubmittingUI
+                              ? null
+                              : () => _controller.submitGoogleSignIn(context),
+                          child: Text(localizations.continueWithGoogle),
+                        ),
+                      ),
+                  ],
+                  if (_controller.appleSignInAvailable) ...[
+                    if (_controller.googleSignInAvailable)
+                      const SizedBox(height: 12),
                     SizedBox(
                       width: double.infinity,
-                      child: OutlinedButton(
+                      child: SignInWithAppleButton(
                         onPressed: _isSubmittingUI
                             ? null
-                            : () => _controller.submitGoogleSignIn(context),
-                        child: Text(localizations.continueWithGoogle),
+                            : () => _controller.submitAppleSignIn(context),
+                        text: localizations.signInWithApple,
+                        iconAlignment: SignInWithAppleIconAlignment.left,
                       ),
                     ),
+                  ],
                 ],
                 const SizedBox(height: 20),
                 TextButton(

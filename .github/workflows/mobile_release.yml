@@ -501,6 +501,23 @@ jobs:
             exit 1
           }
 
+      # The archive is built with CODE_SIGNING_ALLOWED=NO, so it carries no
+      # entitlements and -exportArchive would otherwise sign the IPA without
+      # them. An ad hoc signature records the entitlements for the export.
+      - name: Embed Apple entitlements in archived app
+        env:
+          ARCHIVE_PATH: build/ios/archive/Runner.xcarchive
+        run: |
+          set -euo pipefail
+          app="${ARCHIVE_PATH}/Products/Applications/Runner.app"
+          test -d "${app}"
+          shopt -s nullglob
+          for framework in "${app}"/Frameworks/*; do
+            codesign --force --sign - --timestamp=none "${framework}"
+          done
+          codesign --force --sign - --timestamp=none \
+            --entitlements ios/Runner/Runner.entitlements "${app}"
+
       - name: Prepare App Store Connect API key
         env:
           APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
@@ -541,6 +558,35 @@ jobs:
             exit 1
           fi
           printf 'ipa-path=%s\n' "${ipa_candidates[0]}" >> "${GITHUB_OUTPUT}"
+
+      - name: Verify exported iOS entitlements
+        env:
+          IPA_PATH: ${{ steps.ios_export.outputs.ipa-path }}
+        run: |
+          set -euo pipefail
+          ipa_extract="${RUNNER_TEMP}/new-words-ios-entitlements"
+          exported_entitlements="${RUNNER_TEMP}/new-words-exported-entitlements.plist"
+          cleanup() {
+            rm -rf "${ipa_extract}" "${exported_entitlements}"
+          }
+          trap cleanup EXIT
+
+          rm -rf "${ipa_extract}"
+          mkdir -p "${ipa_extract}"
+          unzip -q "${IPA_PATH}" -d "${ipa_extract}"
+          codesign -d --entitlements - --xml \
+            "${ipa_extract}/Payload/Runner.app" > "${exported_entitlements}"
+          python3 -I - ios/Runner/Runner.entitlements "${exported_entitlements}" <<'PY'
+          import plistlib
+          import sys
+
+          with open(sys.argv[1], "rb") as source, open(sys.argv[2], "rb") as exported:
+              wanted, actual = plistlib.load(source), plistlib.load(exported)
+          print("exported entitlements:", ", ".join(sorted(actual)))
+          missing = sorted(set(wanted) - set(actual))
+          if missing:
+              sys.exit("exported IPA lacks entitlements: " + ", ".join(missing))
+          PY
 
       - name: Upload iOS IPA to TestFlight
         uses: apple-actions/upload-testflight-build@v5

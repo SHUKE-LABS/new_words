@@ -7,7 +7,9 @@ import 'package:new_words/services/account_service_v2.dart';
 import 'package:new_words/dependency_injection.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/theme/new_words_theme.dart';
+import 'package:new_words/services/apple_auth_service.dart';
 import 'package:new_words/services/google_auth_service.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 /// Dedicated screen for account deletion accessible via deep link
 class DeleteAccountScreen extends StatefulWidget {
@@ -27,8 +29,14 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
       locator.isRegistered<GoogleAuthService>()
       ? locator<GoogleAuthService>()
       : GoogleAuthService();
+  late final AppleAuthService _appleAuthService =
+      locator.isRegistered<AppleAuthService>()
+      ? locator<AppleAuthService>()
+      : AppleAuthService();
   String? _googleIdToken;
   bool _isGoogleSigningIn = false;
+  AppleAuthCredential? _appleCredential;
+  bool _isAppleSigningIn = false;
   static const String _requiredText = 'I AGREE';
 
   @override
@@ -67,7 +75,10 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
           SnackBar(content: Text(localizations.googleSignInCanceled)),
         );
       } else {
-        setState(() => _googleIdToken = idToken);
+        setState(() {
+          _googleIdToken = idToken;
+          _appleCredential = null;
+        });
       }
     } catch (_) {
       if (mounted) {
@@ -80,12 +91,47 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
     }
   }
 
+  Future<void> _signInWithApple() async {
+    if (_isAppleSigningIn) return;
+    final localizations = AppLocalizations.of(context)!;
+    if (!_appleAuthService.isAvailable) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(localizations.appleSignInUnavailable)),
+      );
+      return;
+    }
+    setState(() => _isAppleSigningIn = true);
+    try {
+      final credential = await _appleAuthService.signInWithButton();
+      if (!mounted) return;
+      if (credential == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(localizations.appleSignInCanceled)),
+        );
+      } else {
+        setState(() {
+          _appleCredential = credential;
+          _googleIdToken = null;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(localizations.appleSignInFailed)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isAppleSigningIn = false);
+    }
+  }
+
   Future<void> _proceedWithDeletion(BuildContext context) async {
     final colors = context.newWordsPalette;
     final theme = Theme.of(context);
     final radii = context.newWordsRadii;
     final localizations = AppLocalizations.of(context)!;
     _googleIdToken = null;
+    _appleCredential = null;
     if (!_isConfirmationValid) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -164,6 +210,26 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                   Text(localizations.googleSignInComplete),
                 ],
               ],
+              if (_appleAuthService.isAvailable) ...[
+                if (_googleAuthService.isAvailable) const SizedBox(height: 16),
+                Text(
+                  localizations.appleReauthOptional,
+                  style: theme.textTheme.bodySmall,
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: SignInWithAppleButton(
+                    onPressed: _isDeleting ? null : _signInWithApple,
+                    text: localizations.signInWithAppleAgain,
+                    iconAlignment: SignInWithAppleIconAlignment.left,
+                  ),
+                ),
+                if (_appleCredential != null) ...[
+                  const SizedBox(height: 6),
+                  Text(localizations.appleSignInComplete),
+                ],
+              ],
             ],
           ),
         ),
@@ -228,7 +294,9 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
     });
 
     try {
-      await accountService.deleteAccount(idToken: _googleIdToken);
+      await accountService.deleteAccount(
+        idToken: _appleCredential?.identityToken ?? _googleIdToken,
+      );
 
       if (context.mounted) {
         setState(() {

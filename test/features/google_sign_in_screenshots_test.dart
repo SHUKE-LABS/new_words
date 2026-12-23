@@ -19,6 +19,7 @@ import 'package:new_words/providers/auth_provider.dart';
 import 'package:new_words/providers/locale_provider.dart';
 import 'package:new_words/providers/theme_mode_provider.dart';
 import 'package:new_words/services/account_service_v2.dart';
+import 'package:new_words/services/apple_auth_service.dart';
 import 'package:new_words/services/google_auth_service.dart';
 import 'package:new_words/services/settings_service_v2.dart';
 import 'package:new_words/services/tts_service.dart';
@@ -43,6 +44,11 @@ class _ScreenshotTtsService extends TtsService {
 }
 
 class _ScreenshotGoogleAuthService extends GoogleAuthService {
+  @override
+  bool get isAvailable => true;
+}
+
+class _ScreenshotAppleAuthService extends AppleAuthService {
   @override
   bool get isAvailable => true;
 }
@@ -103,7 +109,12 @@ void main() {
     );
   }
 
-  Future<void> capture(WidgetTester tester, String name, Widget home) async {
+  Future<void> capture(
+    WidgetTester tester,
+    String name,
+    Widget home, {
+    String directory = 'google-sign-in',
+  }) async {
     await tester.binding.setSurfaceSize(const Size(800, 1000));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
@@ -119,7 +130,7 @@ void main() {
     await tester.pumpAndSettle();
     await expectLater(
       find.byType(MaterialApp),
-      matchesGoldenFile('../../docs/assets/google-sign-in/$name.png'),
+      matchesGoldenFile('../../docs/assets/$directory/$name.png'),
     );
   }
 
@@ -141,5 +152,17 @@ void main() {
     );
 
     await capture(tester, 'settings-unverified', const SettingsScreen());
+  });
+
+  testWidgets('captures the login screen with Google and Apple entries', (
+    tester,
+  ) async {
+    GetIt.I.registerSingleton<AppleAuthService>(_ScreenshotAppleAuthService());
+    await capture(
+      tester,
+      'login',
+      const LoginScreen(),
+      directory: 'apple-sign-in',
+    );
   });
 }

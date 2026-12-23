@@ -75,6 +75,21 @@ class AccountServiceV2 extends BaseService {
     }
   }
 
+  /// Authenticate with Apple and populate the regular NewWords session.
+  Future<void> appleLogin(String idToken, String authorizationCode) async {
+    logOperation('appleLogin');
+
+    try {
+      final response = await _accountApi.appleLogin(idToken, authorizationCode);
+      final sessionData = processResponse(response);
+      await _processLoginOrRegisterSuccess(sessionData);
+    } catch (e) {
+      final error = ServiceExceptionFactory.fromException(e);
+      logError('appleLogin', error);
+      throw error;
+    }
+  }
+
   /// Register new user account
   Future<void> register(
     String email,

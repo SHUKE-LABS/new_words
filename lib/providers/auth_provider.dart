@@ -154,6 +154,32 @@ class AuthProvider with ChangeNotifier {
     }
   }
 
+  Future<bool> signInWithApple({
+    required String identityToken,
+    required String authorizationCode,
+  }) async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      await _accountService.appleLogin(identityToken, authorizationCode);
+      _token = UserSession().token;
+      _token ??= await _accountService.getToken();
+      _error = null;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _error = _messageForError(e);
+      _token = null;
+      notifyListeners();
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
   Future<bool> register(
     String email,
     String password,

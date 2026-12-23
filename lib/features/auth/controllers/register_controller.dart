@@ -4,6 +4,7 @@ import 'package:new_words/entities/language.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/common/constants/language_constants.dart';
 import 'package:new_words/providers/auth_provider.dart';
+import 'package:new_words/services/apple_auth_service.dart';
 import 'package:new_words/services/settings_service_v2.dart';
 import 'package:new_words/services/google_auth_service.dart';
 import 'package:new_words/utils/util.dart';
@@ -15,6 +16,10 @@ class RegisterController {
       locator.isRegistered<GoogleAuthService>()
       ? locator<GoogleAuthService>()
       : GoogleAuthService();
+  final AppleAuthService appleAuthService =
+      locator.isRegistered<AppleAuthService>()
+      ? locator<AppleAuthService>()
+      : AppleAuthService();
 
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
@@ -34,6 +39,7 @@ class RegisterController {
   void Function(bool)? onLoadingLanguagesStateChanged;
 
   bool get googleSignInAvailable => googleAuthService.isAvailable;
+  bool get appleSignInAvailable => appleAuthService.isAvailable;
 
   // Failsafe language list
   static const List<Language> _fallbackLanguages =
@@ -212,6 +218,28 @@ class RegisterController {
     }
   }
 
+  Future<void> submitAppleSignIn(BuildContext context) async {
+    if (_isSubmitting || !appleSignInAvailable) return;
+    final localizations = AppLocalizations.of(context)!;
+    _isSubmitting = true;
+    onSubmittingStateChanged?.call(true);
+    try {
+      final credential = await appleAuthService.signInWithButton();
+      if (credential == null || !context.mounted) return;
+      await _completeAppleSignIn(context, credential);
+    } catch (e) {
+      if (context.mounted) {
+        Util.showError(
+          ScaffoldMessenger.of(context),
+          localizations.appleSignInFailed,
+        );
+      }
+    } finally {
+      _isSubmitting = false;
+      onSubmittingStateChanged?.call(false);
+    }
+  }
+
   Future<void> _completeGoogleSignIn(
     BuildContext context,
     String idToken,
@@ -228,6 +256,25 @@ class RegisterController {
       Util.showError(
         scaffoldMessenger,
         authProvider.error ?? localizations.googleSignInFailed,
+      );
+    }
+  }
+
+  Future<void> _completeAppleSignIn(
+    BuildContext context,
+    AppleAuthCredential credential,
+  ) async {
+    final localizations = AppLocalizations.of(context)!;
+    final scaffoldMessenger = ScaffoldMessenger.of(context);
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final success = await authProvider.signInWithApple(
+      identityToken: credential.identityToken,
+      authorizationCode: credential.authorizationCode,
+    );
+    if (!success && context.mounted) {
+      Util.showError(
+        scaffoldMessenger,
+        authProvider.error ?? localizations.appleSignInFailed,
       );
     }
   }

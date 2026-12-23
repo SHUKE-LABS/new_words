@@ -481,5 +481,12 @@
   "googleReauthOptional": "Optional: re-authenticate with Google for Google-only accounts.",
   "signInWithGoogleAgain": "Sign in with Google again",
   "googleSignInComplete": "Google sign-in complete.",
+  "signInWithApple": "Sign in with Apple",
+  "appleSignInFailed": "Apple sign-in failed.",
+  "appleSignInUnavailable": "Apple sign-in is not available in this build.",
+  "appleSignInCanceled": "Apple sign-in was canceled.",
+  "appleReauthOptional": "Optional: re-authenticate with Apple for Apple-only accounts.",
+  "signInWithAppleAgain": "Sign in with Apple again",
+  "appleSignInComplete": "Apple sign-in complete.",
   "websiteLabel": "Website:"
 }

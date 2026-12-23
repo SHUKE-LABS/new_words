@@ -138,6 +138,26 @@ class MockAccountApiV2 extends _i1.Mock implements _i5.AccountApiV2 {
           as _i4.Future<_i2.ApiResponseV2<Map<String, dynamic>>>);
 
   @override
+  _i4.Future<_i2.ApiResponseV2<Map<String, dynamic>>> appleLogin(
+    String? idToken,
+    String? authorizationCode,
+  ) =>
+      (super.noSuchMethod(
+            Invocation.method(#appleLogin, [idToken, authorizationCode]),
+            returnValue:
+                _i4.Future<_i2.ApiResponseV2<Map<String, dynamic>>>.value(
+                  _FakeApiResponseV2_0<Map<String, dynamic>>(
+                    this,
+                    Invocation.method(#appleLogin, [
+                      idToken,
+                      authorizationCode,
+                    ]),
+                  ),
+                ),
+          )
+          as _i4.Future<_i2.ApiResponseV2<Map<String, dynamic>>>);
+
+  @override
   _i4.Future<_i2.ApiResponseV2<Map<String, dynamic>>> refreshToken(
     String? currentToken,
   ) =>
