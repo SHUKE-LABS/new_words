@@ -86,10 +86,12 @@ class ListeningScorer {
   /// Languages whose text has no word boundaries.
   static const Set<String> _characterLanguages = {'zh', 'ja'};
 
-  /// ASCII word-only hyphenated compounds. A spaced dash such as `one - two`
+  /// Hyphenated compounds made from Unicode letters, marks or numbers. The
+  /// separator remains the ASCII hyphen: a spaced dash such as `one - two`
   /// and a leading/trailing dash are not compound markers.
   static final RegExp _hyphenatedCompound = RegExp(
-    r'[A-Za-z0-9]+(?:-[A-Za-z0-9]+)+',
+    r'[\p{L}\p{M}\p{N}]+(?:-[\p{L}\p{M}\p{N}]+)+',
+    unicode: true,
   );
 
   /// Picks the metric from the story's language — never from the input, which

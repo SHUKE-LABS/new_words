@@ -85,7 +85,7 @@ void main() {
     test('accepts a spaced spelling of a hyphenated compound', () {
       final controller = controllerFor(['The machine-like voice was clear.']);
 
-      controller.score('the machine like voice was clear');
+      controller.score('the machine like voice clear');
 
       expect(controller.lastScore!.outcome, ListeningOutcome.pass);
     });

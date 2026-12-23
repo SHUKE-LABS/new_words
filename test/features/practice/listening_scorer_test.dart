@@ -106,6 +106,18 @@ void main() {
       expect(score.outcome, ListeningOutcome.fail);
     });
 
+    test('supports non-ASCII words in a hyphenated compound', () {
+      for (final attempt in ['après-midi', 'après midi', 'aprèsmidi']) {
+        final score = ListeningScorer.scoreCloze(
+          'après-midi',
+          attempt,
+          ScoringMetric.token,
+        );
+
+        expect(score.outcome, ListeningOutcome.pass, reason: attempt);
+      }
+    });
+
     test('dictation keeps the same small omission across compound forms', () {
       const reference = 'The robot spoke in a machine-like voice';
       const attempts = [

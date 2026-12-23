@@ -492,9 +492,9 @@ void main() {
       await pumpScreen(tester, storyWith(compoundDictationStory), tts);
 
       const attempts = [
-        'the robot spoke in a machine-like voice',
-        'the robot spoke in a machinelike voice',
-        'the robot spoke in a machine like voice',
+        'the robot spoke in machine-like voice',
+        'the robot spoke in machinelike voice',
+        'the robot spoke in machine like voice',
       ];
       for (var index = 0; index < attempts.length; index++) {
         await tester.enterText(find.byType(TextField), attempts[index]);
