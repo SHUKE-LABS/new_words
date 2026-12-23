@@ -248,17 +248,25 @@ void main() {
           matching: find.byType(RichText),
         ),
       );
-      final diffSpans = (diffText.text as TextSpan).children!
-          .whereType<TextSpan>();
+      final diffStyles = <TextStyle?>[];
+      void collectDiffStyles(InlineSpan span) {
+        if (span is! TextSpan) return;
+        diffStyles.add(span.style);
+        for (final child in span.children ?? const <InlineSpan>[]) {
+          collectDiffStyles(child);
+        }
+      }
+
+      collectDiffStyles(diffText.text);
       expect(
-        diffSpans.any(
-          (span) => span.style?.decoration == TextDecoration.underline,
+        diffStyles.any(
+          (style) => style?.decoration == TextDecoration.underline,
         ),
         isTrue,
       );
       expect(
-        diffSpans.any(
-          (span) => span.style?.decoration == TextDecoration.lineThrough,
+        diffStyles.any(
+          (style) => style?.decoration == TextDecoration.lineThrough,
         ),
         isTrue,
       );
