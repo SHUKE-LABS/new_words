@@ -2,7 +2,7 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v1.38.5 … v1.35.0 (2026-12-24)
+## v1.38.6 … v1.35.0 (2026-12-24)
 
 ### Features
 - feat: simplify account deletion confirmation (#228)
@@ -49,6 +49,8 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - release: v1.38.3
 - release: v1.38.4
 - release: v1.38.5
+- ci: refresh the Gradle cache when pubspec.lock changes (#264) (#266)
+- release: v1.38.6
 
 ## v1.34.2 … v1.31.1 (2026-12-23)
 
