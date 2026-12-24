@@ -2,6 +2,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
+import 'package:new_words/common/foundation/foundation.dart';
 import 'package:new_words/entities/add_word_request.dart';
 import 'package:new_words/entities/explanations_response.dart';
 import 'package:new_words/entities/page_data.dart';
@@ -20,6 +21,8 @@ void main() {
     String explanationLanguage = 'zh',
     String markdown = 'explanation',
     List<SpeechRange>? speechRanges,
+    int createdAt = 1234567890,
+    int updatedAt = 1234567890,
   }) {
     return WordExplanation(
       id: id,
@@ -29,8 +32,8 @@ void main() {
       explanationLanguage: explanationLanguage,
       markdownExplanation: markdown,
       speechRanges: speechRanges,
-      createdAt: 1234567890,
-      updatedAt: 1234567890,
+      createdAt: createdAt,
+      updatedAt: updatedAt,
     );
   }
 
@@ -189,6 +192,107 @@ void main() {
       await provider.switchExplanation(100, 2);
       expect(after.userDefaultExplanationId, 2);
       expect(before.userDefaultExplanationId, 1);
+    });
+
+    group('switching the preferred explanation', () {
+      const createdAt = 1700000000;
+      const updatedAt = 1700005000;
+
+      final before = makeWord(id: 10, wordCollectionId: 200);
+      final after = makeWord(id: 11, wordCollectionId: 300);
+      // The same word in another language pair.
+      final otherPair = makeWord(id: 3, explanationLanguage: 'fr');
+      final first = makeWord(
+        id: 1,
+        markdown: 'first explanation',
+        createdAt: createdAt,
+        updatedAt: updatedAt,
+      );
+      final second = WordExplanation(
+        id: 2,
+        wordCollectionId: 100,
+        wordText: 'test',
+        learningLanguage: 'en',
+        explanationLanguage: 'zh',
+        markdownExplanation: 'second explanation',
+        speechRanges: const [SpeechRange(start: 0, end: 6)],
+        pronunciation: 'second pronunciation',
+        definitions: 'second definitions',
+        examples: 'second examples',
+        createdAt: 1600000000,
+        updatedAt: 1600000001,
+        providerModelName: 'second model',
+      );
+
+      setUp(() async {
+        when(mockService.listWords(any, any)).thenAnswer(
+          (_) async => PageData<WordExplanation>(
+            dataList: [before, first, otherPair, after],
+            totalCount: 4,
+            pageIndex: 1,
+            pageSize: 20,
+          ),
+        );
+        when(mockService.getExplanationsForWord(100, 'en', 'zh')).thenAnswer(
+          (_) async => ExplanationsResponse(
+            explanations: [first, second],
+            userDefaultExplanationId: 1,
+          ),
+        );
+        when(
+          mockService.switchDefaultExplanation(any, any),
+        ).thenAnswer((_) async {});
+        when(mockService.deleteWord(any)).thenAnswer((_) async {});
+
+        await provider.fetchWords();
+        await provider.loadExplanationsForWord(first);
+      });
+
+      test('puts the new explanation in the list entry', () async {
+        await provider.switchExplanation(100, 2);
+
+        final expected = WordExplanation.fromJson({
+          ...second.toJson(),
+          'createdAt': createdAt,
+          'updatedAt': updatedAt,
+        });
+        expect(provider.words, [before, expected, otherPair, after]);
+      });
+
+      test('deletes the word by its new ID', () async {
+        await provider.switchExplanation(100, 2);
+
+        expect(await provider.deleteWord(provider.words[1].id), isTrue);
+
+        expect(verify(mockService.deleteWord(captureAny)).captured, [2]);
+        expect(provider.words, [before, otherPair, after]);
+      });
+
+      test('adding the word again keeps one entry and the total', () async {
+        when(
+          mockService.addWordRaw(any),
+        ).thenAnswer((_) async => payloadForWord(second, status: 0));
+        await provider.switchExplanation(100, 2);
+
+        await provider.addNewWord('test');
+
+        expect(provider.words, [second, before, otherPair, after]);
+        // Every word is loaded, so a raised total would offer another page.
+        expect(provider.canLoadMore, isFalse);
+      });
+
+      test('a failed switch leaves the list unchanged', () async {
+        when(
+          mockService.switchDefaultExplanation(any, any),
+        ).thenThrow(const ApiBusinessException('rejected'));
+
+        await expectLater(
+          provider.switchExplanation(100, 2),
+          throwsA(isA<ApiBusinessException>()),
+        );
+
+        expect(provider.words, [before, first, otherPair, after]);
+      });
     });
 
     test(
