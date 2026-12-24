@@ -56,6 +56,18 @@ void main() {
     );
 
     expect(
+      find.text(
+        'On Android and iOS, Speak uses the microphone only while you practise '
+        "speaking. Your device's speech recognizer turns your speech into text "
+        'and may send the audio to the platform vendor (such as Google or '
+        'Apple). NewWords does not upload the audio. The recognized text is '
+        'used on your device to score your practice; NewWords does not store '
+        'or upload it.',
+      ),
+      findsOneWidget,
+    );
+
+    expect(
       find.textContaining(
         'Delete your account, word list, progress, favorites and settings '
         'permanently',
@@ -79,13 +91,14 @@ void main() {
     );
   });
 
-  test('web policy states the same deletion terms and date as the app', () {
+  test('web policy matches the app on Speak, deletion and date', () {
     final html = File(
       'web/privacy-policy/index.html',
     ).readAsStringSync().replaceAll(RegExp(r'\s+'), ' ');
     final english = lookupAppLocalizations(const Locale('en'));
 
     expect(html, contains('<strong>Last Updated:</strong> December 25, 2026'));
+    expect(html, contains('<p> ${english.speakPrivacyDescription} </p>'));
     expect(html, contains('<li> ${english.deleteYourAccount} </li>'));
     expect(html, contains('<p> ${english.accountDeletionDescription} </p>'));
   });
