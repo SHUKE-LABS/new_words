@@ -9,6 +9,7 @@
   "anErrorOccurred": "An error occurred",
   "pleaseEnterEmailAndPassword": "Please enter email and password",
   "settingsTitle": "Settings",
+  "accountCardTitle": "Signed-in account",
   "nativeLanguage": "Native Language",
   "learningLanguage": "Learning Language",
   "readAloudVoice": "Read-aloud Voice",
@@ -190,6 +191,12 @@
   "deleteAccountPasswordPrompt": "Enter your password to confirm deletion.",
   "deleteAccountSubscriptionWarning": "Deleting your account does not cancel an App Store or Google Play subscription. Cancel it in the store.",
   "deleteAccountProfileLoadFailed": "Could not load your account details. Please try again.",
+  "deleteAccountEmail": "Account to delete: {email}",
+  "@deleteAccountEmail": {
+    "placeholders": {
+      "email": { "type": "String" }
+    }
+  },
   "privacyPolicy": "Privacy Policy",
   "privacyPolicySubtitle": "Learn how we collect, use, and protect your information",
   "lastUpdated": "Last Updated",

@@ -9,6 +9,7 @@
   "anErrorOccurred": "오류가 발생했습니다",
   "pleaseEnterEmailAndPassword": "이메일과 비밀번호를 입력하세요",
   "settingsTitle": "설정",
+  "accountCardTitle": "로그인한 계정",
   "nativeLanguage": "모국어",
   "learningLanguage": "학습 언어",
   "readAloudVoice": "읽어주기 음성",
@@ -163,6 +164,12 @@
   "deleteAccountPasswordPrompt": "삭제를 확인하려면 비밀번호를 입력하세요.",
   "deleteAccountSubscriptionWarning": "계정을 삭제해도 App Store 또는 Google Play 구독은 취소되지 않습니다. 스토어에서 취소하세요.",
   "deleteAccountProfileLoadFailed": "계정 정보를 불러오지 못했습니다. 다시 시도해 주세요.",
+  "deleteAccountEmail": "삭제할 계정: {email}",
+  "@deleteAccountEmail": {
+    "placeholders": {
+      "email": { "type": "String" }
+    }
+  },
   "privacyPolicy": "개인정보 보호정책",
   "privacyPolicySubtitle": "정보 수집, 사용, 보호 방법 알아보기",
   "lastUpdated": "최종 업데이트",

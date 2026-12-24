@@ -9,6 +9,7 @@
   "anErrorOccurred": "エラーが発生しました",
   "pleaseEnterEmailAndPassword": "メールとパスワードを入力してください",
   "settingsTitle": "設定",
+  "accountCardTitle": "ログイン中のアカウント",
   "nativeLanguage": "母国語",
   "learningLanguage": "学習言語",
   "readAloudVoice": "読み上げ音声",
@@ -163,6 +164,12 @@
   "deleteAccountPasswordPrompt": "削除を確認するにはパスワードを入力してください。",
   "deleteAccountSubscriptionWarning": "アカウントを削除しても、App StoreまたはGoogle Playのサブスクリプションは解約されません。ストアで解約してください。",
   "deleteAccountProfileLoadFailed": "アカウント情報を読み込めませんでした。もう一度お試しください。",
+  "deleteAccountEmail": "削除するアカウント：{email}",
+  "@deleteAccountEmail": {
+    "placeholders": {
+      "email": { "type": "String" }
+    }
+  },
   "privacyPolicy": "プライバシーポリシー",
   "privacyPolicySubtitle": "情報の収集、使用、保護の方法について",
   "lastUpdated": "最終更新日",

@@ -9,6 +9,7 @@
   "anErrorOccurred": "Ocurrió un error",
   "pleaseEnterEmailAndPassword": "Por favor ingrese correo y contraseña",
   "settingsTitle": "Configuración",
+  "accountCardTitle": "Cuenta con sesión iniciada",
   "nativeLanguage": "Idioma Nativo",
   "learningLanguage": "Idioma a Aprender",
   "readAloudVoice": "Voz de lectura",
@@ -163,6 +164,12 @@
   "deleteAccountPasswordPrompt": "Introduce tu contraseña para confirmar la eliminación.",
   "deleteAccountSubscriptionWarning": "Eliminar tu cuenta no cancela una suscripción de App Store o Google Play. Cancélala en la tienda.",
   "deleteAccountProfileLoadFailed": "No se pudieron cargar los datos de tu cuenta. Inténtalo de nuevo.",
+  "deleteAccountEmail": "Cuenta que se eliminará: {email}",
+  "@deleteAccountEmail": {
+    "placeholders": {
+      "email": { "type": "String" }
+    }
+  },
   "privacyPolicy": "Política de Privacidad",
   "privacyPolicySubtitle": "Aprende cómo recopilamos, usamos y protegemos tu información",
   "lastUpdated": "Última Actualización",

@@ -9,6 +9,7 @@
   "anErrorOccurred": "发生错误",
   "pleaseEnterEmailAndPassword": "请输入电子邮件和密码",
   "settingsTitle": "设置",
+  "accountCardTitle": "已登录账户",
   "nativeLanguage": "母语",
   "learningLanguage": "学习语言",
   "readAloudVoice": "朗读语音",
@@ -163,6 +164,12 @@
   "deleteAccountPasswordPrompt": "请输入密码以确认删除。",
   "deleteAccountSubscriptionWarning": "删除账户不会取消 App Store 或 Google Play 订阅，请在商店中取消。",
   "deleteAccountProfileLoadFailed": "无法加载账户信息，请重试。",
+  "deleteAccountEmail": "要删除的账户：{email}",
+  "@deleteAccountEmail": {
+    "placeholders": {
+      "email": { "type": "String" }
+    }
+  },
   "privacyPolicy": "隐私政策",
   "privacyPolicySubtitle": "了解我们如何收集、使用和保护您的信息",
   "lastUpdated": "最后更新",

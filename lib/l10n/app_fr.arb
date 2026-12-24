@@ -9,6 +9,7 @@
   "anErrorOccurred": "Une erreur s'est produite",
   "pleaseEnterEmailAndPassword": "Veuillez saisir votre email et mot de passe",
   "settingsTitle": "Paramètres",
+  "accountCardTitle": "Compte connecté",
   "nativeLanguage": "Langue maternelle",
   "learningLanguage": "Langue d'apprentissage",
   "readAloudVoice": "Voix de lecture",
@@ -163,6 +164,12 @@
   "deleteAccountPasswordPrompt": "Saisissez votre mot de passe pour confirmer la suppression.",
   "deleteAccountSubscriptionWarning": "La suppression de votre compte n’annule pas un abonnement à l’App Store ou à Google Play. Annulez-le dans la boutique.",
   "deleteAccountProfileLoadFailed": "Impossible de charger les informations de votre compte. Veuillez réessayer.",
+  "deleteAccountEmail": "Compte à supprimer : {email}",
+  "@deleteAccountEmail": {
+    "placeholders": {
+      "email": { "type": "String" }
+    }
+  },
   "privacyPolicy": "Politique de Confidentialité",
   "privacyPolicySubtitle": "Découvrez comment nous collectons, utilisons et protégeons vos informations",
   "lastUpdated": "Dernière Mise à Jour",

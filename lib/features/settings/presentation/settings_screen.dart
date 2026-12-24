@@ -37,6 +37,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   List<Language> _availableLanguages = [];
   bool _isLoadingLanguages = true;
   User? _currentUser;
+  String? _profileLoadToken;
   bool _profileLoadStarted = false;
   bool _isSendingVerificationEmail = false;
 
@@ -62,23 +63,39 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final authProvider = Provider.of<AuthProvider>(context);
-    if (authProvider.isAuthenticated && !_profileLoadStarted) {
-      _profileLoadStarted = true;
-      _loadCurrentUser();
+    final token = authProvider.token;
+    if (authProvider.isLoading ||
+        !authProvider.isAuthenticated ||
+        token == null ||
+        token.isEmpty) {
+      _currentUser = null;
+      _profileLoadToken = null;
+      _profileLoadStarted = false;
+      return;
     }
+
+    if (_profileLoadToken == token && _profileLoadStarted) return;
+
+    _currentUser = null;
+    _profileLoadToken = token;
+    _profileLoadStarted = true;
+    _loadCurrentUser(token);
   }
 
-  Future<void> _loadCurrentUser() async {
+  Future<void> _loadCurrentUser(String token) async {
     try {
       final user = await locator<AccountServiceV2>().getMyProfile();
-      if (!mounted) return;
+      if (!mounted || token != _profileLoadToken) return;
       setState(() => _currentUser = user);
     } catch (error) {
       debugPrint('Failed to load current user profile: $error');
-      if (mounted) {
-        // Let a later Settings mount or dependency change retry a transient
-        // profile failure instead of hiding the verification row forever.
-        setState(() => _profileLoadStarted = false);
+      if (mounted && token == _profileLoadToken) {
+        // Let a later Settings dependency change retry a transient profile
+        // failure instead of hiding the card forever.
+        setState(() {
+          _currentUser = null;
+          _profileLoadStarted = false;
+        });
       }
     }
   }
@@ -644,6 +661,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
             children: <Widget>[
+              if (_currentUser != null && _currentUser!.email.trim().isNotEmpty)
+                _SettingsCard(
+                  children: [
+                    _SettingsTile(
+                      icon: Icons.account_circle_outlined,
+                      title: localizations.accountCardTitle,
+                      subtitle: _currentUser!.email,
+                      subtitleMaxLines: 2,
+                    ),
+                  ],
+                ),
               _SettingsCard(
                 children: [
                   _SettingsTile(
@@ -826,6 +854,7 @@ class _SettingsTile extends StatelessWidget {
     required this.icon,
     required this.title,
     this.subtitle,
+    this.subtitleMaxLines,
     this.trailingIcon,
     this.onTap,
     this.dangerous = false,
@@ -834,6 +863,7 @@ class _SettingsTile extends StatelessWidget {
   final IconData icon;
   final String title;
   final String? subtitle;
+  final int? subtitleMaxLines;
   final IconData? trailingIcon;
   final VoidCallback? onTap;
   final bool dangerous;
@@ -874,6 +904,9 @@ class _SettingsTile extends StatelessWidget {
                 color: colors.muted,
                 fontFamily: 'Nunito',
               ),
+              maxLines: subtitleMaxLines,
+              overflow: subtitleMaxLines == null ? null : TextOverflow.ellipsis,
+              softWrap: true,
             ),
       trailing: trailingIcon == null
           ? null

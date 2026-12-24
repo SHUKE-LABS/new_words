@@ -207,24 +207,37 @@ class _DeleteAccountConfirmationState extends State<DeleteAccountConfirmation> {
               ],
             ),
           )
-        else if (_hasPassword) ...[
-          Text(
-            localizations.deleteAccountPasswordPrompt,
-            style: theme.textTheme.bodyMedium,
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _passwordController,
-            enabled: !_isDeleting,
-            obscureText: true,
-            autofocus: false,
-            decoration: InputDecoration(
-              labelText: localizations.passwordLabel,
-              hintText: localizations.pleaseEnterPassword,
-              prefixIcon: const Icon(Icons.lock_outline),
-              border: OutlineInputBorder(borderRadius: radii.input),
+        else if (_profile != null) ...[
+          if (_profile!.email.trim().isNotEmpty) ...[
+            Text(
+              localizations.deleteAccountEmail(_profile!.email),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: colors.ink,
+                fontWeight: FontWeight.w700,
+              ),
+              softWrap: true,
             ),
-          ),
+            const SizedBox(height: 12),
+          ],
+          if (_hasPassword) ...[
+            Text(
+              localizations.deleteAccountPasswordPrompt,
+              style: theme.textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _passwordController,
+              enabled: !_isDeleting,
+              obscureText: true,
+              autofocus: false,
+              decoration: InputDecoration(
+                labelText: localizations.passwordLabel,
+                hintText: localizations.pleaseEnterPassword,
+                prefixIcon: const Icon(Icons.lock_outline),
+                border: OutlineInputBorder(borderRadius: radii.input),
+              ),
+            ),
+          ],
         ],
         if (_deletionError != null) ...[
           const SizedBox(height: 12),
