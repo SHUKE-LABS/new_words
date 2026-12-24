@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -24,6 +26,7 @@ class _ScreenStoriesService extends StoriesServiceV2 {
   List<Story> myStories;
   List<Story> storySquare;
   List<Story> generatedStories;
+  final List<Completer<PageData<Story>>> deferredMyStories = [];
 
   int myStoriesCalls = 0;
   int storySquareCalls = 0;
@@ -40,7 +43,10 @@ class _ScreenStoriesService extends StoriesServiceV2 {
 
   @override
   Future<PageData<Story>> getMyStories(int pageNumber, int pageSize) async {
-    myStoriesCalls++;
+    final call = myStoriesCalls++;
+    if (call < deferredMyStories.length) {
+      return deferredMyStories[call].future;
+    }
     return page(myStories, pageNumber, pageSize);
   }
 
@@ -77,14 +83,14 @@ Story story(int id) => Story(
   createdAt: 1700000000,
 );
 
-Widget app(StoriesProvider provider) {
+Widget app(StoriesProvider provider, {String? learningLanguage}) {
   return ChangeNotifierProvider.value(
     value: provider,
     child: MaterialApp(
       theme: newWordsTheme(),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: const StoriesScreen(),
+      home: StoriesScreen(learningLanguage: learningLanguage),
     ),
   );
 }
@@ -106,6 +112,93 @@ void main() {
     expect(service.myStoriesCalls, 1);
     expect(service.storySquareCalls, 1);
     expect(tester.widget<TabBar>(find.byType(TabBar)).controller!.index, 1);
+  });
+
+  testWidgets('keeps My Stories selected when Discover is also empty', (
+    tester,
+  ) async {
+    final service = _ScreenStoriesService();
+    final provider = StoriesProvider(service);
+
+    await tester.pumpWidget(app(provider));
+    await tester.pumpAndSettle();
+
+    expect(service.myStoriesCalls, 1);
+    expect(service.storySquareCalls, 1);
+    expect(tester.widget<TabBar>(find.byType(TabBar)).controller!.index, 0);
+    expect(
+      find.text('No stories yet. Tap + to generate your first story!'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('reloads Discover after the learning language changes', (
+    tester,
+  ) async {
+    final service = _ScreenStoriesService(storySquare: [story(2)]);
+    final provider = StoriesProvider(service);
+
+    await tester.pumpWidget(app(provider, learningLanguage: 'en'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TabBar>(find.byType(TabBar)).controller!.index, 1);
+
+    service.storySquare = [story(3)];
+    await tester.pumpWidget(app(provider, learningLanguage: 'ja'));
+    await tester.pumpAndSettle();
+
+    expect(service.myStoriesCalls, 2);
+    expect(service.storySquareCalls, 2);
+    expect(provider.storySquare.single.id, 3);
+    expect(tester.widget<TabBar>(find.byType(TabBar)).controller!.index, 1);
+  });
+
+  testWidgets(
+    'does not let a pre-change My Stories response replace the new result',
+    (tester) async {
+      final service = _ScreenStoriesService(myStories: [story(2)])
+        ..deferredMyStories.add(Completer<PageData<Story>>());
+      final provider = StoriesProvider(service);
+
+      await tester.pumpWidget(app(provider, learningLanguage: 'en'));
+      await tester.pump();
+      expect(service.myStoriesCalls, 1);
+
+      service.myStories = [story(3)];
+      await tester.pumpWidget(app(provider, learningLanguage: 'ja'));
+      await tester.pumpAndSettle();
+      expect(service.myStoriesCalls, 2);
+      expect(provider.myStories.single.id, 3);
+
+      service.deferredMyStories.first.complete(service.page([story(2)], 1, 20));
+      await tester.pumpAndSettle();
+
+      expect(provider.myStories.single.id, 3);
+    },
+  );
+
+  test('a stale request cannot clear a newer request loading state', () async {
+    final service = _ScreenStoriesService(myStories: [story(3)])
+      ..deferredMyStories.addAll([
+        Completer<PageData<Story>>(),
+        Completer<PageData<Story>>(),
+      ]);
+    final provider = StoriesProvider(service);
+
+    final staleRequest = provider.fetchMyStories();
+    expect(provider.isLoadingMyStories, isTrue);
+
+    provider.invalidateStoryData();
+    final currentRequest = provider.fetchMyStories();
+    expect(provider.isLoadingMyStories, isTrue);
+
+    service.deferredMyStories[0].complete(service.page([story(2)], 1, 20));
+    await staleRequest;
+    expect(provider.isLoadingMyStories, isTrue);
+
+    service.deferredMyStories[1].complete(service.page([story(3)], 1, 20));
+    await currentRequest;
+    expect(provider.isLoadingMyStories, isFalse);
+    expect(provider.myStories.single.id, 3);
   });
 
   testWidgets(

@@ -11,6 +11,7 @@ import 'package:new_words/features/add_word/widgets/add_word_fab.dart';
 import 'package:new_words/features/add_word/presentation/add_word_dialog.dart';
 import 'package:new_words/services/quick_action_coordinator.dart';
 import 'package:new_words/theme/new_words_theme.dart';
+import 'package:new_words/user_session.dart';
 
 class MainMenuScreen extends StatefulWidget {
   const MainMenuScreen({super.key, this.quickActionCoordinator});
@@ -78,7 +79,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
       children: [
         NewWordsListScreen(onOpenMemories: () => _onItemTapped(indexMemories)),
         const MemoriesScreen(),
-        const StoriesScreen(),
+        StoriesScreen(learningLanguage: UserSession().currentLearningLanguage),
         const SettingsScreen(),
       ],
     );
