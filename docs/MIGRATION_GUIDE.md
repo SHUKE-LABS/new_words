@@ -424,17 +424,23 @@ Future<void> loadMore() async {
 Future<void> loadMore() async {
   if (_isLoading || !canLoadMore) return;
 
-  final result = await executeWithErrorHandling<PageData<Item>>(
-    operation: () => _service.getItems(_currentPage + 1, _pageSize),
+  // Works out the page from the loaded items, so local adds and deletes
+  // neither skip nor repeat items. See lib/providers/load_more.dart.
+  final next = await executeWithErrorHandling(
+    operation: () => fetchNextItems(
+      fetchPage: (page) => _service.getItems(page, _pageSize),
+      loaded: () => _items,
+      idOf: (item) => item.id,
+      pageSize: _pageSize,
+    ),
     setLoading: (loading) => _isLoading = loading,
     setError: (error) => _error = error,
     operationName: 'load more items',
   );
 
-  if (result != null) {
-    _items.addAll(result.dataList);
-    _currentPage++;
-    _totalCount = result.totalCount;
+  if (next != null) {
+    _items.addAll(next.items);
+    _totalCount = next.totalCount;
   }
 }
 
