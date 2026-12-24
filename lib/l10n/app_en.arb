@@ -235,6 +235,7 @@
   "vocabularyAndProgress": "Vocabulary words and learning progress",
   "aiGeneratedContent": "AI-generated explanations and stories",
   "thirdPartyServicesDescription": "We use minimal third-party services to provide our app functionality.",
+  "aiProviderDataSharingDescription": "The words and texts you enter for an explanation or story, together with your language choices, are sent to AI providers (OpenAI and OpenRouter) that generate the result. Your name, email address, and account ID are not sent. Do not enter private information.",
   "aiContentReportsDescription": "When you choose Report on AI-generated content, the app opens a pre-filled email in your mail app. The draft includes the generated text and any optional note you add. After you review it and tap Send, your mail app sends it from your email address to newwords.via.stories@gmail.com. We use submitted reports to review AI output.",
   "googlePlayBilling": "Apple App Store: For processing premium subscriptions (handled by Apple)",
   "noAnalyticsTracking": "We do not use analytics, advertising, or tracking services that collect your personal information.",

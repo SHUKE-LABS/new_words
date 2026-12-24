@@ -208,6 +208,7 @@
   "vocabularyAndProgress": "Vokabelwörter und Lernfortschritt",
   "aiGeneratedContent": "KI-generierte Erklärungen und Geschichten",
   "thirdPartyServicesDescription": "Wir verwenden minimale Drittanbieterdienste, um unsere App-Funktionalität bereitzustellen.",
+  "aiProviderDataSharingDescription": "Die Wörter und Texte, die Sie für eine Erklärung oder Geschichte eingeben, sowie Ihre Spracheinstellungen werden an KI-Anbieter (OpenAI und OpenRouter) gesendet, die das Ergebnis erstellen. Ihr Name, Ihre E-Mail-Adresse und Ihre Konto-ID werden nicht gesendet. Geben Sie keine privaten Informationen ein.",
   "aiContentReportsDescription": "Wenn Sie bei KI-generierten Inhalten „Melden“ auswählen, öffnet die App eine vorausgefüllte E-Mail in Ihrer Mail-App. Der Entwurf enthält den generierten Text und jede optionale Notiz, die Sie hinzufügen. Nachdem Sie ihn geprüft und auf „Senden“ getippt haben, sendet Ihre Mail-App ihn von Ihrer E-Mail-Adresse an newwords.via.stories@gmail.com. Wir verwenden eingereichte Berichte, um KI-Ausgaben zu prüfen.",
   "googlePlayBilling": "Apple App Store: Zur Verarbeitung von Premium-Abonnements (von Apple verwaltet)",
   "noAnalyticsTracking": "Wir verwenden keine Analyse-, Werbe- oder Tracking-Dienste, die Ihre persönlichen Informationen sammeln.",
