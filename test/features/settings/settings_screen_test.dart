@@ -10,6 +10,7 @@ import 'package:new_words/apis/settings_api_v2.dart';
 import 'package:new_words/apis/user_settings_api_v2.dart';
 import 'package:new_words/common/constants/constants.dart';
 import 'package:new_words/common/foundation/service_exceptions.dart';
+import 'package:new_words/common/navigation/app_navigator.dart';
 import 'package:new_words/entities/language.dart';
 import 'package:new_words/entities/user.dart';
 import 'package:new_words/features/settings/presentation/delete_account_screen.dart';
@@ -218,13 +219,14 @@ void main() {
           theme: newWordsTheme(),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          routes: {
-            '/login': (_) => const Scaffold(body: Text('login destination')),
-          },
-          home: const DeleteAccountScreen(),
+          navigatorKey: AppNavigator.key,
+          routes: {Routes.deleteAccount: (_) => const DeleteAccountScreen()},
+          // Stands in for AuthWrapper, which shows Login once signed out.
+          home: const Scaffold(body: Text('root destination')),
         ),
       ),
     );
+    AppNavigator.key.currentState!.pushNamed(Routes.deleteAccount);
     await tester.pumpAndSettle();
   }
 
@@ -669,7 +671,7 @@ void main() {
     expect(find.text('Login Required'), findsOneWidget);
     await tester.tap(find.widgetWithText(ElevatedButton, 'Login'));
     await tester.pumpAndSettle();
-    expect(find.text('login destination'), findsOneWidget);
+    expect(find.text('root destination'), findsOneWidget);
   });
 
   testWidgets('Delete page confirms a passwordless account once', (
@@ -702,7 +704,7 @@ void main() {
     expect(accountService.deleteCalls, 1);
     expect(accountService.lastDeletePassword, isNull);
     expect(accountService.logoutCalls, 1);
-    expect(find.text('login destination'), findsOneWidget);
+    expect(find.text('root destination'), findsOneWidget);
   });
 
   testWidgets('Delete page reports a wrong password without navigating', (
@@ -726,7 +728,7 @@ void main() {
       find.text('Account deletion failed: Wrong password'),
       findsOneWidget,
     );
-    expect(find.text('login destination'), findsNothing);
+    expect(find.text('root destination'), findsNothing);
     expect(accountService.logoutCalls, 0);
   });
 

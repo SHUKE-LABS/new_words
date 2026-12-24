@@ -64,7 +64,12 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 
   void _navigateToLogin(BuildContext context) {
-    Navigator.of(context).pushReplacementNamed(Routes.login);
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.pop(); // Login is the page below.
+    } else {
+      navigator.pushReplacementNamed(Routes.login);
+    }
   }
 
   Widget _buildLanguageDropdown({

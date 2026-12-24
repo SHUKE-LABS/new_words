@@ -11,6 +11,11 @@ import 'package:shared_preferences/shared_preferences.dart'; // For initAuth tok
 import 'package:new_words/user_session.dart'; // Import UserSession
 import 'package:new_words/services/google_auth_service.dart';
 
+/// Owns the authentication state.
+///
+/// `AuthWrapper` is the root route and picks its screen from this state, but it
+/// cannot remove pages pushed above it. Every successful sign-in or sign-up
+/// here therefore also unwinds to the root; a failed one leaves the page alone.
 class AuthProvider with ChangeNotifier {
   final AccountServiceV2 _accountService = locator<AccountServiceV2>();
 
@@ -125,6 +130,7 @@ class AuthProvider with ChangeNotifier {
       _error = null;
       debugPrint('AuthProvider: Login successful');
       notifyListeners();
+      AppNavigator.popToRoot();
       return true;
     } catch (e) {
       _error = _messageForError(e);
@@ -171,6 +177,7 @@ class AuthProvider with ChangeNotifier {
       _token ??= await _accountService.getToken();
       _error = null;
       notifyListeners();
+      AppNavigator.popToRoot();
       return true;
     } catch (e) {
       _error = _messageForError(e);
@@ -206,6 +213,7 @@ class AuthProvider with ChangeNotifier {
       _token ??= await _accountService.getToken();
       _error = null;
       notifyListeners();
+      AppNavigator.popToRoot();
       return true;
     } catch (e) {
       _error = _messageForError(e);

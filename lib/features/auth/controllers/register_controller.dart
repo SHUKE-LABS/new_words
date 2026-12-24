@@ -118,7 +118,6 @@ class RegisterController {
       final email = emailController.text;
       final password = passwordController.text;
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
-      // final navigator = Navigator.of(context); // Navigator is no longer needed here for success case
 
       try {
         final success = await authProvider.register(
@@ -129,13 +128,12 @@ class RegisterController {
         );
 
         if (success) {
-          // User is auto-logged in by AuthProvider.register.
+          // AuthProvider.register has signed the user in and returned to the
+          // root route, where AuthWrapper shows the signed-in screen.
           Util.showInfo(
             scaffoldMessenger,
             localizations.registrationSuccessful,
           );
-
-          // Navigation is handled by AuthWrapper reacting to AuthProvider state changes
         } else {
           if (authProvider.error != null) {
             Util.showError(scaffoldMessenger, authProvider.error!);

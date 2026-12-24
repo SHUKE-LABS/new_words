@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:new_words/common/navigation/app_navigator.dart';
 import 'package:new_words/features/settings/presentation/delete_account_confirmation.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/providers/auth_provider.dart';
@@ -53,18 +54,14 @@ class DeleteAccountScreen extends StatelessWidget {
                               onCancel: () => Navigator.of(context).maybePop(),
                               onDeleted: () async {
                                 await authProvider.logout();
-                                if (!context.mounted) return;
-                                Navigator.of(
-                                  context,
-                                ).pushReplacementNamed('/login');
+                                AppNavigator.popToRoot();
                               },
                             ),
                           ),
                         )
-                      : _LoginRequiredCard(
-                          onLogin: () => Navigator.of(
-                            context,
-                          ).pushReplacementNamed('/login'),
+                      // The root route shows Login while signed out.
+                      : const _LoginRequiredCard(
+                          onLogin: AppNavigator.popToRoot,
                         ),
                 ),
               ),
