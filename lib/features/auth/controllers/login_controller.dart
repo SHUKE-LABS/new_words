@@ -61,14 +61,13 @@ class LoginController {
       final scaffoldMessenger = ScaffoldMessenger.of(
         context,
       ); // Capture ScaffoldMessenger
-      // final navigator = Navigator.of(context); // Navigator is no longer needed here for success case
 
       try {
         final success = await authProvider.login(email, password);
 
         if (success) {
-          // Navigation is now handled by AuthWrapper reacting to AuthProvider state changes.
-          // No explicit navigation here.
+          // AuthProvider has already returned to the root route, where
+          // AuthWrapper shows the signed-in screen.
           // Optionally, show a success message if desired, though usually not needed for login.
           // Util.showInfo(scaffoldMessenger, 'Login successful!');
         } else {
