@@ -36,11 +36,21 @@ class SentenceSpan {
 class SentenceSegmenter {
   SentenceSegmenter._();
 
-  /// Terminators: latin `.!?` plus CJK full-width forms.
-  static const String _terminators = '.!?。！？';
+  /// Terminators that also occur inside a sentence (`3.14`, `Dr.`), so they need
+  /// context to be read as a sentence end.
+  static const String _ambiguousTerminators = '.!?';
 
-  /// Closing marks that belong to the sentence they follow.
-  static const String _trailingMarks = '"\'’”）)]』」》>*_';
+  /// Every terminator: the ambiguous ones, the CJK full-width forms, the Indic
+  /// danda and double danda, and the Arabic-script full stop and question mark.
+  static const String _terminators = '$_ambiguousTerminators。！？।॥۔؟';
+
+  /// Closing marks that belong to the sentence they follow. `“` is not listed
+  /// because it closes in German but opens in Chinese; see [_sentenceRunEnd].
+  static const String _trailingMarks = '"\'’”»）)]』」》>*_';
+
+  /// What may follow a `»` that closes a quotation after a space. Anything else
+  /// is quoted text, so the `»` opens one, as in German `»Guten Tag«`.
+  static final RegExp _afterClosingGuillemet = RegExp(r'[\s.,;:!?]');
 
   /// A sentence whose spoken form is shorter than this is merged into the
   /// previous sentence instead of being emitted as a fragment.
@@ -204,16 +214,8 @@ class SentenceSegmenter {
         continue;
       }
 
-      // Consume repeated terminators (`?!`, `...`) and closing marks.
-      var end = i + 1;
-      while (end < content.length &&
-          (_terminators.contains(content[end]) ||
-              _trailingMarks.contains(content[end]))) {
-        end++;
-      }
-
       // Trailing whitespace belongs to this sentence, so spans stay contiguous.
-      end = _skipWhitespace(content, end);
+      final end = _skipWhitespace(content, _sentenceRunEnd(content, i));
 
       // Never cut through an open `**`/`__` pair: the renderer runs the
       // markdown regex per sentence, so a split pair would leak raw markers.
@@ -307,12 +309,52 @@ class SentenceSegmenter {
 
   static bool _isWhitespace(String char) => char.trim().isEmpty;
 
+  /// The index just past the run that starts with the terminator at [index]:
+  /// repeated terminators (`?!`, `...`) and the closing marks after them.
+  static int _sentenceRunEnd(String content, int index) {
+    // `“` closes a German quotation (`„Hallo!“ Dann`) but opens a Chinese one
+    // (`他走了。“你好！”`), where no space separates it from the sentence before.
+    final lowQuoteCloses = _ambiguousTerminators.contains(content[index]);
+
+    var end = index + 1;
+    while (end < content.length) {
+      final char = content[end];
+      if (_terminators.contains(char) ||
+          _trailingMarks.contains(char) ||
+          (lowQuoteCloses && char == '“')) {
+        end++;
+        continue;
+      }
+      final afterGuillemet = _spacedGuillemetEnd(content, end);
+      if (afterGuillemet == null) break;
+      end = afterGuillemet;
+    }
+    return end;
+  }
+
+  /// The index just past a closing `»` set off by spaces on the same line, the
+  /// French form (`« Bonjour ! »`), or null when [index] does not start one.
+  static int? _spacedGuillemetEnd(String content, int index) {
+    var i = index;
+    while (i < content.length &&
+        content[i] != '\n' &&
+        _isWhitespace(content[i])) {
+      i++;
+    }
+    if (i >= content.length || content[i] != '»') return null;
+    final after = i + 1;
+    final closes =
+        after == content.length ||
+        _afterClosingGuillemet.hasMatch(content[after]);
+    return closes ? after : null;
+  }
+
   /// Decides whether the terminator at [index] really ends a sentence.
   static bool _isSentenceEnd(String content, int index) {
     final char = content[index];
 
-    // CJK terminators are unambiguous.
-    if (!'.!?'.contains(char)) return true;
+    // The CJK, Indic and Arabic-script terminators are unambiguous.
+    if (!_ambiguousTerminators.contains(char)) return true;
 
     if (char == '.') {
       // Decimal number: digit before and after ("3.14").
@@ -328,12 +370,7 @@ class SentenceSegmenter {
 
     // A terminator must be followed by whitespace, a closing mark, or the end
     // of the content; "x?y" mid-token is not a boundary.
-    var next = index + 1;
-    while (next < content.length &&
-        (_terminators.contains(content[next]) ||
-            _trailingMarks.contains(content[next]))) {
-      next++;
-    }
+    final next = _sentenceRunEnd(content, index);
     if (next >= content.length) return true;
     if (!_isWhitespace(content[next])) return false;
 

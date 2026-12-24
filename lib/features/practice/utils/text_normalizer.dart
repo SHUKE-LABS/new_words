@@ -6,23 +6,15 @@
 class TextNormalizer {
   TextNormalizer._();
 
-  /// Punctuation stripped before comparison.
+  /// Characters stripped before comparison: Unicode punctuation and symbols in
+  /// any script, plus the zero-width joiners U+200C and U+200D, which change how
+  /// a word is drawn but not what is heard.
   ///
-  /// Ranges rather than literals, so what is included stays readable:
-  /// - `0021-002F 003A-0040 005B-0060 007B-007E` — ASCII punctuation.
-  /// - `2013-2014 2018-2019 201C-201D 2025-2026` — dashes, curly quotes,
-  ///   ellipses.
-  /// - `3000-3003 3008-3011 3014-301F` and `30FB` — CJK punctuation. The gaps
-  ///   are deliberate: `3007` is the ideographic zero (二〇二五) and `3005`
-  ///   the iteration mark, which are text, not punctuation.
-  /// - `FF01-FF0F FF1A-FF20 FF3B-FF40 FF5B-FF65` — full-width forms, which a
-  ///   Chinese or Japanese IME emits instead of the ASCII ones. The ranges
-  ///   step over the full-width digits and letters.
-  static final RegExp _punctuation = RegExp(
-    r'[!-/:-@[-`{-~'
-    r'–—‘’“”‥…'
-    r'　-〃〈-】〔-〟・'
-    r'！-／：-＠［-｀｛-･]',
+  /// The ideographic zero (二〇二五) and the iteration mark (人々) are a number
+  /// and a letter to Unicode, so they stay.
+  static final RegExp _ignored = RegExp(
+    r'[\p{P}\p{S}\u200C\u200D]',
+    unicode: true,
   );
 
   static final RegExp _whitespace = RegExp(r'\s+');
@@ -37,7 +29,7 @@ class TextNormalizer {
   /// neighbours into one token; a punctuation-only difference passing is worth
   /// more than that case.
   static String normalize(String text) {
-    final stripped = text.toLowerCase().replaceAll(_punctuation, '');
+    final stripped = text.toLowerCase().replaceAll(_ignored, '');
     return stripped.replaceAll(_whitespace, ' ').trim();
   }
 
@@ -50,8 +42,8 @@ class TextNormalizer {
 
   /// The normalized text as characters, with spaces dropped.
   ///
-  /// CJK sentences carry no word boundaries, so the comparison unit is the
-  /// character and the spaces an IME may leave behind are noise. Split on
+  /// CJK and Thai sentences carry no word boundaries, so the comparison unit is
+  /// the character and the spaces an IME may leave behind are noise. Split on
   /// runes, not code units, so a character outside the BMP counts as one unit
   /// instead of two halves of a surrogate pair.
   static List<String> characters(String text) =>

@@ -63,6 +63,18 @@ void main() {
       expect(TextNormalizer.normalize('二〇二五年'), '二〇二五年');
     });
 
+    test('keeps every character of a zero or iteration mark word', () {
+      expect(TextNormalizer.characters('二〇二五'), ['二', '〇', '二', '五']);
+      expect(TextNormalizer.characters('人々'), ['人', '々']);
+    });
+
+    test('ignores zero-width joiners', () {
+      expect(
+        TextNormalizer.normalize('می\u200Cخواهم'),
+        TextNormalizer.normalize('میخواهم'),
+      );
+    });
+
     test('keeps full-width digits and letters', () {
       expect(TextNormalizer.normalize('ＡＢＣ１２３'), 'ａｂｃ１２３');
     });
@@ -70,6 +82,59 @@ void main() {
     test('counts an astral-plane character as one unit', () {
       // A surrogate pair must not be split into two half-characters.
       expect(TextNormalizer.characters('𠮷野'), ['𠮷', '野']);
+    });
+  });
+
+  group('punctuation outside English and CJK', () {
+    const cases = {
+      'es': ('¿Cómo estás hoy?', 'Cómo estás hoy'),
+      'es-ES': ('¡Muy bien, gracias!', 'Muy bien gracias'),
+      'fr': ('« Bonjour » dit Paul.', 'Bonjour dit Paul'),
+      'de': ('„Guten Tag“, sagte Anna.', 'Guten Tag sagte Anna'),
+      'hi': ('वह घर लौट आया।', 'वह घर लौट आया'),
+      'ar': ('هل اشترى الفاكهة؟', 'هل اشترى الفاكهة'),
+      'ur': ('وہ گھر آیا، پھر سویا۔', 'وہ گھر آیا پھر سویا'),
+    };
+
+    for (final MapEntry(key: language, value: (reference, attempt))
+        in cases.entries) {
+      test('$language: an answer without punctuation is an exact pass', () {
+        final score = ListeningScorer.scoreDictation(
+          reference,
+          attempt,
+          ListeningScorer.metricForLanguage(language),
+        );
+
+        expect(score.outcome, ListeningOutcome.pass);
+        expect(score.ratio, 1.0);
+      });
+    }
+  });
+
+  group('Thai dictation', () {
+    const reference = 'สมชายไปตลาดทุกวัน';
+    final metric = ListeningScorer.metricForLanguage('th-TH');
+
+    test('one wrong character passes', () {
+      final score = ListeningScorer.scoreDictation(
+        reference,
+        'สมชายไปตลาดทุกวัย',
+        metric,
+      );
+
+      expect(TextNormalizer.characters(reference).length, greaterThan(14));
+      expect(score.outcome, ListeningOutcome.pass);
+      expect(score.ratio, lessThan(1.0));
+    });
+
+    test('a different sentence fails', () {
+      final score = ListeningScorer.scoreDictation(
+        reference,
+        'ฉันชอบกินข้าวผัด',
+        metric,
+      );
+
+      expect(score.outcome, ListeningOutcome.fail);
     });
   });
 

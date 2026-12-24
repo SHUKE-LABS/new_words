@@ -51,6 +51,61 @@ void main() {
       expectOffsetsConsistent(content, spans);
     });
 
+    const otherScripts = {
+      'Hindi': ['राम बाज़ार गया।', 'वह फल लाया।', 'वह घर लौट आया।'],
+      'Hindi double danda': ['राम बाज़ार गया॥', 'वह फल लाया॥'],
+      'Urdu': ['علی بازار گیا۔', 'وہ پھل لایا۔', 'وہ گھر واپس آیا۔'],
+      'Arabic': ['ذهب أحمد إلى السوق.', 'هل اشترى الفاكهة؟', 'عاد إلى البيت.'],
+    };
+    for (final MapEntry(key: name, value: sentences) in otherScripts.entries) {
+      test('splits $name sentences', () {
+        final content = sentences.join(' ');
+        final spans = SentenceSegmenter.segment(content);
+
+        expect(spans.map((s) => s.speakable).toList(), sentences);
+        expectOffsetsConsistent(content, spans);
+      });
+    }
+
+    // Each entry lists the sentences; joined, they are the content.
+    const quotations = {
+      'a Chinese opening quote starts the next sentence': [
+        '他走了。',
+        '“你好！”',
+        '她说。',
+        '“再见。”',
+      ],
+      'a German closing quote stays with its sentence': [
+        '„Guten Tag.“ ',
+        'Anna lächelt. ',
+        '„Hallo!“ sagte er.',
+      ],
+      'a guillemet closes without a space': ['«Hola.» ', 'Ella sonríe.'],
+      'a French guillemet closes after a space': [
+        '« Bonjour ! » dit Paul. ',
+        '« Où vas-tu ? » ',
+        'Marie sourit. ',
+        '« Viens\u00A0!\u202F», dit-elle.',
+      ],
+      'a German guillemet opens after a space': [
+        'Er ging. ',
+        '»Guten Tag«, sagte er.',
+      ],
+      'a guillemet on the next line is not pulled back': [
+        'Er ging.\n',
+        '» Zitat eins.',
+      ],
+    };
+    for (final MapEntry(key: name, value: sentences) in quotations.entries) {
+      test(name, () {
+        final content = sentences.join();
+        final spans = SentenceSegmenter.segment(content);
+
+        expect(spans.map((s) => s.raw).toList(), sentences);
+        expectOffsetsConsistent(content, spans);
+      });
+    }
+
     test('keeps markdown markers in raw and strips them for speech', () {
       const content = 'He felt **elated** today. She was __serene__ too.';
       final spans = SentenceSegmenter.segment(content);

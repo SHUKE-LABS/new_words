@@ -5,8 +5,9 @@ enum ScoringMetric {
   /// Space-delimited languages: whole words.
   token,
 
-  /// CJK: single characters, because the text carries no word boundaries and
-  /// token metrics would compare one giant "token" against another.
+  /// CJK and Thai: single characters, because the text carries no word
+  /// boundaries and token metrics would compare one giant "token" against
+  /// another.
   character,
 }
 
@@ -84,7 +85,7 @@ class ListeningScorer {
   static const double nearMissRatio = 0.60;
 
   /// Languages whose text has no word boundaries.
-  static const Set<String> _characterLanguages = {'zh', 'ja'};
+  static const Set<String> _characterLanguages = {'zh', 'ja', 'th'};
 
   /// Hyphenated compounds made from Unicode letters, marks or numbers. The
   /// separator remains the ASCII hyphen: a spaced dash such as `one - two`
