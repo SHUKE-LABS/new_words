@@ -9,9 +9,10 @@ import 'package:new_words/theme/new_words_theme.dart';
 import 'package:new_words/services/legal_link_launcher.dart';
 
 class StoriesScreen extends StatefulWidget {
-  const StoriesScreen({super.key, this.reportLauncher});
+  const StoriesScreen({super.key, this.reportLauncher, this.learningLanguage});
 
   final LegalLinkLauncher? reportLauncher;
+  final String? learningLanguage;
 
   @override
   State<StoriesScreen> createState() => _StoriesScreenState();
@@ -22,6 +23,7 @@ class _StoriesScreenState extends State<StoriesScreen>
   late TabController _tabController;
   bool _hasAutoSwitched = false;
   bool _hasLoadedData = false;
+  bool _initialLoadScheduled = false;
 
   @override
   void initState() {
@@ -36,39 +38,96 @@ class _StoriesScreenState extends State<StoriesScreen>
 
     // Lazy loading: Load data only when this page is first accessed
     _hasLoadedData = true;
+    _initialLoadScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      _initialLoadScheduled = false;
       _loadInitialDataAndCheckAutoSwitch();
     });
   }
 
-  Future<void> _loadInitialDataAndCheckAutoSwitch() async {
-    final provider = Provider.of<StoriesProvider>(context, listen: false);
-    await provider.fetchMyStories();
-    if (mounted) {
-      _checkAndAutoSwitchToDiscover();
+  @override
+  void didUpdateWidget(covariant StoriesScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.learningLanguage == widget.learningLanguage ||
+        _initialLoadScheduled) {
+      return;
     }
+
+    final requestedLanguage = widget.learningLanguage;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || widget.learningLanguage != requestedLanguage) return;
+      _reloadForLearningLanguageChange();
+    });
   }
 
-  void _checkAndAutoSwitchToDiscover() {
+  Future<void> _loadInitialDataAndCheckAutoSwitch({
+    int? expectedGeneration,
+  }) async {
+    final provider = Provider.of<StoriesProvider>(context, listen: false);
+    final generation = expectedGeneration ?? provider.storyDataGeneration;
+    await provider.fetchMyStories();
+    if (!mounted || provider.storyDataGeneration != generation) return;
+    await _checkAndAutoSwitchToDiscover(generation);
+  }
+
+  Future<void> _reloadForLearningLanguageChange() async {
+    _hasAutoSwitched = false;
+    final provider = Provider.of<StoriesProvider>(context, listen: false);
+    final generation = provider.invalidateStoryData();
+    Future<void>? visibleTabReload;
+
+    // Start the list that is already visible before waiting for My Stories.
+    // Otherwise an empty Discover list renders its empty state during the
+    // language-scoped reload instead of showing a loading state.
+    switch (_tabController.index) {
+      case 1:
+        if (provider.storySquare.isEmpty && !provider.isLoadingStorySquare) {
+          visibleTabReload = provider.fetchStorySquare();
+        }
+        break;
+      case 2:
+        if (provider.favoriteStories.isEmpty && !provider.isLoadingFavorites) {
+          visibleTabReload = provider.fetchFavoriteStories();
+        }
+        break;
+    }
+
+    await _loadInitialDataAndCheckAutoSwitch(expectedGeneration: generation);
+    if (!mounted || provider.storyDataGeneration != generation) return;
+
+    if (visibleTabReload != null) await visibleTabReload;
+  }
+
+  Future<void> _checkAndAutoSwitchToDiscover(int generation) async {
     if (_hasAutoSwitched) return; // Only auto-switch once
 
     final provider = Provider.of<StoriesProvider>(context, listen: false);
 
     // If My Stories is empty and we're on the My Stories tab, switch to Discover
-    if (provider.myStories.isEmpty &&
-        !provider.isLoadingMyStories &&
-        _tabController.index == 0) {
-      _hasAutoSwitched = true;
-
-      // Preload Story Square data if not already loaded
-      if (provider.storySquare.isEmpty && !provider.isLoadingStorySquare) {
-        provider.fetchStorySquare();
-      }
-
-      // Switch to Discover tab
-      _tabController.animateTo(1);
+    if (provider.storyDataGeneration != generation ||
+        provider.myStories.isNotEmpty ||
+        provider.isLoadingMyStories ||
+        _tabController.index != 0) {
+      return;
     }
+
+    if (provider.storySquare.isEmpty) {
+      await provider.fetchStorySquare();
+    }
+    if (!mounted ||
+        provider.storyDataGeneration != generation ||
+        _hasAutoSwitched ||
+        provider.myStories.isNotEmpty ||
+        provider.isLoadingMyStories ||
+        provider.isLoadingStorySquare ||
+        provider.storySquare.isEmpty ||
+        _tabController.index != 0) {
+      return;
+    }
+
+    _hasAutoSwitched = true;
+    _tabController.animateTo(1);
   }
 
   @override
@@ -83,10 +142,13 @@ class _StoriesScreenState extends State<StoriesScreen>
     switch (index) {
       case 0: // My Stories
         if (provider.myStories.isEmpty && !provider.isLoadingMyStories) {
+          final generation = provider.storyDataGeneration;
           provider.fetchMyStories().then((_) {
             // Check for auto-switch after manual refresh
-            if (!_hasAutoSwitched) {
-              _checkAndAutoSwitchToDiscover();
+            if (mounted &&
+                provider.storyDataGeneration == generation &&
+                !_hasAutoSwitched) {
+              _checkAndAutoSwitchToDiscover(generation);
             }
           });
         }

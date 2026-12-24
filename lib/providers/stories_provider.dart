@@ -46,6 +46,13 @@ class StoriesProvider extends AuthAwareProvider {
   bool get isGenerating => _isGenerating;
   String? _generateError;
   String? get generateError => _generateError;
+  int? _generatingDataGeneration;
+
+  // Each story-list request captures this generation. Invalidating the story
+  // data lets a newer language-scoped request replace the old one without
+  // allowing the old response (or its finally block) to touch current state.
+  int _storyDataGeneration = 0;
+  int get storyDataGeneration => _storyDataGeneration;
 
   // Pagination helpers
   bool get canLoadMoreMyStories => _myStories.length < _myStoriesTotalCount;
@@ -54,10 +61,24 @@ class StoriesProvider extends AuthAwareProvider {
   bool get canLoadMoreFavorites =>
       _favoriteStories.length < _favoritesTotalCount;
 
+  /// Invalidate language-scoped story lists without cancelling story
+  /// generation. An in-flight generation keeps its busy state until it
+  /// completes, but its result is discarded if it belongs to the old data
+  /// generation.
+  int invalidateStoryData() {
+    _storyDataGeneration++;
+    _clearStoryData();
+    _generateError = null;
+    notifyListeners();
+    return _storyDataGeneration;
+  }
+
   // Fetch My Stories
   Future<void> fetchMyStories({bool loadMore = false}) async {
     if (_isLoadingMyStories) return;
     if (loadMore && !canLoadMoreMyStories) return;
+
+    final requestGeneration = _storyDataGeneration;
 
     _isLoadingMyStories = true;
     _myStoriesError = null;
@@ -72,6 +93,7 @@ class StoriesProvider extends AuthAwareProvider {
         _myStoriesCurrentPage,
         _pageSize,
       );
+      if (requestGeneration != _storyDataGeneration) return;
       if (loadMore) {
         _myStories.addAll(pageData.dataList);
       } else {
@@ -82,12 +104,18 @@ class StoriesProvider extends AuthAwareProvider {
         _myStoriesCurrentPage++;
       }
     } on ServiceException catch (e) {
-      _myStoriesError = e.toString();
+      if (requestGeneration == _storyDataGeneration) {
+        _myStoriesError = e.toString();
+      }
     } catch (e) {
-      _myStoriesError = e.toString();
+      if (requestGeneration == _storyDataGeneration) {
+        _myStoriesError = e.toString();
+      }
     } finally {
-      _isLoadingMyStories = false;
-      notifyListeners();
+      if (requestGeneration == _storyDataGeneration) {
+        _isLoadingMyStories = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -95,6 +123,8 @@ class StoriesProvider extends AuthAwareProvider {
   Future<void> fetchStorySquare({bool loadMore = false}) async {
     if (_isLoadingStorySquare) return;
     if (loadMore && !canLoadMoreStorySquare) return;
+
+    final requestGeneration = _storyDataGeneration;
 
     _isLoadingStorySquare = true;
     _storySquareError = null;
@@ -109,6 +139,7 @@ class StoriesProvider extends AuthAwareProvider {
         _storySquareCurrentPage,
         _pageSize,
       );
+      if (requestGeneration != _storyDataGeneration) return;
       if (loadMore) {
         _storySquare.addAll(pageData.dataList);
       } else {
@@ -119,12 +150,18 @@ class StoriesProvider extends AuthAwareProvider {
         _storySquareCurrentPage++;
       }
     } on ServiceException catch (e) {
-      _storySquareError = e.toString();
+      if (requestGeneration == _storyDataGeneration) {
+        _storySquareError = e.toString();
+      }
     } catch (e) {
-      _storySquareError = e.toString();
+      if (requestGeneration == _storyDataGeneration) {
+        _storySquareError = e.toString();
+      }
     } finally {
-      _isLoadingStorySquare = false;
-      notifyListeners();
+      if (requestGeneration == _storyDataGeneration) {
+        _isLoadingStorySquare = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -132,6 +169,8 @@ class StoriesProvider extends AuthAwareProvider {
   Future<void> fetchFavoriteStories({bool loadMore = false}) async {
     if (_isLoadingFavorites) return;
     if (loadMore && !canLoadMoreFavorites) return;
+
+    final requestGeneration = _storyDataGeneration;
 
     _isLoadingFavorites = true;
     _favoritesError = null;
@@ -146,6 +185,7 @@ class StoriesProvider extends AuthAwareProvider {
         _favoritesCurrentPage,
         _pageSize,
       );
+      if (requestGeneration != _storyDataGeneration) return;
       if (loadMore) {
         _favoriteStories.addAll(pageData.dataList);
       } else {
@@ -156,12 +196,18 @@ class StoriesProvider extends AuthAwareProvider {
         _favoritesCurrentPage++;
       }
     } on ServiceException catch (e) {
-      _favoritesError = e.toString();
+      if (requestGeneration == _storyDataGeneration) {
+        _favoritesError = e.toString();
+      }
     } catch (e) {
-      _favoritesError = e.toString();
+      if (requestGeneration == _storyDataGeneration) {
+        _favoritesError = e.toString();
+      }
     } finally {
-      _isLoadingFavorites = false;
-      notifyListeners();
+      if (requestGeneration == _storyDataGeneration) {
+        _isLoadingFavorites = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -169,7 +215,9 @@ class StoriesProvider extends AuthAwareProvider {
   Future<List<Story>?> generateStories({List<String>? customWords}) async {
     if (_isGenerating) return null;
 
+    final requestGeneration = _storyDataGeneration;
     _isGenerating = true;
+    _generatingDataGeneration = requestGeneration;
     _generateError = null;
     notifyListeners();
 
@@ -178,22 +226,29 @@ class StoriesProvider extends AuthAwareProvider {
         customWords: customWords,
       );
 
+      if (requestGeneration != _storyDataGeneration) return null;
+
       // Add new stories to the beginning of My Stories list
       for (final story in newStories.reversed) {
         _myStories.insert(0, story);
         _myStoriesTotalCount++;
       }
 
-      _isGenerating = false;
-      notifyListeners();
       return newStories;
     } on ServiceException catch (e) {
-      _generateError = e.toString();
+      if (requestGeneration == _storyDataGeneration) {
+        _generateError = e.toString();
+      }
     } catch (e) {
-      _generateError = e.toString();
+      if (requestGeneration == _storyDataGeneration) {
+        _generateError = e.toString();
+      }
     } finally {
-      _isGenerating = false;
-      notifyListeners();
+      if (_generatingDataGeneration == requestGeneration) {
+        _isGenerating = false;
+        _generatingDataGeneration = null;
+        notifyListeners();
+      }
     }
     return null;
   }
@@ -204,7 +259,9 @@ class StoriesProvider extends AuthAwareProvider {
   ) async {
     if (_isGenerating) return null;
 
+    final requestGeneration = _storyDataGeneration;
     _isGenerating = true;
+    _generatingDataGeneration = requestGeneration;
     _generateError = null;
     notifyListeners();
 
@@ -213,22 +270,29 @@ class StoriesProvider extends AuthAwareProvider {
         customWords: existingStory.vocabularyWords,
       );
 
+      if (requestGeneration != _storyDataGeneration) return null;
+
       // Add new stories to the beginning of My Stories list
       for (final story in newStories.reversed) {
         _myStories.insert(0, story);
         _myStoriesTotalCount++;
       }
 
-      _isGenerating = false;
-      notifyListeners();
       return newStories;
     } on ServiceException catch (e) {
-      _generateError = e.toString();
+      if (requestGeneration == _storyDataGeneration) {
+        _generateError = e.toString();
+      }
     } catch (e) {
-      _generateError = e.toString();
+      if (requestGeneration == _storyDataGeneration) {
+        _generateError = e.toString();
+      }
     } finally {
-      _isGenerating = false;
-      notifyListeners();
+      if (_generatingDataGeneration == requestGeneration) {
+        _isGenerating = false;
+        _generatingDataGeneration = null;
+        notifyListeners();
+      }
     }
     return null;
   }
@@ -388,6 +452,19 @@ class StoriesProvider extends AuthAwareProvider {
   /// Clear all cached data when user logs out
   @override
   void clearAllData() {
+    _storyDataGeneration++;
+    _clearStoryData();
+
+    // Clear Story Generation state
+    _isGenerating = false;
+    _generatingDataGeneration = null;
+    _generateError = null;
+
+    // Force immediate UI update
+    notifyListeners();
+  }
+
+  void _clearStoryData() {
     // Clear My Stories state
     _myStories = [];
     _isLoadingMyStories = false;
@@ -408,13 +485,6 @@ class StoriesProvider extends AuthAwareProvider {
     _favoritesError = null;
     _favoritesCurrentPage = 1;
     _favoritesTotalCount = 0;
-
-    // Clear Story Generation state
-    _isGenerating = false;
-    _generateError = null;
-
-    // Force immediate UI update
-    notifyListeners();
   }
 
   /// Load initial data when user logs in
