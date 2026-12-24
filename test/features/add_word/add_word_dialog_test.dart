@@ -1,22 +1,29 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:mockito/mockito.dart';
+import 'package:new_words/apis/vocabulary_api_v2.dart';
+import 'package:new_words/common/constants/api_constants.dart';
+import 'package:new_words/common/constants/setting_keys.dart';
 import 'package:new_words/common/foundation/foundation.dart';
 import 'package:new_words/common/widgets/common_input_dialog.dart';
 import 'package:new_words/entities/page_data.dart';
+import 'package:new_words/entities/user_settings.dart';
 import 'package:new_words/features/add_word/presentation/add_word_dialog.dart';
 import 'package:new_words/features/word_detail/presentation/word_detail_screen.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/entities/word_explanation.dart';
 import 'package:new_words/providers/vocabulary_provider.dart';
 import 'package:new_words/services/tts_service.dart';
+import 'package:new_words/services/vocabulary_service_v2.dart';
 import 'package:new_words/user_session.dart';
 import 'package:provider/provider.dart';
 
+import '../../apis/vocabulary_api_v2_test.mocks.dart';
 import '../../mocks/mock_app_logger.dart';
 import '../../providers/vocabulary_provider_test.mocks.dart';
 
@@ -47,6 +54,14 @@ void main() {
     mockService = MockVocabularyServiceV2();
     UserSession().currentLearningLanguage = 'en';
     UserSession().nativeLanguage = 'zh';
+    UserSession().userSettings = [
+      UserSettings(
+        id: 1,
+        userId: 1,
+        settingName: SettingKeys.timezone,
+        settingValue: 'America/New_York',
+      ),
+    ];
     GetIt.I.registerSingleton<TtsService>(_FakeTtsService());
 
     when(mockService.listWords(any, any)).thenAnswer(
@@ -62,6 +77,7 @@ void main() {
   tearDown(() async {
     UserSession().currentLearningLanguage = null;
     UserSession().nativeLanguage = null;
+    UserSession().userSettings = null;
     await GetIt.I.reset();
   });
 
@@ -131,6 +147,60 @@ void main() {
       expect(find.byType(WordDetailScreen), findsOneWidget);
     },
   );
+
+  testWidgets('posts the configured timezone with the new word', (
+    tester,
+  ) async {
+    final dio = MockDio();
+    when(
+      dio.post(any, data: anyNamed('data'), options: anyNamed('options')),
+    ).thenAnswer(
+      (_) async => Response(
+        requestOptions: RequestOptions(path: '/test'),
+        statusCode: 200,
+        data: {'successful': true, 'data': readyPayload()},
+      ),
+    );
+    when(
+      dio.get(
+        any,
+        queryParameters: anyNamed('queryParameters'),
+        options: anyNamed('options'),
+      ),
+    ).thenAnswer(
+      (_) async => Response(
+        requestOptions: RequestOptions(path: '/test'),
+        statusCode: 200,
+        data: {
+          'successful': true,
+          'data': {'dataList': <dynamic>[], 'totalCount': 0},
+        },
+      ),
+    );
+    final provider = VocabularyProvider(
+      VocabularyServiceV2(VocabularyApiV2(dio)),
+    );
+
+    await tester.pumpWidget(wrap(provider));
+    await tester.tap(find.text('open add dialog'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), '抵消');
+    await tester.tap(find.text('Add'));
+    await tester.pumpAndSettle();
+
+    verify(
+      dio.post(
+        ApiConstants.vocabularyAdd,
+        data: {
+          'wordText': '抵消',
+          'learningLanguage': 'en',
+          'explanationLanguage': 'zh',
+          'localTimezone': 'America/New_York',
+        },
+        options: anyNamed('options'),
+      ),
+    ).called(1);
+  });
 
   testWidgets('does not dismiss while the add request is pending', (
     tester,

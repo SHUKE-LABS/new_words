@@ -1,9 +1,11 @@
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/mockito.dart';
+import 'package:new_words/common/constants/setting_keys.dart';
 import 'package:new_words/common/foundation/foundation.dart';
 import 'package:new_words/entities/add_word_request.dart';
 import 'package:new_words/entities/lookup_word_response.dart';
+import 'package:new_words/entities/user_settings.dart';
 import 'package:new_words/entities/word_explanation.dart';
 import 'package:new_words/providers/vocabulary_provider.dart';
 import 'package:new_words/user_session.dart';
@@ -23,11 +25,20 @@ void main() {
     provider = VocabularyProvider(service);
     UserSession().currentLearningLanguage = 'en';
     UserSession().nativeLanguage = 'zh';
+    UserSession().userSettings = [
+      UserSettings(
+        id: 1,
+        userId: 1,
+        settingName: SettingKeys.timezone,
+        settingValue: 'America/New_York',
+      ),
+    ];
   });
 
   tearDown(() {
     UserSession().currentLearningLanguage = null;
     UserSession().nativeLanguage = null;
+    UserSession().userSettings = null;
   });
 
   test('builds a lookup request from the current language settings', () async {
