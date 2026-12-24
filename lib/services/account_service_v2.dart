@@ -357,8 +357,15 @@ class AccountServiceV2 extends BaseService {
         StorageKeys.userLanguageSetupCompleted,
       );
 
-      // Load user settings
-      UserSession().userSettings = await _userSettingsService.getAll();
+      // The token decides whether the user is signed in, not this request:
+      // being offline must not end the session. A 401 still signs out through
+      // SessionExpiryInterceptor.
+      try {
+        UserSession().userSettings = await _userSettingsService.getAll();
+      } catch (e) {
+        _logger.e("Failed to load user settings during init: $e");
+        UserSession().userSettings = null;
+      }
     } catch (e) {
       _logger.e("Failed to set user session during init: $e");
       await _clearUserSessionAndStorage();

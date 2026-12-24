@@ -837,28 +837,84 @@ API_BASE_URL=https://test.example.com
         verify(mockUserSettingsService.getAll()).called(1);
       });
 
+      final settingsFailures = <String, Exception>{
+        'network': const NetworkException('offline'),
+        'timeout': TimeoutException('timed out'),
+        '5xx': const ServerException('unavailable', statusCode: 503),
+        'failed token refresh': const AuthenticationException(
+          'Your session is unavailable. Please sign in again.',
+        ),
+      };
+
+      settingsFailures.forEach((name, failure) {
+        test('setUserSession keeps session on settings failure: $name', () async {
+          const token = 'mock-jwt-token';
+          SharedPreferences.setMockInitialValues({
+            StorageKeys.accessToken: token,
+            StorageKeys.userEmail: 'user@example.com',
+            StorageKeys.userNativeLanguage: 'en',
+            StorageKeys.userLearningLanguage: 'zh',
+          });
+          when(mockTokenUtils.decodeToken(token)).thenAnswer(
+            (_) async => {
+              'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier':
+                  '123',
+            },
+          );
+          when(
+            mockUserSettingsService.getAll(),
+          ).thenAnswer((_) async => throw failure);
+
+          await service.setUserSession(tokenFromInit: token);
+
+          final prefs = await SharedPreferences.getInstance();
+          expect(prefs.getString(StorageKeys.accessToken), token);
+          expect(prefs.getString(StorageKeys.userEmail), 'user@example.com');
+          expect(prefs.getString(StorageKeys.userNativeLanguage), 'en');
+          expect(prefs.getString(StorageKeys.userLearningLanguage), 'zh');
+          expect(UserSession().id, 123);
+          expect(UserSession().token, token);
+          expect(UserSession().nativeLanguage, 'en');
+          expect(UserSession().currentLearningLanguage, 'zh');
+          expect(UserSession().userSettings, isNull);
+        });
+      });
+
       test('setUserSession clears session for null token', () async {
+        SharedPreferences.setMockInitialValues({
+          StorageKeys.userEmail: 'test@example.com',
+        });
         UserSession().id = 1;
         UserSession().email = 'test@example.com';
 
         await service.setUserSession(tokenFromInit: null);
 
+        final prefs = await SharedPreferences.getInstance();
+        expect(prefs.getString(StorageKeys.userEmail), isNull);
         expect(UserSession().id, isNull);
         expect(UserSession().email, isNull);
         expect(UserSession().token, isNull);
       });
 
-      test('setUserSession handles token decode error', () async {
-        final token = 'invalid-token';
+      test('setUserSession clears session on token decode error', () async {
+        const token = 'invalid-token';
+        SharedPreferences.setMockInitialValues({
+          StorageKeys.accessToken: token,
+        });
+        UserSession().token = token;
 
         when(
           mockTokenUtils.decodeToken(token),
         ).thenThrow(Exception('Invalid token'));
 
-        expect(
-          () => service.setUserSession(tokenFromInit: token),
+        await expectLater(
+          service.setUserSession(tokenFromInit: token),
           throwsA(isA<Exception>()),
         );
+
+        final prefs = await SharedPreferences.getInstance();
+        expect(prefs.getString(StorageKeys.accessToken), isNull);
+        expect(UserSession().token, isNull);
       });
     });
 
