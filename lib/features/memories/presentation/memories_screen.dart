@@ -142,7 +142,10 @@ class _MemoriesScreenState extends State<MemoriesScreen> {
         itemCount: provider.memoryWords.length,
         itemBuilder: (context, index) {
           final word = provider.memoryWords[index];
-          final spacedRepetitionText = provider.getSpacedRepetitionText(word);
+          final ageLabel = _ageLabel(
+            AppLocalizations.of(context)!,
+            provider.relativeAge(word),
+          );
           final theme = Theme.of(context);
           final colors = context.newWordsPalette;
 
@@ -173,7 +176,7 @@ class _MemoriesScreenState extends State<MemoriesScreen> {
                       children: [
                         Expanded(
                           child: Text(
-                            '$spacedRepetitionText - ${word.wordText}',
+                            '$ageLabel - ${word.wordText}',
                             style: theme.textTheme.titleMedium?.copyWith(
                               color: colors.accent,
                             ),
@@ -221,6 +224,15 @@ class _MemoriesScreenState extends State<MemoriesScreen> {
         },
       ),
     );
+  }
+
+  String _ageLabel(AppLocalizations localizations, RelativeAge age) {
+    return switch (age.unit) {
+      RelativeAgeUnit.day => localizations.memoryDaysAgo(age.count),
+      RelativeAgeUnit.week => localizations.memoryWeeksAgo(age.count),
+      RelativeAgeUnit.month => localizations.memoryMonthsAgo(age.count),
+      RelativeAgeUnit.year => localizations.memoryYearsAgo(age.count),
+    };
   }
 
   String _truncateMarkdown(String markdown) {

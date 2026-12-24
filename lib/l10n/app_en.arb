@@ -157,6 +157,34 @@
   "noMemoriesYet": "No memories yet",
   "startLearningWords": "Start learning words to see your spaced repetition memories here!",
   "failedToLoadMemories": "Failed to load memories",
+  "memoryDaysAgo": "{count, plural, =0 {Today} =1 {1 day ago} other {{count} days ago}}",
+  "@memoryDaysAgo": {
+    "description": "How many days ago a word was added; zero is today",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "memoryWeeksAgo": "{count, plural, =1 {1 week ago} other {{count} weeks ago}}",
+  "@memoryWeeksAgo": {
+    "description": "How many weeks ago a word was added",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "memoryMonthsAgo": "{count, plural, =1 {1 month ago} other {{count} months ago}}",
+  "@memoryMonthsAgo": {
+    "description": "How many months ago a word was added",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "memoryYearsAgo": "{count, plural, =1 {1 year ago} other {{count} years ago}}",
+  "@memoryYearsAgo": {
+    "description": "How many years ago a word was added",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "failedToLoadWords": "Failed to load words",
   "noWordsFound": "No words found",
   "noWordsOnDate": "No words were learned on this date.",

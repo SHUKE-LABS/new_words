@@ -57,41 +57,32 @@ void main() {
     }
   });
 
-  test('uses calendar-date boundaries for relative labels', () {
+  test('switches units at 1, 7, 30 and 365 calendar days', () {
     final now = DateTime.utc(2025, 1, 15, 12);
 
-    expect(
-      TimezoneHelper.getSpacedRepetitionText(
-        _timestamp(now.subtract(const Duration(days: 365))),
-        timezone: 'UTC',
-        now: now,
-      ),
-      '1 year ago',
-    );
-    expect(
-      TimezoneHelper.getSpacedRepetitionText(
-        _timestamp(now.subtract(const Duration(days: 60))),
-        timezone: 'UTC',
-        now: now,
-      ),
-      '2 months ago',
-    );
-    expect(
-      TimezoneHelper.getSpacedRepetitionText(
-        _timestamp(now.subtract(const Duration(days: 7))),
-        timezone: 'UTC',
-        now: now,
-      ),
-      '1 week ago',
-    );
-    expect(
-      TimezoneHelper.getSpacedRepetitionText(
-        _timestamp(now.subtract(const Duration(days: 1))),
-        timezone: 'UTC',
-        now: now,
-      ),
-      '1 day ago',
-    );
+    for (final (days, count, unit) in [
+      (-1, 0, RelativeAgeUnit.day),
+      (0, 0, RelativeAgeUnit.day),
+      (1, 1, RelativeAgeUnit.day),
+      (6, 6, RelativeAgeUnit.day),
+      (7, 1, RelativeAgeUnit.week),
+      (29, 4, RelativeAgeUnit.week),
+      (30, 1, RelativeAgeUnit.month),
+      (60, 2, RelativeAgeUnit.month),
+      (364, 12, RelativeAgeUnit.month),
+      (365, 1, RelativeAgeUnit.year),
+      (1095, 3, RelativeAgeUnit.year),
+    ]) {
+      expect(
+        TimezoneHelper.relativeAge(
+          _timestamp(now.subtract(Duration(days: days))),
+          timezone: 'UTC',
+          now: now,
+        ),
+        (count: count, unit: unit),
+        reason: '$days days',
+      );
+    }
   });
 
   test('does not drift across the New Zealand DST transition', () {
@@ -101,12 +92,12 @@ void main() {
     final now = DateTime.utc(2024, 4, 7, 12);
 
     expect(
-      TimezoneHelper.getSpacedRepetitionText(
+      TimezoneHelper.relativeAge(
         createdAt,
         timezone: 'Pacific/Auckland',
         now: now,
       ),
-      '1 week ago',
+      (count: 1, unit: RelativeAgeUnit.week),
     );
   });
 

@@ -158,8 +158,11 @@ void main() {
         mockVocabularyApi.gradeReview(7, ReviewGrade.gotIt, 'Europe/Berlin'),
       ).called(1);
       expect(word.createdDate, '2024-01-01');
-      // Auckland and UTC would both say "Today".
-      expect(provider.getSpacedRepetitionText(word), '1 day ago');
+      // Auckland and UTC would both say today.
+      expect(provider.relativeAge(word), (
+        count: 1,
+        unit: RelativeAgeUnit.day,
+      ));
     });
 
     group('getSpacedRepetitionWords', () {
