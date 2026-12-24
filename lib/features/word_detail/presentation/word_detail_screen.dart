@@ -18,6 +18,7 @@ import 'package:new_words/features/word_detail/widgets/tts_markdown_builder.dart
 import 'package:new_words/features/word_lookup/widgets/word_lookup_sheet.dart';
 import 'package:new_words/common/constants/api_constants.dart';
 import 'package:new_words/common/constants/language_constants.dart';
+import 'package:new_words/common/foundation/service_exceptions.dart';
 import 'package:new_words/dependency_injection.dart';
 import 'package:new_words/theme/new_words_theme.dart';
 import 'package:new_words/utils/platform_info.dart';
@@ -152,10 +153,11 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
       );
     } catch (e) {
       if (!mounted) return;
+      final message = e is ServiceException ? e.message : e.toString();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            '${AppLocalizations.of(context)!.failedToUpdateDefault}: $e',
+            '${AppLocalizations.of(context)!.failedToUpdateDefault}: $message',
           ),
           backgroundColor: colors.danger,
         ),

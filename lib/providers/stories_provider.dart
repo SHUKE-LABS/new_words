@@ -105,7 +105,7 @@ class StoriesProvider extends AuthAwareProvider {
       }
     } on ServiceException catch (e) {
       if (requestGeneration == _storyDataGeneration) {
-        _myStoriesError = e.toString();
+        _myStoriesError = e.message;
       }
     } catch (e) {
       if (requestGeneration == _storyDataGeneration) {
@@ -151,7 +151,7 @@ class StoriesProvider extends AuthAwareProvider {
       }
     } on ServiceException catch (e) {
       if (requestGeneration == _storyDataGeneration) {
-        _storySquareError = e.toString();
+        _storySquareError = e.message;
       }
     } catch (e) {
       if (requestGeneration == _storyDataGeneration) {
@@ -202,7 +202,7 @@ class StoriesProvider extends AuthAwareProvider {
       }
     } on ServiceException catch (e) {
       if (requestGeneration == _storyDataGeneration) {
-        _favoritesError = e.toString();
+        _favoritesError = e.message;
       }
     } catch (e) {
       if (requestGeneration == _storyDataGeneration) {
@@ -241,7 +241,7 @@ class StoriesProvider extends AuthAwareProvider {
       return newStories;
     } on ServiceException catch (e) {
       if (requestGeneration == _storyDataGeneration) {
-        _generateError = e.toString();
+        _generateError = e.message;
       }
     } catch (e) {
       if (requestGeneration == _storyDataGeneration) {
@@ -284,7 +284,7 @@ class StoriesProvider extends AuthAwareProvider {
       return newStories;
     } on ServiceException catch (e) {
       if (requestGeneration == _storyDataGeneration) {
-        _generateError = e.toString();
+        _generateError = e.message;
       }
     } catch (e) {
       if (requestGeneration == _storyDataGeneration) {
