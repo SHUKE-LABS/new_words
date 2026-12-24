@@ -2,7 +2,7 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v1.37.8 … v1.35.0 (2026-12-24)
+## v1.37.9 … v1.35.0 (2026-12-24)
 
 ### Features
 - feat: simplify account deletion confirmation (#228)
@@ -16,6 +16,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - fix: stop lists skipping or repeating items when scrolling after a change (#248)
 - fix: delete a word after its preferred explanation changed (#249)
 - fix: disable New explanation when no model is left (#246) (#250)
+- fix: show only the message when a request fails (#247) (#251)
 
 ### Docs
 - docs: disclose AI privacy providers (#238)
@@ -35,6 +36,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - release: v1.37.6
 - release: v1.37.7
 - release: v1.37.8
+- release: v1.37.9
 
 ## v1.34.2 … v1.31.1 (2026-12-23)
 
