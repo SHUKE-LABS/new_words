@@ -4,6 +4,10 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:intl/intl.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+enum RelativeAgeUnit { day, week, month, year }
+
+typedef RelativeAge = ({int count, RelativeAgeUnit unit});
+
 /// Provides configured IANA timezone conversion for date-only UI and API keys.
 ///
 /// The timezone database is loaded lazily from the packaged asset. Until it is
@@ -181,8 +185,9 @@ class TimezoneHelper {
         '${date.day.toString().padLeft(2, '0')}';
   }
 
-  /// Gets the relative calendar-day label used by Memories cards.
-  static String getSpacedRepetitionText(
+  /// Gets how many calendar days, weeks, months or years ago [createdAt] was.
+  /// Today is zero days.
+  static RelativeAge relativeAge(
     int createdAt, {
     required String timezone,
     DateTime? now,
@@ -196,24 +201,14 @@ class TimezoneHelper {
     final difference = currentDate.difference(createdDate).inDays;
 
     if (difference >= 365) {
-      final years = (difference / 365).round();
-      return _pluralize(years, 'year');
+      return (count: (difference / 365).round(), unit: RelativeAgeUnit.year);
     }
     if (difference >= 30) {
-      final months = (difference / 30).round();
-      return _pluralize(months, 'month');
+      return (count: (difference / 30).round(), unit: RelativeAgeUnit.month);
     }
     if (difference >= 7) {
-      final weeks = difference ~/ 7;
-      return _pluralize(weeks, 'week');
+      return (count: difference ~/ 7, unit: RelativeAgeUnit.week);
     }
-    if (difference >= 1) {
-      return _pluralize(difference, 'day');
-    }
-    return 'Today';
-  }
-
-  static String _pluralize(int count, String unit) {
-    return '$count $unit${count == 1 ? '' : 's'} ago';
+    return (count: difference < 0 ? 0 : difference, unit: RelativeAgeUnit.day);
   }
 }

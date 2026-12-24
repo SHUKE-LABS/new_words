@@ -1,4 +1,3 @@
-import 'package:intl/intl.dart';
 import 'package:new_words/app_config.dart';
 import 'package:new_words/entities/review.dart';
 import 'package:new_words/entities/word_explanation.dart';
@@ -219,19 +218,13 @@ class MemoriesProvider extends AuthAwareProvider {
     // This implements lazy loading for better performance
   }
 
-  /// Get spaced repetition text for a word
-  String getSpacedRepetitionText(WordExplanation word) {
-    return TimezoneHelper.getSpacedRepetitionText(
+  /// How long ago a word was added
+  RelativeAge relativeAge(WordExplanation word) {
+    return TimezoneHelper.relativeAge(
       word.createdAt,
       timezone: AppConfig.timezone,
       now: _clock(),
     );
-  }
-
-  /// Get formatted date string for selected date
-  String get selectedDateString {
-    if (_selectedDate == null) return '';
-    return DateFormat('EEEE, MMM d, yyyy').format(_selectedDate!);
   }
 
   /// Check if there are any memory words available

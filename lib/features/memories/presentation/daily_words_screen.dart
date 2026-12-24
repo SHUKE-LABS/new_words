@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:new_words/entities/word_explanation.dart';
 import 'package:new_words/features/reporting/presentation/report_content_dialog.dart';
@@ -89,6 +90,9 @@ class _DailyWordsScreenState extends State<DailyWordsScreen> {
             );
           }
 
+          // A date-only value: converting its timezone could change the day.
+          final date = provider.selectedDate;
+
           return Column(
             children: [
               // Date header
@@ -103,7 +107,11 @@ class _DailyWordsScreenState extends State<DailyWordsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      provider.selectedDateString,
+                      date == null
+                          ? ''
+                          : DateFormat.yMMMEd(
+                              Localizations.localeOf(context).toLanguageTag(),
+                            ).format(date),
                       style: theme.textTheme.headlineSmall?.copyWith(
                         color: colors.ink,
                         fontWeight: FontWeight.bold,

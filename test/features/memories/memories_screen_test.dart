@@ -61,6 +61,7 @@ void main() {
     String text = 'hedgehog',
     String markdown = 'A small animal.',
     int id = 1,
+    int createdAt = 1700000000,
   }) {
     return WordExplanation(
       id: id,
@@ -69,8 +70,8 @@ void main() {
       learningLanguage: 'en',
       explanationLanguage: 'zh',
       markdownExplanation: markdown,
-      createdAt: 1700000000,
-      updatedAt: 1700000000,
+      createdAt: createdAt,
+      updatedAt: createdAt,
     );
   }
 
@@ -158,10 +159,12 @@ void main() {
     when(
       service.getWordsFromDate(any),
     ).thenAnswer((_) async => <WordExplanation>[]);
-    final provider = MemoriesProvider(service);
+    final provider = MemoriesProvider(
+      service,
+      clock: () => DateTime.fromMillisecondsSinceEpoch(1700000000 * 1000),
+    );
     final preview = '${markdown.substring(0, 150)}...';
-    final title =
-        '${provider.getSpacedRepetitionText(memory)} - ${memory.wordText}';
+    const title = 'Today - hedgehog';
 
     await tester.pumpWidget(wrap(provider));
     await tester.pumpAndSettle();
@@ -180,6 +183,110 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(WordDetailScreen), findsOneWidget);
   });
+
+  // Labels for words added 0, 1, 2, 7, 14, 30, 60, 365 and 1095 days ago.
+  const ages = [0, 1, 2, 7, 14, 30, 60, 365, 1095];
+  const labels = {
+    'en': [
+      'Today',
+      '1 day ago',
+      '2 days ago',
+      '1 week ago',
+      '2 weeks ago',
+      '1 month ago',
+      '2 months ago',
+      '1 year ago',
+      '3 years ago',
+    ],
+    'de': [
+      'Heute',
+      'Vor 1 Tag',
+      'Vor 2 Tagen',
+      'Vor 1 Woche',
+      'Vor 2 Wochen',
+      'Vor 1 Monat',
+      'Vor 2 Monaten',
+      'Vor 1 Jahr',
+      'Vor 3 Jahren',
+    ],
+    'es': [
+      'Hoy',
+      'Hace 1 día',
+      'Hace 2 días',
+      'Hace 1 semana',
+      'Hace 2 semanas',
+      'Hace 1 mes',
+      'Hace 2 meses',
+      'Hace 1 año',
+      'Hace 3 años',
+    ],
+    'fr': [
+      'Aujourd’hui',
+      'Il y a 1 jour',
+      'Il y a 2 jours',
+      'Il y a 1 semaine',
+      'Il y a 2 semaines',
+      'Il y a 1 mois',
+      'Il y a 2 mois',
+      'Il y a 1 an',
+      'Il y a 3 ans',
+    ],
+    'ja': ['今日', '1日前', '2日前', '1週間前', '2週間前', '1か月前', '2か月前', '1年前', '3年前'],
+    'ko': [
+      '오늘',
+      '1일 전',
+      '2일 전',
+      '1주 전',
+      '2주 전',
+      '1개월 전',
+      '2개월 전',
+      '1년 전',
+      '3년 전',
+    ],
+    'zh': [
+      '今天',
+      '1 天前',
+      '2 天前',
+      '1 周前',
+      '2 周前',
+      '1 个月前',
+      '2 个月前',
+      '1 年前',
+      '3 年前',
+    ],
+  };
+  for (final MapEntry(key: language, value: expected) in labels.entries) {
+    testWidgets('labels card ages in $language', (tester) async {
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final now = DateTime.utc(2026, 12, 18, 12);
+      when(service.getSpacedRepetitionWords()).thenAnswer(
+        (_) async => [
+          for (final days in ages)
+            word(
+              id: days,
+              text: 'word$days',
+              createdAt:
+                  now.subtract(Duration(days: days)).millisecondsSinceEpoch ~/
+                  1000,
+            ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        wrap(
+          MemoriesProvider(service, clock: () => now),
+          locale: Locale(language),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      for (final (index, days) in ages.indexed) {
+        expect(find.text('${expected[index]} - word$days'), findsOneWidget);
+      }
+    });
+  }
 
   testWidgets('pull to refresh reloads memories', (tester) async {
     final memory = word();
