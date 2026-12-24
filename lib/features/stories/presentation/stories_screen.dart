@@ -75,24 +75,28 @@ class _StoriesScreenState extends State<StoriesScreen>
     _hasAutoSwitched = false;
     final provider = Provider.of<StoriesProvider>(context, listen: false);
     final generation = provider.invalidateStoryData();
+    Future<void>? visibleTabReload;
 
-    await _loadInitialDataAndCheckAutoSwitch(expectedGeneration: generation);
-    if (!mounted || provider.storyDataGeneration != generation) return;
-
-    // The current tab may already be Discover or Favorites when the user
-    // returns from Settings. Reload that visible list as well.
+    // Start the list that is already visible before waiting for My Stories.
+    // Otherwise an empty Discover list renders its empty state during the
+    // language-scoped reload instead of showing a loading state.
     switch (_tabController.index) {
       case 1:
         if (provider.storySquare.isEmpty && !provider.isLoadingStorySquare) {
-          await provider.fetchStorySquare();
+          visibleTabReload = provider.fetchStorySquare();
         }
         break;
       case 2:
         if (provider.favoriteStories.isEmpty && !provider.isLoadingFavorites) {
-          await provider.fetchFavoriteStories();
+          visibleTabReload = provider.fetchFavoriteStories();
         }
         break;
     }
+
+    await _loadInitialDataAndCheckAutoSwitch(expectedGeneration: generation);
+    if (!mounted || provider.storyDataGeneration != generation) return;
+
+    if (visibleTabReload != null) await visibleTabReload;
   }
 
   Future<void> _checkAndAutoSwitchToDiscover(int generation) async {
