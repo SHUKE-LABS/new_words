@@ -78,6 +78,29 @@
       "count": { "type": "int" }
     }
   },
+  "reviewProgress": "復習 · {current} / {total}",
+  "@reviewProgress": {
+    "placeholders": {
+      "current": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "reviewShowExplanation": "説明を表示",
+  "reviewGradeAgain": "もう一度",
+  "reviewGradeGotIt": "覚えた",
+  "reviewComplete": "復習が完了しました",
+  "wordSeenCount": "復習 {count} 回",
+  "@wordSeenCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "wordFamiliarity": "習熟度 {level} / 5",
+  "@wordFamiliarity": {
+    "placeholders": {
+      "level": { "type": "int" }
+    }
+  },
   "addNewWordTooltip": "新しい単語を追加",
   "quickAddWordAction": "単語を追加",
   "myStoriesTab": "マイストーリー",

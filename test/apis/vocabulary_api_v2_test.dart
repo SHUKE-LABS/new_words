@@ -6,6 +6,7 @@ import 'package:new_words/apis/vocabulary_api_v2.dart';
 import 'package:new_words/common/foundation/foundation.dart';
 import 'package:new_words/common/constants/constants.dart';
 import 'package:new_words/entities/add_word_request.dart';
+import 'package:new_words/entities/review.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:get_it/get_it.dart';
 import 'package:new_words/services/account_service_v2.dart';
@@ -444,6 +445,101 @@ API_BASE_URL=https://test.example.com
           throwsA(isA<DataException>()),
         );
       });
+    });
+
+    group('review', () {
+      test('getDueReviews sends the timezone and parses the queue', () async {
+        when(mockDio.get(
+          any,
+          queryParameters: anyNamed('queryParameters'),
+          options: anyNamed('options'),
+        )).thenAnswer((_) async => Response(
+          requestOptions: RequestOptions(path: '/test'),
+          statusCode: 200,
+          data: {
+            'successful': true,
+            'data': {
+              'dueTodayCount': 1,
+              'gradedTodayCount': 2,
+              'dailyCap': 20,
+              'items': [
+                {'id': 7, 'wordText': 'linger', 'reviewLevel': 2},
+              ],
+            },
+          },
+        ));
+
+        final result = await api.getDueReviews('Pacific/Auckland');
+
+        expect(result.data!.dueTodayCount, 1);
+        expect(result.data!.items.single.wordText, 'linger');
+        expect(result.data!.items.single.reviewLevel, 2);
+        verify(mockDio.get(
+          '/vocabulary/Review/Due',
+          queryParameters: {'localTimezone': 'Pacific/Auckland'},
+          options: anyNamed('options'),
+        )).called(1);
+      });
+
+      test('getDueReviews reports a missing endpoint', () async {
+        final request = RequestOptions(path: '/test');
+        when(mockDio.get(
+          any,
+          queryParameters: anyNamed('queryParameters'),
+          options: anyNamed('options'),
+        )).thenThrow(DioException(
+          requestOptions: request,
+          type: DioExceptionType.badResponse,
+          response: Response(requestOptions: request, statusCode: 404),
+        ));
+
+        await expectLater(
+          api.getDueReviews('Pacific/Auckland'),
+          throwsA(isA<ServiceException>()),
+        );
+      });
+
+      for (final (grade, apiValue) in [
+        (ReviewGrade.again, 'again'),
+        (ReviewGrade.gotIt, 'got_it'),
+      ]) {
+        test('gradeReview posts $apiValue with the timezone', () async {
+          when(mockDio.post(
+            any,
+            data: anyNamed('data'),
+            queryParameters: anyNamed('queryParameters'),
+            options: anyNamed('options'),
+          )).thenAnswer((_) async => Response(
+            requestOptions: RequestOptions(path: '/test'),
+            statusCode: 200,
+            data: {
+              'successful': true,
+              'data': {
+                'wordExplanationId': 7,
+                'reviewLevel': 3,
+                'seenCount': 5,
+                'nextDueDate': 20270108,
+                'lastGradedDate': 20261225,
+              },
+            },
+          ));
+
+          final result = await api.gradeReview(7, grade, 'Pacific/Auckland');
+
+          expect(result.data!.reviewLevel, 3);
+          expect(result.data!.seenCount, 5);
+          verify(mockDio.post(
+            '/vocabulary/Review/Grade',
+            data: {
+              'wordExplanationId': 7,
+              'grade': apiValue,
+              'localTimezone': 'Pacific/Auckland',
+            },
+            queryParameters: anyNamed('queryParameters'),
+            options: anyNamed('options'),
+          )).called(1);
+        });
+      }
     });
 
     group('getMemoriesOnDate', () {

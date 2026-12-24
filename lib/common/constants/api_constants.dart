@@ -45,6 +45,8 @@ class ApiConstants {
       '/vocabulary/refreshExplanation';
   static const String vocabularyMemories = '/vocabulary/Memories';
   static const String vocabularyMemoriesOn = '/vocabulary/MemoriesOn';
+  static const String vocabularyReviewDue = '/vocabulary/Review/Due';
+  static const String vocabularyReviewGrade = '/vocabulary/Review/Grade';
   static const String vocabularyExplanations = '/vocabulary/explanations';
   static const String vocabularySwitchExplanation =
       '/vocabulary/switchExplanation';
@@ -158,6 +160,8 @@ class ApiConstants {
     vocabularyRefreshExplanation,
     vocabularyMemories,
     vocabularyMemoriesOn,
+    vocabularyReviewDue,
+    vocabularyReviewGrade,
     vocabularyExplanations,
     vocabularySwitchExplanation,
     entitlementStatus,
@@ -223,6 +227,8 @@ class ApiConstants {
       vocabularyRefreshExplanation,
       vocabularyMemories,
       vocabularyMemoriesOn,
+      vocabularyReviewDue,
+      vocabularyReviewGrade,
       vocabularyExplanations,
       vocabularySwitchExplanation,
     },

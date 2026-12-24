@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 import 'package:new_words/app_config.dart';
+import 'package:new_words/entities/review.dart';
 import 'package:new_words/entities/word_explanation.dart';
 import 'package:new_words/services/memories_service_v2.dart';
 import 'package:new_words/utils/timezone_helper.dart';
@@ -17,6 +18,12 @@ class MemoriesProvider extends AuthAwareProvider {
   // Words for specific date
   List<WordExplanation> _dateWords = [];
   List<WordExplanation> get dateWords => _dateWords;
+
+  /// Today's review queue. Null until a load succeeds and after one fails, so
+  /// it also tells whether the server supports reviews: all review UI needs it.
+  DueReview? _dueReview;
+  DueReview? get dueReview => _dueReview;
+  int _dueReviewRequest = 0;
 
   // Loading states
   bool _isLoadingMemories = false;
@@ -50,6 +57,40 @@ class MemoriesProvider extends AuthAwareProvider {
     if (result != null) {
       _memoryWords = result;
     }
+  }
+
+  /// Load today's review queue. A failure only hides the review UI: older
+  /// servers have no such endpoint, and browsing does not depend on it.
+  Future<void> loadDueReview() async {
+    final request = ++_dueReviewRequest;
+    DueReview? result;
+    try {
+      result = await _memoriesService.getDueReviews();
+    } catch (_) {
+      result = null; // Already logged by the service.
+    }
+    // A newer load, or a logout, has replaced this one.
+    if (request != _dueReviewRequest) return;
+
+    _dueReview = result;
+    notifyListeners();
+  }
+
+  /// Grade a word and update the copies held here. Throws when the grade was
+  /// not saved.
+  Future<WordReviewState> gradeReview(
+    WordExplanation word,
+    ReviewGrade grade,
+  ) async {
+    final state = await _memoriesService.gradeReview(word.id, grade);
+    WordExplanation update(WordExplanation held) =>
+        held.id == state.wordExplanationId
+            ? held.withReviewState(state)
+            : held;
+    _memoryWords = _memoryWords.map(update).toList();
+    _dateWords = _dateWords.map(update).toList();
+    notifyListeners();
+    return state;
   }
 
   /// Load words for a specific date
@@ -97,6 +138,8 @@ class MemoriesProvider extends AuthAwareProvider {
   void clearAllData() {
     _memoryWords = [];
     _dateWords = [];
+    _dueReview = null;
+    _dueReviewRequest++;
     _selectedDate = null;
     _memoriesError = null;
     _dateError = null;

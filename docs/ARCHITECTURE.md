@@ -119,7 +119,7 @@ Business logic implementations extending `BaseService`:
 - **`StoriesServiceV2`**: Story management and progress tracking
 - **`UserSettingsServiceV2`**: Settings management with session integration
 - **`SettingsServiceV2`**: Application configuration management
-- **`MemoriesServiceV2`**: Spaced repetition and memory management
+- **`MemoriesServiceV2`**: Memories browsing set, due review queue and grading
 
 Device-facing services, registered alongside them and shared as singletons:
 
@@ -141,7 +141,7 @@ State management with Provider pattern:
 - **`VocabularyProvider`**: Word list management, add/delete operations
 - **`AuthProvider`**: Authentication state and token management
 - **`StoriesProvider`**: Story lists, generation, and reading progress
-- **`MemoriesProvider`**: Spaced repetition words and daily practice
+- **`MemoriesProvider`**: Memories browsing set, daily words, and the due review queue. Review UI (due card, dots, seen count) shows only while `dueReview` is non-null, so older servers keep working
 - **`AppStateProvider`**: Global app state coordination
 
 **Key Features:**

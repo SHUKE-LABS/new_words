@@ -77,7 +77,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
       index: index,
       preloadIndexes: const [indexNewWords], // Only preload first page
       children: [
-        NewWordsListScreen(onOpenMemories: () => _onItemTapped(indexMemories)),
+        const NewWordsListScreen(),
         const MemoriesScreen(),
         StoriesScreen(learningLanguage: UserSession().currentLearningLanguage),
         const SettingsScreen(),

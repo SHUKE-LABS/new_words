@@ -136,4 +136,22 @@ void main() {
       expect(invalid.hashCode, isNot(changed.hashCode));
     },
   );
+
+  test('review fields round-trip, and are null when the server omits them', () {
+    const review = {
+      'reviewLevel': 3,
+      'seenCount': 4,
+      'nextDueDate': 20270108,
+      'lastGradedDate': 20261225,
+    };
+    final reviewed = WordExplanation.fromJson({...payload(), ...review});
+    final legacy = WordExplanation.fromJson(payload());
+
+    for (final field in review.entries) {
+      expect(reviewed.toJson()[field.key], field.value);
+      expect(legacy.toJson()[field.key], isNull);
+    }
+    expect(WordExplanation.fromJson(reviewed.toJson()), reviewed);
+    expect(reviewed, isNot(legacy));
+  });
 }

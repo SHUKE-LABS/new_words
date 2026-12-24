@@ -1,4 +1,5 @@
 import 'package:new_words/app_config.dart';
+import 'package:new_words/entities/review.dart';
 import 'package:new_words/entities/speech_range.dart';
 import 'package:new_words/utils/timezone_helper.dart';
 
@@ -19,6 +20,13 @@ class WordExplanation {
   final int updatedAt; // Unix timestamp for last interaction
   final String? providerModelName;
 
+  // The user's review state for this word. Null when the server does not send
+  // it: older servers, and responses not tied to a word in the user's list.
+  final int? reviewLevel; // Familiarity, 0 to 5
+  final int? seenCount; // Number of grades given
+  final int? nextDueDate; // User-local yyyyMMdd
+  final int? lastGradedDate; // User-local yyyyMMdd
+
   WordExplanation({
     required this.id,
     required this.wordCollectionId,
@@ -33,6 +41,10 @@ class WordExplanation {
     required this.createdAt,
     required this.updatedAt,
     this.providerModelName,
+    this.reviewLevel,
+    this.seenCount,
+    this.nextDueDate,
+    this.lastGradedDate,
   }) : speechRanges = SpeechRange.sanitize(markdownExplanation, speechRanges);
 
   factory WordExplanation.fromJson(Map<String, dynamic> json) {
@@ -51,6 +63,33 @@ class WordExplanation {
       createdAt: json['createdAt'] as int? ?? 0,
       updatedAt: json['updatedAt'] as int? ?? json['createdAt'] as int? ?? 0,
       providerModelName: json['providerModelName'] as String?,
+      reviewLevel: json['reviewLevel'] as int?,
+      seenCount: json['seenCount'] as int?,
+      nextDueDate: json['nextDueDate'] as int?,
+      lastGradedDate: json['lastGradedDate'] as int?,
+    );
+  }
+
+  /// This word with the review state a grade returned.
+  WordExplanation withReviewState(WordReviewState state) {
+    return WordExplanation(
+      id: id,
+      wordCollectionId: wordCollectionId,
+      wordText: wordText,
+      learningLanguage: learningLanguage,
+      explanationLanguage: explanationLanguage,
+      markdownExplanation: markdownExplanation,
+      speechRanges: speechRanges,
+      pronunciation: pronunciation,
+      definitions: definitions,
+      examples: examples,
+      createdAt: createdAt,
+      updatedAt: updatedAt,
+      providerModelName: providerModelName,
+      reviewLevel: state.reviewLevel,
+      seenCount: state.seenCount,
+      nextDueDate: state.nextDueDate,
+      lastGradedDate: state.lastGradedDate,
     );
   }
 
@@ -69,6 +108,10 @@ class WordExplanation {
       'createdAt': createdAt,
       'updatedAt': updatedAt,
       'providerModelName': providerModelName,
+      'reviewLevel': reviewLevel,
+      'seenCount': seenCount,
+      'nextDueDate': nextDueDate,
+      'lastGradedDate': lastGradedDate,
     };
   }
 
@@ -98,7 +141,11 @@ class WordExplanation {
         other.examples == examples &&
         other.createdAt == createdAt &&
         other.updatedAt == updatedAt &&
-        other.providerModelName == providerModelName;
+        other.providerModelName == providerModelName &&
+        other.reviewLevel == reviewLevel &&
+        other.seenCount == seenCount &&
+        other.nextDueDate == nextDueDate &&
+        other.lastGradedDate == lastGradedDate;
   }
 
   @override
@@ -116,6 +163,10 @@ class WordExplanation {
     createdAt,
     updatedAt,
     providerModelName,
+    reviewLevel,
+    seenCount,
+    nextDueDate,
+    lastGradedDate,
   );
 
   static bool _speechRangesEqual(

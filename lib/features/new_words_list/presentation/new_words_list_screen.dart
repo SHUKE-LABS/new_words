@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:new_words/entities/word_explanation.dart';
 import 'package:new_words/features/word_detail/presentation/word_detail_screen.dart';
 import 'package:new_words/features/new_words_list/presentation/widgets/word_list.dart';
-import 'package:new_words/features/new_words_list/presentation/widgets/word_list_greeting.dart';
+import 'package:new_words/features/review/presentation/due_review_card.dart';
 import 'package:new_words/common/widgets/state_message.dart';
 import 'package:new_words/utils/util.dart';
 import 'package:new_words/generated/app_localizations.dart';
@@ -12,15 +12,10 @@ import 'package:new_words/providers/memories_provider.dart';
 import 'package:new_words/services/legal_link_launcher.dart';
 
 class NewWordsListScreen extends StatefulWidget {
-  const NewWordsListScreen({
-    super.key,
-    this.onOpenMemories,
-    this.reportLauncher,
-  });
+  const NewWordsListScreen({super.key, this.reportLauncher});
 
   static const routeName = '/new-words-list';
 
-  final VoidCallback? onOpenMemories;
   final LegalLinkLauncher? reportLauncher;
 
   @override
@@ -30,7 +25,7 @@ class NewWordsListScreen extends StatefulWidget {
 class _NewWordsListScreenState extends State<NewWordsListScreen> {
   final ScrollController _scrollController = ScrollController();
   bool _hasLoadedListData = false;
-  bool _hasRequestedMemories = false;
+  bool _hasRequestedDueReview = false;
 
   @override
   void initState() {
@@ -69,15 +64,13 @@ class _NewWordsListScreenState extends State<NewWordsListScreen> {
       });
     }
 
-    if (!_hasRequestedMemories) {
-      _hasRequestedMemories = true;
+    if (!_hasRequestedDueReview) {
+      _hasRequestedDueReview = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         final provider = Provider.of<MemoriesProvider?>(context, listen: false);
-        if (provider != null &&
-            provider.memoryWords.isEmpty &&
-            !provider.isLoadingMemories) {
-          provider.loadSpacedRepetitionWords();
+        if (provider != null && provider.dueReview == null) {
+          provider.loadDueReview();
         }
       });
     }
@@ -90,7 +83,10 @@ class _NewWordsListScreenState extends State<NewWordsListScreen> {
   }
 
   Future<void> _refreshWords(BuildContext context) async {
-    await Provider.of<VocabularyProvider>(context, listen: false).fetchWords();
+    await Future.wait([
+      Provider.of<VocabularyProvider>(context, listen: false).fetchWords(),
+      ?Provider.of<MemoriesProvider?>(context, listen: false)?.loadDueReview(),
+    ]);
   }
 
   Future<void> _navigateToWordDetail(
@@ -106,8 +102,14 @@ class _NewWordsListScreenState extends State<NewWordsListScreen> {
 
   Future<bool> _deleteWord(BuildContext context, WordExplanation word) async {
     final provider = Provider.of<VocabularyProvider>(context, listen: false);
+    final memoriesProvider = Provider.of<MemoriesProvider?>(
+      context,
+      listen: false,
+    );
     final localizations = AppLocalizations.of(context)!;
     final success = await provider.deleteWord(word.id);
+    // The deleted word may have been in today's queue.
+    if (success) memoriesProvider?.loadDueReview();
     if (mounted && context.mounted) {
       if (success) {
         Util.showInfo(
@@ -176,25 +178,14 @@ class _NewWordsListScreenState extends State<NewWordsListScreen> {
             isLoading: vocabularyProvider.isLoadingList,
             canLoadMore: vocabularyProvider.canLoadMore,
             scrollController: _scrollController, // Pass scroll controller
-            header: _buildGreeting(memoriesProvider),
+            header: DueReviewCard.maybeFor(
+              memoriesProvider,
+              reportLauncher: widget.reportLauncher,
+            ),
             reportLauncher: widget.reportLauncher,
           );
         },
       ),
-    );
-  }
-
-  Widget? _buildGreeting(MemoriesProvider? memoriesProvider) {
-    if (memoriesProvider == null ||
-        memoriesProvider.isLoadingMemories ||
-        memoriesProvider.memoriesError != null ||
-        memoriesProvider.memoryWordsCount == 0) {
-      return null;
-    }
-
-    return WordListGreeting(
-      dueCount: memoriesProvider.memoryWordsCount,
-      onTap: widget.onOpenMemories,
     );
   }
 }

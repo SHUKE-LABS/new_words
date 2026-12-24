@@ -78,6 +78,29 @@
       "count": { "type": "int" }
     }
   },
+  "reviewProgress": "복습 · {current} / {total}",
+  "@reviewProgress": {
+    "placeholders": {
+      "current": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "reviewShowExplanation": "설명 보기",
+  "reviewGradeAgain": "다시",
+  "reviewGradeGotIt": "알겠어요",
+  "reviewComplete": "복습을 마쳤습니다",
+  "wordSeenCount": "복습 {count}회",
+  "@wordSeenCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "wordFamiliarity": "친숙도 {level} / 5",
+  "@wordFamiliarity": {
+    "placeholders": {
+      "level": { "type": "int" }
+    }
+  },
   "addNewWordTooltip": "새 단어 추가",
   "quickAddWordAction": "단어 추가",
   "myStoriesTab": "내 스토리",

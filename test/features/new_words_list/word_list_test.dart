@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -8,10 +6,12 @@ import 'package:get_it/get_it.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:new_words/entities/page_data.dart';
+import 'package:new_words/entities/review.dart';
 import 'package:new_words/entities/word_explanation.dart';
 import 'package:new_words/features/new_words_list/presentation/new_words_list_screen.dart';
-import 'package:new_words/features/new_words_list/presentation/widgets/word_list_greeting.dart';
 import 'package:new_words/features/new_words_list/presentation/widgets/word_list.dart';
+import 'package:new_words/features/review/presentation/due_review_card.dart';
+import 'package:new_words/features/review/presentation/review_screen.dart';
 import 'package:new_words/features/word_detail/presentation/word_detail_screen.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/providers/memories_provider.dart';
@@ -77,12 +77,17 @@ void main() {
     when(vocabulary.fetchWords(loadMore: true)).thenAnswer((_) async {});
   }
 
+  void stubDue(List<WordExplanation> items) {
+    when(memoriesService.getDueReviews()).thenAnswer(
+      (_) async => DueReview(dueTodayCount: items.length, items: items),
+    );
+  }
+
   Widget wrap({
     required List<WordExplanation> words,
     bool isLoading = false,
     bool canLoadMore = false,
     MemoriesProvider? memories,
-    VoidCallback? onOpenMemories,
   }) {
     stubVocabulary(
       words: words,
@@ -94,7 +99,7 @@ void main() {
       theme: newWordsTheme(),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: NewWordsListScreen(onOpenMemories: onOpenMemories),
+      home: const NewWordsListScreen(),
     );
 
     if (memories != null) {
@@ -151,9 +156,7 @@ void main() {
           ),
         ),
       ];
-      when(
-        memoriesService.getSpacedRepetitionWords(),
-      ).thenAnswer((_) async => [words.first]);
+      stubDue([words.first]);
       final memories = MemoriesProvider(memoriesService);
 
       await tester.pumpWidget(
@@ -161,7 +164,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.byType(WordListGreeting), findsOneWidget);
+      expect(find.byType(DueReviewCard), findsOneWidget);
       expect(find.text('1 word due today'), findsOneWidget);
       expect(find.text('2024-06-03'), findsOneWidget);
       expect(find.text('2024-06-02'), findsOneWidget);
@@ -304,66 +307,62 @@ void main() {
     expect(provider.shouldScrollToTop, isFalse);
   });
 
-  testWidgets('greeting opens the Memories tab callback', (tester) async {
-    var openedMemories = false;
+  testWidgets('due card shows the server count and opens the queue', (
+    tester,
+  ) async {
     final dueWord = word(id: 1, updatedAt: DateTime(2024, 6, 3));
-    when(
-      memoriesService.getSpacedRepetitionWords(),
-    ).thenAnswer((_) async => [dueWord]);
+    stubDue([dueWord]);
 
     await tester.pumpWidget(
-      wrap(
-        words: [dueWord],
-        memories: MemoriesProvider(memoriesService),
-        onOpenMemories: () => openedMemories = true,
-      ),
+      wrap(words: [dueWord], memories: MemoriesProvider(memoriesService)),
     );
     await tester.pumpAndSettle();
+    // The browsing set is not what is due, so the list has no use for it.
+    verifyNever(memoriesService.getSpacedRepetitionWords());
 
     await tester.tap(find.text('1 word due today'));
-    expect(openedMemories, isTrue);
+    await tester.pumpAndSettle();
+    expect(find.byType(ReviewScreen), findsOneWidget);
+    expect(find.text('Review · 1 of 1'), findsOneWidget);
   });
 
-  testWidgets('zero due words do not retrigger the memories load', (
+  testWidgets('due card stays hidden without the endpoint and at zero', (
     tester,
   ) async {
-    when(
-      memoriesService.getSpacedRepetitionWords(),
-    ).thenAnswer((_) async => <WordExplanation>[]);
+    when(memoriesService.getDueReviews()).thenThrow(Exception('404'));
     final memories = MemoriesProvider(memoriesService);
-    final listWord = word(id: 1, updatedAt: DateTime(2024, 6, 3));
+    final words = [
+      for (var id = 1; id <= 20; id++)
+        word(id: id, updatedAt: DateTime(2024, 6, 3), text: 'word-$id'),
+    ];
 
-    await tester.pumpWidget(wrap(words: [listWord], memories: memories));
+    await tester.pumpWidget(wrap(words: words, memories: memories));
     await tester.pumpAndSettle();
-    await tester.pump();
+    verify(memoriesService.getDueReviews()).called(1);
+    expect(find.byType(DueReviewCard), findsNothing);
+    expect(find.text('word-1'), findsOneWidget);
 
-    verify(memoriesService.getSpacedRepetitionWords()).called(1);
-    expect(find.byType(WordListGreeting), findsNothing);
+    stubDue([]);
+    await tester.drag(find.byType(ListView), const Offset(0, 300));
+    await tester.pumpAndSettle();
+    expect(memories.dueReview, isNotNull);
+    expect(find.byType(DueReviewCard), findsNothing);
   });
 
-  testWidgets('greeting stays hidden while memories are loading or errored', (
-    tester,
-  ) async {
-    final completer = Completer<List<WordExplanation>>();
-    when(
-      memoriesService.getSpacedRepetitionWords(),
-    ).thenAnswer((_) => completer.future);
-    final memories = MemoriesProvider(memoriesService);
+  testWidgets('deleting a word reloads the due count', (tester) async {
     final listWord = word(id: 1, updatedAt: DateTime(2024, 6, 3));
-
-    await tester.pumpWidget(wrap(words: [listWord], memories: memories));
-    await tester.pump();
-    expect(find.byType(WordListGreeting), findsNothing);
-
-    completer.complete([listWord]);
+    stubDue([listWord]);
+    await tester.pumpWidget(
+      wrap(words: [listWord], memories: MemoriesProvider(memoriesService)),
+    );
     await tester.pumpAndSettle();
-    expect(find.byType(WordListGreeting), findsOneWidget);
+    when(vocabulary.deleteWord(1)).thenAnswer((_) async => true);
+    stubDue([]);
 
-    when(
-      memoriesService.getSpacedRepetitionWords(),
-    ).thenThrow(Exception('offline'));
-    await memories.refreshMemories();
+    final list = tester.widget<WordList>(find.byType(WordList));
+    await list.onDelete(listWord);
     await tester.pumpAndSettle();
-    expect(find.byType(WordListGreeting), findsNothing);
+
+    expect(find.byType(DueReviewCard), findsNothing);
   });
 }

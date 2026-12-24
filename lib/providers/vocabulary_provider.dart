@@ -1,5 +1,6 @@
 import 'package:new_words/app_config.dart';
 import 'package:new_words/entities/add_word_request.dart';
+import 'package:new_words/entities/review.dart';
 import 'package:new_words/entities/word_explanation.dart';
 import 'package:new_words/entities/explanations_response.dart';
 import 'package:new_words/entities/lookup_word_response.dart';
@@ -375,7 +376,8 @@ class VocabularyProvider extends AuthAwareProvider {
   /// The server knows the learner's word by its preferred explanation, so the
   /// entry needs that ID for deleting and re-adding to find the word. The
   /// timestamps stay: they record when the learner used the word, and the list
-  /// groups by them.
+  /// groups by them. The review state stays too: it belongs to the word, and
+  /// [explanation] does not carry it.
   void _replaceListEntry(_ExplanationsKey key, WordExplanation explanation) {
     final index = _words.indexWhere((word) => _keyFor(word) == key);
     if (index == -1) return;
@@ -395,7 +397,22 @@ class VocabularyProvider extends AuthAwareProvider {
       createdAt: entry.createdAt,
       updatedAt: entry.updatedAt,
       providerModelName: explanation.providerModelName,
+      reviewLevel: entry.reviewLevel,
+      seenCount: entry.seenCount,
+      nextDueDate: entry.nextDueDate,
+      lastGradedDate: entry.lastGradedDate,
     );
+  }
+
+  /// Update the list entry of a word that was just graded.
+  void applyReviewState(WordReviewState state) {
+    final index = _words.indexWhere(
+      (word) => word.id == state.wordExplanationId,
+    );
+    if (index == -1) return;
+
+    _words[index] = _words[index].withReviewState(state);
+    notifyListeners();
   }
 
   /// Clear all cached data when user logs out

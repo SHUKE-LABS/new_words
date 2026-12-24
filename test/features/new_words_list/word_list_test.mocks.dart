@@ -4,12 +4,13 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'dart:async' as _i6;
-import 'dart:ui' as _i8;
 
+import 'package:listen/src/listen.dart' as _i9;
 import 'package:mockito/mockito.dart' as _i1;
-import 'package:mockito/src/dummies.dart' as _i7;
+import 'package:mockito/src/dummies.dart' as _i8;
 import 'package:new_words/entities/explanations_response.dart' as _i4;
 import 'package:new_words/entities/lookup_word_response.dart' as _i2;
+import 'package:new_words/entities/review.dart' as _i7;
 import 'package:new_words/entities/word_explanation.dart' as _i5;
 import 'package:new_words/providers/vocabulary_provider.dart' as _i3;
 
@@ -240,6 +241,12 @@ class MockVocabularyProvider extends _i1.Mock
           as _i6.Future<void>);
 
   @override
+  void applyReviewState(_i7.WordReviewState? state) => super.noSuchMethod(
+    Invocation.method(#applyReviewState, [state]),
+    returnValueForMissingStub: null,
+  );
+
+  @override
   void clearAllData() => super.noSuchMethod(
     Invocation.method(#clearAllData, []),
     returnValueForMissingStub: null,
@@ -297,7 +304,7 @@ class MockVocabularyProvider extends _i1.Mock
   String handleServiceError(dynamic error, String? operation) =>
       (super.noSuchMethod(
             Invocation.method(#handleServiceError, [error, operation]),
-            returnValue: _i7.dummyValue<String>(
+            returnValue: _i8.dummyValue<String>(
               this,
               Invocation.method(#handleServiceError, [error, operation]),
             ),
@@ -325,13 +332,13 @@ class MockVocabularyProvider extends _i1.Mock
           as _i6.Future<T?>);
 
   @override
-  void addListener(_i8.VoidCallback? listener) => super.noSuchMethod(
+  void addListener(_i9.VoidCallback? listener) => super.noSuchMethod(
     Invocation.method(#addListener, [listener]),
     returnValueForMissingStub: null,
   );
 
   @override
-  void removeListener(_i8.VoidCallback? listener) => super.noSuchMethod(
+  void removeListener(_i9.VoidCallback? listener) => super.noSuchMethod(
     Invocation.method(#removeListener, [listener]),
     returnValueForMissingStub: null,
   );

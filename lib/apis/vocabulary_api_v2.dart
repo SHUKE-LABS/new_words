@@ -1,6 +1,7 @@
 import 'package:new_words/common/foundation/foundation.dart';
 import 'package:new_words/common/constants/constants.dart';
 import 'package:new_words/entities/add_word_request.dart';
+import 'package:new_words/entities/review.dart';
 import 'package:new_words/entities/word_explanation.dart';
 import 'package:new_words/entities/page_data.dart';
 import 'package:new_words/entities/explanations_response.dart';
@@ -165,6 +166,48 @@ class VocabularyApiV2 extends BaseApi {
             )
             .toList();
       },
+    );
+  }
+
+  /// Get today's review queue
+  Future<ApiResponseV2<DueReview>> getDueReviews(String localTimezone) async {
+    validateStringField(
+      localTimezone,
+      'localTimezone',
+      minLength: 1,
+      maxLength: 50,
+    );
+
+    return await get<DueReview>(
+      ApiConstants.vocabularyReviewDue,
+      queryParameters: {ApiConstants.paramLocalTimezone: localTimezone},
+      fromJson: (json) => DueReview.fromJson(json as Map<String, dynamic>),
+    );
+  }
+
+  /// Grade a word. The server ignores a second grade on the same local day.
+  Future<ApiResponseV2<WordReviewState>> gradeReview(
+    int wordExplanationId,
+    ReviewGrade grade,
+    String localTimezone,
+  ) async {
+    validateNumericField(wordExplanationId, 'wordExplanationId', min: 1);
+    validateStringField(
+      localTimezone,
+      'localTimezone',
+      minLength: 1,
+      maxLength: 50,
+    );
+
+    return await post<WordReviewState>(
+      ApiConstants.vocabularyReviewGrade,
+      data: {
+        'wordExplanationId': wordExplanationId,
+        'grade': grade.apiValue,
+        ApiConstants.requestFieldLocalTimezone: localTimezone,
+      },
+      fromJson:
+          (json) => WordReviewState.fromJson(json as Map<String, dynamic>),
     );
   }
 

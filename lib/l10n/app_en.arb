@@ -102,6 +102,32 @@
       "count": { "type": "int" }
     }
   },
+  "reviewProgress": "Review · {current} of {total}",
+  "@reviewProgress": {
+    "description": "Title of the review queue: position of the current word",
+    "placeholders": {
+      "current": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "reviewShowExplanation": "Show explanation",
+  "reviewGradeAgain": "Again",
+  "reviewGradeGotIt": "Got it",
+  "reviewComplete": "Review complete",
+  "wordSeenCount": "Seen {count}×",
+  "@wordSeenCount": {
+    "description": "How many times the user has graded this word",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "wordFamiliarity": "Familiarity {level} of 5",
+  "@wordFamiliarity": {
+    "description": "Screen reader label for the five familiarity dots",
+    "placeholders": {
+      "level": { "type": "int" }
+    }
+  },
   "addNewWordTooltip": "Add New Word",
   "quickAddWordAction": "Add Word",
   "@quickAddWordAction": {

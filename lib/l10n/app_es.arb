@@ -78,6 +78,29 @@
       "count": { "type": "int" }
     }
   },
+  "reviewProgress": "Repaso · {current} de {total}",
+  "@reviewProgress": {
+    "placeholders": {
+      "current": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "reviewShowExplanation": "Mostrar explicación",
+  "reviewGradeAgain": "Otra vez",
+  "reviewGradeGotIt": "Lo sé",
+  "reviewComplete": "Repaso completado",
+  "wordSeenCount": "Visto {count}×",
+  "@wordSeenCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "wordFamiliarity": "Familiaridad {level} de 5",
+  "@wordFamiliarity": {
+    "placeholders": {
+      "level": { "type": "int" }
+    }
+  },
   "addNewWordTooltip": "Agregar Nueva Palabra",
   "quickAddWordAction": "Agregar palabra",
   "myStoriesTab": "Mis Historias",
