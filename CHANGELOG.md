@@ -2,7 +2,7 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v1.38.4 … v1.35.0 (2026-12-24)
+## v1.38.5 … v1.35.0 (2026-12-24)
 
 ### Features
 - feat: simplify account deletion confirmation (#228)
@@ -22,6 +22,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - fix: send the user's timezone when adding a word (#254) (#259)
 - fix: reload stale reviews and memories on resume (#255) (#260)
 - fix: follow the device timezone for reviews and Memories (#256) (#262)
+- fix: show Memories dates in the app language (#257) (#263)
 
 ### Docs
 - docs: disclose AI privacy providers (#238)
@@ -47,6 +48,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - release: v1.38.2
 - release: v1.38.3
 - release: v1.38.4
+- release: v1.38.5
 
 ## v1.34.2 … v1.31.1 (2026-12-23)
 
