@@ -271,15 +271,16 @@ class AccountApiV2 extends BaseApi {
     );
   }
 
-  /// Delete user account and all associated data.
+  /// Delete the user account and personal learning data.
   ///
   /// This will permanently delete:
   /// - User account information (email, password, profile)
   /// - User settings and preferences
   /// - User's vocabulary words and progress
-  /// - User's stories and favorites
+  /// - User's favorites
   ///
-  /// Shared data like explanations and word collections will be preserved.
+  /// AI-written stories and explanations stay, with nothing that links them to
+  /// the user. Shared word collections also stay.
   Future<ApiResponseV2<void>> deleteAccount({String? password}) async {
     if (password == null || password.isEmpty) {
       return await delete<void>(ApiConstants.accountDelete);

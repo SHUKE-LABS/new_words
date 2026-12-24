@@ -197,6 +197,7 @@ void main() {
     WidgetTester tester,
     _FakeAccountService accountService, {
     required bool authenticated,
+    Locale? locale,
   }) async {
     GetIt.I.registerSingleton<AccountServiceV2>(accountService);
     SharedPreferences.setMockInitialValues(
@@ -213,6 +214,7 @@ void main() {
       ChangeNotifierProvider(
         create: (_) => AuthProvider(),
         child: MaterialApp(
+          locale: locale,
           theme: newWordsTheme(),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
@@ -534,7 +536,7 @@ void main() {
     );
     expect(find.text('• User settings and preferences'), findsOneWidget);
     expect(find.text('• Your vocabulary words and progress'), findsOneWidget);
-    expect(find.text('• Your stories and favorites'), findsOneWidget);
+    expect(find.text('• Your favorites'), findsOneWidget);
     expect(find.text('• Learning progress and statistics'), findsOneWidget);
     expect(
       find.text(
@@ -726,4 +728,65 @@ void main() {
     expect(find.text('login destination'), findsNothing);
     expect(accountService.logoutCalls, 0);
   });
+
+  const deletionTexts = {
+    'en': (
+      warning:
+          'This action cannot be undone. Your account, word list, progress, favorites and settings will be permanently deleted. AI-written stories and explanations stay, with nothing that links them to you.',
+      favorites: 'Your favorites',
+    ),
+    'zh': (
+      warning: '此操作无法撤销。您的账户、单词列表、学习进度、收藏和设置将被永久删除。AI 撰写的故事和解释会保留，但不再与您有任何关联。',
+      favorites: '您的收藏',
+    ),
+    'de': (
+      warning:
+          'Diese Aktion kann nicht rückgängig gemacht werden. Ihr Konto, Ihre Wortliste, Ihr Fortschritt, Ihre Favoriten und Ihre Einstellungen werden dauerhaft gelöscht. Von der KI verfasste Geschichten und Erklärungen bleiben erhalten, ohne jede Verbindung zu Ihnen.',
+      favorites: 'Ihre Favoriten',
+    ),
+    'es': (
+      warning:
+          'Esta acción no se puede deshacer. Tu cuenta, lista de palabras, progreso, favoritos y configuración se eliminarán permanentemente. Las historias y explicaciones escritas por IA se conservan, sin nada que las vincule contigo.',
+      favorites: 'Tus favoritos',
+    ),
+    'fr': (
+      warning:
+          'Cette action ne peut pas être annulée. Votre compte, votre liste de mots, vos progrès, vos favoris et vos paramètres seront supprimés définitivement. Les histoires et explications rédigées par l\'IA sont conservées, sans aucun lien avec vous.',
+      favorites: 'Vos favoris',
+    ),
+    'ja': (
+      warning:
+          'この操作は元に戻すことができません。アカウント、単語リスト、学習進捗、お気に入り、設定は永久に削除されます。AIが作成したストーリーと説明は、あなたとの関連付けが一切ない状態で残ります。',
+      favorites: 'お気に入り',
+    ),
+    'ko': (
+      warning:
+          '이 작업은 취소할 수 없습니다. 계정, 단어 목록, 학습 진도, 즐겨찾기, 설정이 영구적으로 삭제됩니다. AI가 작성한 스토리와 설명은 사용자와 연결되는 정보 없이 남습니다.',
+      favorites: '즐겨찾기',
+    ),
+  };
+
+  test('deletion texts are checked for every supported locale', () {
+    expect(
+      deletionTexts.keys.toSet(),
+      AppLocalizations.supportedLocales.map((l) => l.languageCode).toSet(),
+    );
+  });
+
+  for (final MapEntry(key: languageCode, value: texts)
+      in deletionTexts.entries) {
+    testWidgets('Delete page says stories stay unlinked ($languageCode)', (
+      tester,
+    ) async {
+      await pumpDeleteAccount(
+        tester,
+        _FakeAccountService(),
+        authenticated: true,
+        locale: Locale(languageCode),
+      );
+
+      expect(find.text(texts.warning), findsOneWidget);
+      expect(find.text('• ${texts.favorites}'), findsOneWidget);
+    });
+  }
 }

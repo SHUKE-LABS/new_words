@@ -53,7 +53,23 @@ void main() {
       findsOneWidget,
     );
 
-    expect(find.text('Last Updated: December 24, 2026'), findsOneWidget);
+    expect(
+      find.textContaining(
+        'Delete your account, word list, progress, favorites and settings '
+        'permanently',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'You can permanently delete your account, word list, progress, '
+        'favorites and settings in the app. AI-written stories and '
+        'explanations stay, with nothing that links them to you.',
+      ),
+      findsOneWidget,
+    );
+
+    expect(find.text('Last Updated: December 25, 2026'), findsOneWidget);
     expect(find.text('Email: newwords.via.stories@gmail.com'), findsOneWidget);
     expect(
       find.text('Website: https://newwords.shukebeta.com'),
