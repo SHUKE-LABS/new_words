@@ -24,7 +24,7 @@ Evidence: `lib/features/reporting/presentation/report_content_dialog.dart`, `lib
 
 ### Speech and microphone use
 
-Speaking practice requests microphone and speech-recognition permission. The app passes speech to the platform recognizer and uses the resulting text to score the exercise; this client has no API endpoint that uploads raw microphone audio. Platform speech services may process audio under their own policies.
+Speaking practice requests microphone and speech-recognition permission. The app passes speech to the platform recognizer and uses the resulting text to score the exercise on the device. The text stays in memory: the app does not store, log, or upload it. This client has no API endpoint that uploads raw microphone audio. Platform speech services may process audio under their own policies.
 
 Evidence: `lib/services/stt_service.dart`, `lib/services/mic_permission_service.dart`, `lib/features/practice/presentation/speaking_view.dart`, `ios/Runner/Info.plist`, `android/app/src/main/AndroidManifest.xml`, and the speech note in `README.md`.
 

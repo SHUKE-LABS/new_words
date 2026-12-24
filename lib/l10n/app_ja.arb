@@ -237,6 +237,7 @@
   "aiGeneratedContent": "AI生成の説明とストーリー",
   "thirdPartyServicesDescription": "アプリ機能を提供するために最小限のサードパーティサービスを使用します。",
   "aiProviderDataSharingDescription": "説明やストーリーのために入力した単語やテキストと、言語の選択内容は、結果を生成するAIプロバイダー（OpenAIおよびOpenRouter）に送信されます。氏名、メールアドレス、アカウントIDは送信されません。個人情報などの私的な情報は入力しないでください。",
+  "speakPrivacyDescription": "AndroidとiOSの「話す」では、話す練習をしている間だけマイクを使用します。端末の音声認識機能が音声をテキストに変換し、音声をプラットフォーム提供元（GoogleやAppleなど）に送信する場合があります。NewWordsは音声をアップロードしません。認識されたテキストは練習の採点のために端末上で使用され、NewWordsが保存またはアップロードすることはありません。",
   "aiContentReportsDescription": "AI生成コンテンツで「報告」を選択すると、アプリはメールアプリで本文が入力されたメールを開きます。下書きには生成されたテキストと、追加した任意のメモが含まれます。内容を確認して「送信」をタップすると、メールアプリからあなたのメールアドレスを送信元として newwords.via.stories@gmail.com に送信されます。送信された報告はAIの出力を確認するために使用します。",
   "googlePlayBilling": "Apple App Store：プレミアムサブスクリプションの処理用（Appleが管理）",
   "noAnalyticsTracking": "個人情報を収集する分析、広告、追跡サービスは使用していません。",

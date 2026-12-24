@@ -237,6 +237,7 @@
   "aiGeneratedContent": "AI 생성 설명 및 스토리",
   "thirdPartyServicesDescription": "앱 기능을 제공하기 위해 최소한의 타사 서비스를 사용합니다.",
   "aiProviderDataSharingDescription": "설명이나 스토리를 위해 입력한 단어와 텍스트 및 언어 선택 사항은 결과를 생성하는 AI 제공업체(OpenAI 및 OpenRouter)로 전송됩니다. 이름, 이메일 주소 및 계정 ID는 전송되지 않습니다. 개인적인 정보는 입력하지 마세요.",
+  "speakPrivacyDescription": "Android 및 iOS에서 '말하기'는 말하기를 연습하는 동안에만 마이크를 사용합니다. 기기의 음성 인식기가 음성을 텍스트로 변환하며 오디오를 플랫폼 제공업체(Google 또는 Apple 등)로 전송할 수 있습니다. NewWords는 오디오를 업로드하지 않습니다. 인식된 텍스트는 연습을 채점하기 위해 기기에서 사용되며, NewWords는 이를 저장하거나 업로드하지 않습니다.",
   "aiContentReportsDescription": "AI 생성 콘텐츠에서 신고를 선택하면 앱이 메일 앱에서 미리 작성된 이메일을 엽니다. 초안에는 생성된 텍스트와 추가한 선택적 메모가 포함됩니다. 내용을 확인하고 보내기를 누르면 메일 앱이 귀하의 이메일 주소를 발신자로 하여 newwords.via.stories@gmail.com으로 보냅니다. 제출된 신고는 AI 출력을 검토하는 데 사용합니다.",
   "googlePlayBilling": "Apple App Store: 프리미엄 구독 처리용(Apple 관리)",
   "noAnalyticsTracking": "귀하의 개인 정보를 수집하는 분석, 광고 또는 추적 서비스를 사용하지 않습니다.",

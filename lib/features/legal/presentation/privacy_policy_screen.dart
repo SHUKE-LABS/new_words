@@ -248,6 +248,8 @@ class PrivacyPolicyScreen extends StatelessWidget {
                           const SizedBox(height: 16),
                           Text(localizations.aiProviderDataSharingDescription),
                           const SizedBox(height: 16),
+                          Text(localizations.speakPrivacyDescription),
+                          const SizedBox(height: 16),
                           _buildBulletPoint(
                             context,
                             localizations.googlePlayBilling,
