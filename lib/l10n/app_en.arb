@@ -383,6 +383,7 @@
   "subscriptionVerificationFailed": "We could not verify this purchase. You were not upgraded.",
   "subscriptionPurchaseFailed": "The purchase could not be completed.",
   "subscriptionCancelled": "Purchase cancelled.",
+  "subscriptionGenericError": "An unexpected error occurred.",
   "dontHaveAccountRegister": "Don't have an account? Register",
   "pleaseEnterEmail": "Please enter your email",
   "pleaseConfirmPassword": "Please confirm your password",

@@ -43,8 +43,10 @@ class SubscriptionProvider extends AuthAwareProvider {
   bool _isLoading = false;
   String? _errorMessage;
   int? _errorCode;
+  String? _errorReference;
   SubscriptionProviderErrorKind? _errorKind;
   bool _isPurchasing = false;
+  SubscriptionTier? _purchasingTier;
 
   SubscriptionProvider({
     SubscriptionService? subscriptionService,
@@ -61,8 +63,10 @@ class SubscriptionProvider extends AuthAwareProvider {
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   int? get errorCode => _errorCode;
+  String? get errorReference => _errorReference;
   SubscriptionProviderErrorKind? get errorKind => _errorKind;
   bool get isPurchasing => _isPurchasing;
+  bool isPurchasingTier(SubscriptionTier tier) => _purchasingTier == tier;
   bool get isApplePlatform => isAppleSubscriptionPlatform(_platform);
 
   bool get hasPremiumFeatures => _subscriptionStatus.hasPremiumFeatures;
@@ -159,8 +163,8 @@ class SubscriptionProvider extends AuthAwareProvider {
     try {
       if (isApplePlatform) {
         try {
-          final purchases =
-              await _subscriptionService.currentAppleEntitlements();
+          final purchases = await _subscriptionService
+              .currentAppleEntitlements();
           latestPurchase = SubscriptionService.latestAppleTransaction(
             purchases,
           );
@@ -214,7 +218,7 @@ class SubscriptionProvider extends AuthAwareProvider {
       return;
     }
 
-    _setPurchasing(true);
+    _setPurchasing(true, tier: tier);
     try {
       await initialize();
       await _subscriptionService.purchaseSubscription(tier);
@@ -248,10 +252,9 @@ class SubscriptionProvider extends AuthAwareProvider {
     if (!result.success) {
       _setError(
         result.errorMessage,
-        kind:
-            result.errorMessage == 'Purchase cancelled by user'
-                ? SubscriptionProviderErrorKind.cancelled
-                : SubscriptionProviderErrorKind.purchaseFailed,
+        kind: result.errorMessage == 'Purchase cancelled by user'
+            ? SubscriptionProviderErrorKind.cancelled
+            : SubscriptionProviderErrorKind.purchaseFailed,
       );
       _setPurchasing(false);
       return;
@@ -323,7 +326,11 @@ class SubscriptionProvider extends AuthAwareProvider {
             kind: SubscriptionProviderErrorKind.purchaseFailed,
           );
         case SubscriptionStoreErrorKind.unavailable:
-          _setError(error.message);
+          _setError(
+            error.message,
+            reference: _extractErrorReference(error.message),
+            kind: SubscriptionProviderErrorKind.generic,
+          );
       }
       return;
     }
@@ -336,17 +343,29 @@ class SubscriptionProvider extends AuthAwareProvider {
         kind: SubscriptionProviderErrorKind.verificationFailed,
       );
     } else {
-      _setError(serviceError.message, code: serviceError.errorCode);
+      _setError(
+        serviceError.message,
+        code: serviceError.errorCode,
+        reference: _extractErrorReference(serviceError.message),
+        kind: SubscriptionProviderErrorKind.generic,
+      );
     }
+  }
+
+  String? _extractErrorReference(String message) {
+    final match = RegExp(r'\(ref:\s*(.+?)\)\s*$').firstMatch(message);
+    return match?.group(1)?.trim();
   }
 
   void _setError(
     String? error, {
     int? code,
+    String? reference,
     SubscriptionProviderErrorKind? kind,
   }) {
     _errorMessage = error;
     _errorCode = code;
+    _errorReference = reference;
     _errorKind = kind;
     _notifyIfAlive();
   }
@@ -356,8 +375,9 @@ class SubscriptionProvider extends AuthAwareProvider {
     _notifyIfAlive();
   }
 
-  void _setPurchasing(bool purchasing) {
+  void _setPurchasing(bool purchasing, {SubscriptionTier? tier}) {
     _isPurchasing = purchasing;
+    _purchasingTier = purchasing ? tier : null;
     _notifyIfAlive();
   }
 
@@ -378,8 +398,10 @@ class SubscriptionProvider extends AuthAwareProvider {
     _isLoading = false;
     _errorMessage = null;
     _errorCode = null;
+    _errorReference = null;
     _errorKind = null;
     _isPurchasing = false;
+    _purchasingTier = null;
     _notifyIfAlive();
   }
 

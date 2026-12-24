@@ -100,12 +100,11 @@ void main() {
 
             await service.purchaseSubscription(tier);
 
-            final captured =
-                verify(
-                  mockIap.buyNonConsumable(
-                    purchaseParam: captureAnyNamed('purchaseParam'),
-                  ),
-                ).captured;
+            final captured = verify(
+              mockIap.buyNonConsumable(
+                purchaseParam: captureAnyNamed('purchaseParam'),
+              ),
+            ).captured;
             expect(captured, hasLength(1));
             expect(
               (captured.single as PurchaseParam).productDetails.id,
@@ -183,10 +182,9 @@ void main() {
           final details = _purchase(
             status: status,
             pendingCompletePurchase: true,
-            error:
-                status == PurchaseStatus.error
-                    ? IAPError(source: 'test', code: 'e', message: 'boom')
-                    : null,
+            error: status == PurchaseStatus.error
+                ? IAPError(source: 'test', code: 'e', message: 'boom')
+                : null,
           );
 
           platformStream.add([details]);
@@ -202,10 +200,9 @@ void main() {
             final details = _purchase(
               status: status,
               pendingCompletePurchase: false,
-              error:
-                  status == PurchaseStatus.error
-                      ? IAPError(source: 'test', code: 'e', message: 'boom')
-                      : null,
+              error: status == PurchaseStatus.error
+                  ? IAPError(source: 'test', code: 'e', message: 'boom')
+                  : null,
             );
 
             platformStream.add([details]);
@@ -304,6 +301,49 @@ void main() {
           verifyNever(mockIap.completePurchase(any));
         },
       );
+
+      for (final status in [
+        PurchaseStatus.purchased,
+        PurchaseStatus.error,
+        PurchaseStatus.canceled,
+      ]) {
+        test(
+          'routes ${status.name} updates while an entitlement read is active',
+          () async {
+            final restored = _purchase(
+              status: PurchaseStatus.restored,
+              pendingCompletePurchase: true,
+              productID: 'premium_yearly',
+            );
+            final result = _purchase(
+              status: status,
+              pendingCompletePurchase: true,
+              error: status == PurchaseStatus.error
+                  ? IAPError(source: 'test', code: 'e', message: 'boom')
+                  : null,
+            );
+            final emitted = <PurchaseResult>[];
+            service.purchaseStream.listen(emitted.add);
+            when(mockIap.restorePurchases()).thenAnswer((_) async {
+              platformStream.add([restored]);
+              platformStream.add([result]);
+            });
+
+            final entitlements = await service.currentAppleEntitlements();
+            await settle();
+
+            expect(entitlements, contains(same(restored)));
+            expect(emitted, hasLength(1));
+            expect(emitted.single.success, status == PurchaseStatus.purchased);
+            if (status == PurchaseStatus.purchased) {
+              expect(emitted.single.purchaseDetails, same(result));
+              verifyNever(mockIap.completePurchase(any));
+            } else {
+              verify(mockIap.completePurchase(result)).called(1);
+            }
+          },
+        );
+      }
 
       test(
         'drops a restored update that arrives after the entitlement read',

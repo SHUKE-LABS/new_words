@@ -343,6 +343,7 @@
   "subscriptionVerificationFailed": "No pudimos verificar esta compra. No se actualizó tu cuenta.",
   "subscriptionPurchaseFailed": "No se pudo completar la compra.",
   "subscriptionCancelled": "Compra cancelada.",
+  "subscriptionGenericError": "Ocurrió un error inesperado.",
   "dontHaveAccountRegister": "¿No tienes una cuenta? Regístrate",
   "pleaseEnterEmail": "Introduce tu correo electrónico",
   "pleaseConfirmPassword": "Confirma tu contraseña",

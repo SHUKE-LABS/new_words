@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:mockito/mockito.dart';
 import 'package:new_words/common/constants/routes.dart';
+import 'package:new_words/common/foundation/service_exceptions.dart';
 import 'package:new_words/entities/subscription_status.dart';
 import 'package:new_words/entities/subscription_tier.dart';
 import 'package:new_words/features/subscription/presentation/subscription_paywall_screen.dart';
@@ -65,13 +66,14 @@ void main() {
     );
   }
 
-  Widget wrap(Widget child) => MaterialApp(
+  Widget wrap(Widget child, {Locale? locale}) => MaterialApp(
+    locale: locale,
     theme: newWordsTheme(),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     routes: {
-      Routes.privacyPolicy:
-          (_) => const Scaffold(body: Text('privacy destination')),
+      Routes.privacyPolicy: (_) =>
+          const Scaffold(body: Text('privacy destination')),
     },
     home: child,
   );
@@ -249,7 +251,10 @@ void main() {
   ) async {
     final purchaseCompleter = Completer<void>();
     when(mockStore.getAvailableProducts()).thenAnswer(
-      (_) async => [_product(SubscriptionTier.monthly.productId, '\$4.99')],
+      (_) async => [
+        _product(SubscriptionTier.monthly.productId, '\$4.99'),
+        _product(SubscriptionTier.yearly.productId, '\$39.99'),
+      ],
     );
     when(
       mockStore.purchaseSubscription(any),
@@ -269,9 +274,12 @@ void main() {
     );
     await tester.pump();
 
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
     expect(
-      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
-      isNull,
+      tester
+          .widgetList<FilledButton>(find.byType(FilledButton))
+          .map((button) => button.onPressed),
+      everyElement(isNull),
     );
 
     purchaseCompleter.complete();
@@ -431,6 +439,46 @@ void main() {
       NewWordsColors.light.danger,
     );
   });
+
+  for (final locale in AppLocalizations.supportedLocales) {
+    testWidgets(
+      'localizes generic subscription errors for ${locale.languageCode}',
+      (tester) async {
+        const reference = 'trace-123';
+        when(mockEntitlement.getStatus()).thenThrow(
+          const ApiBusinessException(
+            'An unexpected error occurred. (ref: trace-123)',
+          ),
+        );
+        final subscription = provider();
+        await subscription.loadSubscriptionStatus();
+        final localizations = await AppLocalizations.delegate.load(locale);
+
+        await tester.pumpWidget(
+          wrap(
+            ChangeNotifierProvider.value(
+              value: subscription,
+              child: const SubscriptionPaywallScreen(
+                platform: PlatformInfo.ios,
+              ),
+            ),
+            locale: locale,
+          ),
+        );
+
+        expect(
+          find.text(
+            '${localizations.subscriptionGenericError} (ref: $reference)',
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.text('An unexpected error occurred. (ref: $reference)'),
+          locale.languageCode == 'en' ? findsOneWidget : findsNothing,
+        );
+      },
+    );
+  }
 
   testWidgets('hides Apple purchase controls on non-Apple platforms', (
     tester,
