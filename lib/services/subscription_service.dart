@@ -181,8 +181,9 @@ class SubscriptionService {
   /// Triggers the StoreKit 2 current-entitlements read.
   ///
   /// Calls are serialized. A foreground resume arriving while a visible
-  /// Restore is running awaits the same future, so its transaction cannot be
-  /// consumed by the wrong request mode.
+  /// Restore is running awaits the same future, so restored transactions stay
+  /// with that read while visible purchase results continue through the normal
+  /// purchase path.
   Future<List<PurchaseDetails>> currentAppleEntitlements() {
     if (!isApplePlatform) return Future.value(const []);
     final active = _entitlementRead;
@@ -232,17 +233,16 @@ class SubscriptionService {
     List<PurchaseDetails> purchaseDetailsList,
   ) async {
     final entitlementRead = _activeEntitlementRead;
-    if (entitlementRead != null) {
-      entitlementRead.addAll(purchaseDetailsList);
-      return;
-    }
-
     for (final purchaseDetails in purchaseDetailsList) {
       if (purchaseDetails.status == PurchaseStatus.restored) {
-        _logger.d(
-          '$_tag: Ignoring StoreKit restored update outside an active '
-          'entitlement read for ${purchaseDetails.productID}',
-        );
+        if (entitlementRead != null) {
+          entitlementRead.add(purchaseDetails);
+        } else {
+          _logger.d(
+            '$_tag: Ignoring StoreKit restored update outside an active '
+            'entitlement read for ${purchaseDetails.productID}',
+          );
+        }
         continue;
       }
       _logger.d(
@@ -320,12 +320,11 @@ class SubscriptionService {
   static PurchaseDetails? latestAppleTransaction(
     Iterable<PurchaseDetails> purchases,
   ) {
-    final eligible =
-        purchases.where((purchase) {
-          return subscriptionTierForProductId(purchase.productID) != null &&
-              (purchase.status == PurchaseStatus.purchased ||
-                  purchase.status == PurchaseStatus.restored);
-        }).toList();
+    final eligible = purchases.where((purchase) {
+      return subscriptionTierForProductId(purchase.productID) != null &&
+          (purchase.status == PurchaseStatus.purchased ||
+              purchase.status == PurchaseStatus.restored);
+    }).toList();
     if (eligible.isEmpty) return null;
 
     eligible.sort((left, right) {

@@ -343,6 +343,7 @@
   "subscriptionVerificationFailed": "구매를 확인할 수 없습니다. 계정이 업그레이드되지 않았습니다.",
   "subscriptionPurchaseFailed": "구매를 완료할 수 없습니다.",
   "subscriptionCancelled": "구매가 취소되었습니다.",
+  "subscriptionGenericError": "예기치 않은 오류가 발생했습니다.",
   "dontHaveAccountRegister": "계정이 없으신가요? 회원가입",
   "pleaseEnterEmail": "이메일을 입력하세요",
   "pleaseConfirmPassword": "비밀번호를 확인하세요",

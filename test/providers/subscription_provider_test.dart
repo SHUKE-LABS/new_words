@@ -98,10 +98,85 @@ void main() {
       await provider.purchaseSubscription(SubscriptionTier.monthly);
 
       expect(provider.isPurchasing, isTrue);
+      expect(provider.isPurchasingTier(SubscriptionTier.monthly), isTrue);
       resultStream.add(PurchaseResult.cancelled());
       await settle();
       expect(provider.isPurchasing, isFalse);
+      expect(provider.isPurchasingTier(SubscriptionTier.monthly), isFalse);
     });
+
+    test(
+      'handles a purchased result that arrives during entitlement refresh',
+      () async {
+        final purchase = _purchase();
+        final entitlementRead = Completer<List<PurchaseDetails>>();
+        when(mockStore.purchaseSubscription(any)).thenAnswer((_) async {});
+        when(
+          mockStore.currentAppleEntitlements(),
+        ).thenAnswer((_) => entitlementRead.future);
+        final provider = SubscriptionProvider(
+          subscriptionService: mockStore,
+          entitlementService: mockEntitlement,
+          platform: PlatformInfo.ios,
+        );
+
+        await provider.initialize();
+        await provider.purchaseSubscription(SubscriptionTier.monthly);
+        final refresh = provider.refreshEntitlements();
+        await Future<void>.delayed(Duration.zero);
+        verify(mockStore.currentAppleEntitlements()).called(1);
+        resultStream.add(
+          PurchaseResult.success(
+            purchaseDetails: purchase,
+            tier: SubscriptionTier.monthly,
+          ),
+        );
+        entitlementRead.complete(<PurchaseDetails>[]);
+
+        await refresh;
+        await settle();
+
+        verify(mockEntitlement.verifyApple('transaction-1')).called(1);
+        verify(mockStore.completePurchase(purchase)).called(1);
+        expect(provider.isPurchasing, isFalse);
+        expect(provider.isPurchasingTier(SubscriptionTier.monthly), isFalse);
+      },
+    );
+
+    for (final result in [
+      PurchaseResult.cancelled(),
+      PurchaseResult.failure(errorMessage: 'Purchase failed.'),
+    ]) {
+      test(
+        'clears the purchasing state for ${result.errorMessage} during refresh',
+        () async {
+          final entitlementRead = Completer<List<PurchaseDetails>>();
+          when(mockStore.purchaseSubscription(any)).thenAnswer((_) async {});
+          when(
+            mockStore.currentAppleEntitlements(),
+          ).thenAnswer((_) => entitlementRead.future);
+          final provider = SubscriptionProvider(
+            subscriptionService: mockStore,
+            entitlementService: mockEntitlement,
+            platform: PlatformInfo.ios,
+          );
+
+          await provider.initialize();
+          await provider.purchaseSubscription(SubscriptionTier.monthly);
+          final refresh = provider.refreshEntitlements();
+          await Future<void>.delayed(Duration.zero);
+          verify(mockStore.currentAppleEntitlements()).called(1);
+          resultStream.add(result);
+          entitlementRead.complete(<PurchaseDetails>[]);
+
+          await refresh;
+          await settle();
+
+          expect(provider.isPurchasing, isFalse);
+          expect(provider.isPurchasingTier(SubscriptionTier.monthly), isFalse);
+        },
+      );
+    }
 
     test(
       'does not unlock until the backend verifies the transaction',
@@ -332,6 +407,24 @@ void main() {
       );
     });
 
+    test('maps generic service errors and keeps their reference', () async {
+      const message = 'An unexpected error occurred. (ref: trace-123)';
+      when(
+        mockEntitlement.getStatus(),
+      ).thenThrow(const ApiBusinessException(message));
+      final provider = SubscriptionProvider(
+        subscriptionService: mockStore,
+        entitlementService: mockEntitlement,
+        platform: PlatformInfo.ios,
+      );
+
+      await provider.loadSubscriptionStatus();
+
+      expect(provider.errorKind, SubscriptionProviderErrorKind.generic);
+      expect(provider.errorMessage, message);
+      expect(provider.errorReference, 'trace-123');
+    });
+
     test('clearAllData removes the last backend entitlement', () async {
       final provider = SubscriptionProvider(
         subscriptionService: mockStore,
@@ -344,6 +437,7 @@ void main() {
 
       expect(provider.hasPremiumFeatures, isFalse);
       expect(provider.subscriptionStatus.savedWordCount, 0);
+      expect(provider.isPurchasingTier(SubscriptionTier.monthly), isFalse);
     });
   });
 }

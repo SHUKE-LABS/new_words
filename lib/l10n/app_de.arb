@@ -343,6 +343,7 @@
   "subscriptionVerificationFailed": "Dieser Kauf konnte nicht verifiziert werden. Ihr Konto wurde nicht hochgestuft.",
   "subscriptionPurchaseFailed": "Der Kauf konnte nicht abgeschlossen werden.",
   "subscriptionCancelled": "Kauf abgebrochen.",
+  "subscriptionGenericError": "Ein unerwarteter Fehler ist aufgetreten.",
   "dontHaveAccountRegister": "Noch kein Konto? Registrieren",
   "pleaseEnterEmail": "Bitte gib deine E-Mail-Adresse ein",
   "pleaseConfirmPassword": "Bitte bestätige dein Passwort",

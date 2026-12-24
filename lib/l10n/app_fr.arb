@@ -343,6 +343,7 @@
   "subscriptionVerificationFailed": "Impossible de vérifier cet achat. Votre compte n’a pas été mis à niveau.",
   "subscriptionPurchaseFailed": "L’achat n’a pas pu être effectué.",
   "subscriptionCancelled": "Achat annulé.",
+  "subscriptionGenericError": "Une erreur inattendue s’est produite.",
   "dontHaveAccountRegister": "Vous n’avez pas de compte ? Inscrivez-vous",
   "pleaseEnterEmail": "Veuillez saisir votre e-mail",
   "pleaseConfirmPassword": "Veuillez confirmer votre mot de passe",

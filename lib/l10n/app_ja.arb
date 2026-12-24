@@ -343,6 +343,7 @@
   "subscriptionVerificationFailed": "購入を確認できませんでした。プレミアムには変更されていません。",
   "subscriptionPurchaseFailed": "購入を完了できませんでした。",
   "subscriptionCancelled": "購入をキャンセルしました。",
+  "subscriptionGenericError": "予期しないエラーが発生しました。",
   "dontHaveAccountRegister": "アカウントをお持ちでないですか？登録",
   "pleaseEnterEmail": "メールアドレスを入力してください",
   "pleaseConfirmPassword": "パスワードを確認してください",

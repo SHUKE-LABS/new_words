@@ -154,7 +154,13 @@ class SubscriptionPaywallScreen extends StatelessWidget {
               onPressed: provider.isPurchasing
                   ? null
                   : () => provider.purchaseSubscription(tier),
-              child: Text(localizations.subscribeButton),
+              child: provider.isPurchasingTier(tier)
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(localizations.subscribeButton),
             );
       cards.add(
         _buildNoteCard(
@@ -253,8 +259,8 @@ class SubscriptionPaywallScreen extends StatelessWidget {
           child: Text(localizations.termsOfUse),
         ),
         TextButton(
-          onPressed:
-              () => Navigator.of(context).pushNamed(Routes.privacyPolicy),
+          onPressed: () =>
+              Navigator.of(context).pushNamed(Routes.privacyPolicy),
           child: Text(localizations.privacyPolicy),
         ),
       ],
@@ -286,6 +292,11 @@ class SubscriptionPaywallScreen extends StatelessWidget {
       case SubscriptionProviderErrorKind.cancelled:
         return localizations.subscriptionCancelled;
       case SubscriptionProviderErrorKind.generic:
+        final reference = provider.errorReference;
+        final message = localizations.subscriptionGenericError;
+        return reference == null || reference.isEmpty
+            ? message
+            : '$message (ref: $reference)';
       case null:
         return provider.errorMessage;
     }
