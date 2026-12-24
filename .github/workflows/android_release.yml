@@ -17,6 +17,11 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # Shared with the publish job in mobile_release.yml: only one job at a time may
+    # read and then change the GitHub Release of a given tag.
+    concurrency:
+      group: github-release-${{ inputs.tag || github.ref_name }}
+      cancel-in-progress: false
 
     steps:
       # A tag push already puts the tag in `github.ref`, but a
@@ -77,6 +82,27 @@ jobs:
           EOF
           cat release_notes.md
 
+      # Every new Release starts as a prerelease; mobile_release.yml promotes it.
+      # An empty value makes the action keep an existing Release's state, so a
+      # re-run never demotes an official Release.
+      - name: Resolve prerelease state
+        id: release_state
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.get_version.outputs.version }}
+        run: |
+          set -euo pipefail
+          prerelease=''
+          if ! error="$(gh api --silent "repos/${GH_REPO}/releases/tags/${RELEASE_TAG}" 2>&1)"; then
+            if [[ "${error}" != *'HTTP 404'* ]]; then
+              echo "Release lookup failed for ${RELEASE_TAG}: ${error}" >&2
+              exit 1
+            fi
+            prerelease=true
+          fi
+          printf 'prerelease=%s\n' "${prerelease}" >> "${GITHUB_OUTPUT}"
+
       - name: Create Release
         uses: softprops/action-gh-release@v1
         with:
@@ -85,6 +111,6 @@ jobs:
           body_path: release_notes.md
           files: build/app/outputs/flutter-apk/newwords-*.apk
           draft: false
-          prerelease: false
+          prerelease: ${{ steps.release_state.outputs.prerelease }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

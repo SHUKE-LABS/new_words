@@ -130,14 +130,12 @@ jobs:
           path: build/app/outputs/bundle/release/app-release.aab
           if-no-files-found: error
 
-      - name: Publish APK to GitHub Release
-        uses: softprops/action-gh-release@v2
+      - name: Upload APK workflow artifact
+        uses: actions/upload-artifact@v4
         with:
-          body: New Words Android release ${{ inputs.tag }}
-          fail_on_unmatched_files: true
-          files: build/app/outputs/flutter-apk/app-release.apk
-          tag_name: ${{ inputs.tag }}
-          token: ${{ github.token }}
+          name: new-words-${{ inputs.tag }}-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
 
       - name: Upload Android App Bundle to Play internal track
         id: play_upload
@@ -679,3 +677,42 @@ jobs:
           fi
 
           exit "${cleanup_status}"
+
+  # Runs only after both store uploads succeed, so a failed store build leaves
+  # the GitHub Release untouched.
+  publish:
+    name: Promote GitHub Release to latest
+    needs: [android, ios]
+    runs-on: ubuntu-latest
+    # Shared with the build job in android_release.yml: only one job at a time may
+    # read and then change the GitHub Release of a given tag.
+    concurrency:
+      group: github-release-${{ inputs.tag || github.ref_name }}
+      cancel-in-progress: false
+
+    steps:
+      - name: Download APK workflow artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: new-words-${{ inputs.tag }}-apk
+
+      # Promotion comes last: a failure in an earlier command leaves the
+      # Release's prerelease/latest state as it was.
+      - name: Publish APK and promote GitHub Release
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if ! error="$(gh api --silent "repos/${GH_REPO}/releases/tags/${RELEASE_TAG}" 2>&1)"; then
+            if [[ "${error}" != *'HTTP 404'* ]]; then
+              echo "Release lookup failed for ${RELEASE_TAG}: ${error}" >&2
+              exit 1
+            fi
+            gh release create "${RELEASE_TAG}" --verify-tag --prerelease \
+              --title "NewWords ${RELEASE_TAG}" \
+              --notes "New Words Android release ${RELEASE_TAG}"
+          fi
+          gh release upload "${RELEASE_TAG}" app-release.apk --clobber
+          gh release edit "${RELEASE_TAG}" --prerelease=false --latest
