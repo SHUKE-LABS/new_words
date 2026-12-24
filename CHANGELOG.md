@@ -2,7 +2,7 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v1.37.3 … v1.35.0 (2026-12-24)
+## v1.37.4 … v1.35.0 (2026-12-24)
 
 ### Features
 - feat: simplify account deletion confirmation (#228)
@@ -15,6 +15,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 
 ### Docs
 - docs: disclose AI privacy providers (#238)
+- docs: say stories and explanations stay after account deletion (#242)
 
 ### Other Changes
 - release: v1.35.0
@@ -25,6 +26,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - release: v1.37.1
 - release: v1.37.2
 - release: v1.37.3
+- release: v1.37.4
 
 ## v1.34.2 … v1.31.1 (2026-12-23)
 
