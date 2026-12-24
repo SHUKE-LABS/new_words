@@ -2,11 +2,13 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
+import 'package:new_words/common/constants/setting_keys.dart';
 import 'package:new_words/common/foundation/foundation.dart';
 import 'package:new_words/entities/add_word_request.dart';
 import 'package:new_words/entities/explanations_response.dart';
 import 'package:new_words/entities/page_data.dart';
 import 'package:new_words/entities/review.dart';
+import 'package:new_words/entities/user_settings.dart';
 import 'package:new_words/entities/word_explanation.dart';
 import 'package:new_words/providers/vocabulary_provider.dart';
 import 'package:new_words/services/vocabulary_service_v2.dart';
@@ -66,6 +68,14 @@ void main() {
       );
       UserSession().currentLearningLanguage = 'en';
       UserSession().nativeLanguage = 'zh';
+      UserSession().userSettings = [
+        UserSettings(
+          id: 1,
+          userId: 1,
+          settingName: SettingKeys.timezone,
+          settingValue: 'America/New_York',
+        ),
+      ];
 
       when(mockService.listWords(any, any)).thenAnswer(
         (_) async => PageData<WordExplanation>(
@@ -80,6 +90,7 @@ void main() {
     tearDown(() {
       UserSession().currentLearningLanguage = null;
       UserSession().nativeLanguage = null;
+      UserSession().userSettings = null;
     });
 
     test(
@@ -134,6 +145,7 @@ void main() {
           'wordText': 'test',
           'learningLanguage': 'en',
           'explanationLanguage': 'zh',
+          'localTimezone': 'America/New_York',
         });
       },
     );

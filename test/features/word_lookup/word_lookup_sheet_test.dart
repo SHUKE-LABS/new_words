@@ -6,11 +6,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
+import 'package:mockito/mockito.dart';
 import 'package:new_words/apis/vocabulary_api_v2.dart';
+import 'package:new_words/common/constants/api_constants.dart';
+import 'package:new_words/common/constants/setting_keys.dart';
 import 'package:new_words/common/foundation/foundation.dart';
 import 'package:new_words/entities/add_word_request.dart';
 import 'package:new_words/entities/lookup_word_response.dart';
 import 'package:new_words/entities/page_data.dart';
+import 'package:new_words/entities/user_settings.dart';
 import 'package:new_words/entities/word_explanation.dart';
 import 'package:new_words/features/word_lookup/widgets/word_lookup_sheet.dart';
 import 'package:new_words/generated/app_localizations.dart';
@@ -20,6 +24,7 @@ import 'package:new_words/services/vocabulary_service_v2.dart';
 import 'package:new_words/theme/new_words_theme.dart';
 import 'package:new_words/user_session.dart';
 
+import '../../apis/vocabulary_api_v2_test.mocks.dart';
 import '../../helpers/text_span_finder.dart';
 
 class _LookupService extends VocabularyServiceV2 {
@@ -92,6 +97,14 @@ void main() {
   setUp(() {
     UserSession().currentLearningLanguage = 'en';
     UserSession().nativeLanguage = 'zh';
+    UserSession().userSettings = [
+      UserSettings(
+        id: 1,
+        userId: 1,
+        settingName: SettingKeys.timezone,
+        settingValue: 'America/New_York',
+      ),
+    ];
     explanation = WordExplanation(
       id: 7,
       wordCollectionId: 3,
@@ -107,6 +120,7 @@ void main() {
   tearDown(() {
     UserSession().currentLearningLanguage = null;
     UserSession().nativeLanguage = null;
+    UserSession().userSettings = null;
   });
 
   Widget wrap({
@@ -246,6 +260,75 @@ void main() {
     expect(service.addCount, 1);
     expect(find.text('Added'), findsOneWidget);
     expect(find.text('Add to my words'), findsNothing);
+  });
+
+  testWidgets('posts the configured timezone only when adding', (tester) async {
+    final dio = MockDio();
+    when(
+      dio.post(any, data: anyNamed('data'), options: anyNamed('options')),
+    ).thenAnswer(
+      (invocation) async => Response(
+        requestOptions: RequestOptions(path: '/test'),
+        statusCode: 200,
+        data: {
+          'successful': true,
+          'data':
+              invocation.positionalArguments.single ==
+                      ApiConstants.vocabularyLookup
+              ? {'explanation': explanation.toJson(), 'inMyList': false}
+              : {...explanation.toJson(), 'status': 0},
+        },
+      ),
+    );
+    when(
+      dio.get(
+        any,
+        queryParameters: anyNamed('queryParameters'),
+        options: anyNamed('options'),
+      ),
+    ).thenAnswer(
+      (_) async => Response(
+        requestOptions: RequestOptions(path: '/test'),
+        statusCode: 200,
+        data: {
+          'successful': true,
+          'data': {'dataList': <dynamic>[], 'totalCount': 0},
+        },
+      ),
+    );
+    final provider = VocabularyProvider(
+      VocabularyServiceV2(VocabularyApiV2(dio)),
+    );
+
+    await tester.pumpWidget(wrap(provider: provider, tts: _LookupTtsService()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add to my words'));
+    await tester.pumpAndSettle();
+
+    verify(
+      dio.post(
+        ApiConstants.vocabularyLookup,
+        data: {
+          'wordText': 'calm',
+          'learningLanguage': 'en',
+          'explanationLanguage': 'zh',
+        },
+        options: anyNamed('options'),
+      ),
+    ).called(1);
+    verify(
+      dio.post(
+        ApiConstants.vocabularyAdd,
+        data: {
+          'wordText': 'calm',
+          'learningLanguage': 'en',
+          'explanationLanguage': 'zh',
+          'localTimezone': 'America/New_York',
+        },
+        options: anyNamed('options'),
+      ),
+    ).called(1);
+    expect(find.text('Added'), findsOneWidget);
   });
 
   testWidgets('renders an already-owned lookup as Added', (tester) async {

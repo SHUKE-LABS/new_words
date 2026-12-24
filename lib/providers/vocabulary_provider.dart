@@ -148,6 +148,7 @@ class VocabularyProvider extends AuthAwareProvider {
       wordText: wordText,
       learningLanguage: learningLanguage,
       explanationLanguage: nativeLanguage,
+      localTimezone: AppConfig.timezone,
     );
     try {
       final newWord = await _addWordWithAutomaticRetry(request);
