@@ -2,7 +2,7 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v1.37.1 … v1.35.0 (2026-12-24)
+## v1.37.2 … v1.35.0 (2026-12-24)
 
 ### Features
 - feat: simplify account deletion confirmation (#228)
@@ -11,6 +11,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 
 ### Fixes
 - fix(subscription): handle results during entitlement refresh (#227) (#230)
+- fix(stories): reload data after learning language changes (#236)
 
 ### Other Changes
 - release: v1.35.0
@@ -19,6 +20,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - release: v1.37.0
 - Fix optimistic story read timestamp units (#235)
 - release: v1.37.1
+- release: v1.37.2
 
 ## v1.34.2 … v1.31.1 (2026-12-23)
 
