@@ -17,12 +17,16 @@ class LearningWordToken {
 class LearningWordTokenizer {
   LearningWordTokenizer._();
 
-  // Chinese and Japanese do not use spaces between words. Linking a whole
+  // Chinese, Japanese and Thai do not use spaces between words. Linking a whole
   // clause would send the wrong lookup and consume the user's lookup quota.
-  static const Set<String> _nonSpaceLanguagePrefixes = {'zh', 'ja'};
+  static const Set<String> _nonSpaceLanguagePrefixes = {'zh', 'ja', 'th'};
+
+  /// A letter, then letters, combining marks (the vowel signs of Hindi, Bengali
+  /// or Tamil) and the zero-width joiners Persian and Indic spelling use.
+  static const String _wordPart = r'\p{L}[\p{L}\p{M}\u200C\u200D]*';
 
   static final RegExp wordPattern = RegExp(
-    r"\p{L}+(?:['’\-]\p{L}+)*",
+    "$_wordPart(?:['’\\-]$_wordPart)*",
     unicode: true,
   );
 

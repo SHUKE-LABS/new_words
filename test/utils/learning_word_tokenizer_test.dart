@@ -27,6 +27,31 @@ void main() {
     },
   );
 
+  test('keeps combining marks and joiners inside a word', () {
+    List<String> wordsOf(String text) =>
+        LearningWordTokenizer.tokenize(text).map((t) => t.text).toList();
+
+    for (final text in [
+      'उसने किताब खरीदी',
+      'সে বাড়ি ফিরল',
+      'அவன் வீட்டுக்கு போனான்',
+    ]) {
+      expect(wordsOf(text), text.split(' '));
+      expect(wordsOf(text), hasLength(3));
+    }
+    expect(wordsOf('می\u200Cخواهم'), ['می\u200Cخواهم']);
+    expect(wordsOf('it’s well-known'), ['it’s', 'well-known']);
+  });
+
+  test('does not create word links for Thai text', () {
+    const thai = 'สมชายไปตลาดทุกวัน';
+
+    expect(LearningWordTokenizer.supportsWordLinks('th'), isFalse);
+    expect(LearningWordTokenizer.supportsWordLinks('th-TH'), isFalse);
+    expect(LearningWordTokenizer.annotateRun(thai, 'th'), thai);
+    expect(LearningWordTokenizer.annotateMarkdownLine(thai, 'th'), thai);
+  });
+
   test('does not create word links for Chinese or Japanese runs', () {
     const chinese = '- **这是一个故事** — a story';
     const japanese = '- **これは物語です** — a story';
