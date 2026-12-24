@@ -49,6 +49,7 @@ class SubscriptionService {
       StreamController<PurchaseResult>.broadcast();
   List<PurchaseDetails>? _activeEntitlementRead;
   Future<List<PurchaseDetails>>? _entitlementRead;
+  Future<void>? _initializeInFlight;
   bool _initialized = false;
 
   SubscriptionService({
@@ -66,9 +67,16 @@ class SubscriptionService {
   bool get isApplePlatform => isAppleSubscriptionPlatform(_platform);
   Stream<PurchaseResult> get purchaseStream => _purchaseController.stream;
 
-  Future<void> initialize() async {
-    if (_initialized || !isApplePlatform) return;
+  /// Attaches the StoreKit listener. A failed run can be retried; overlapping
+  /// calls share one run so purchases are never delivered twice.
+  Future<void> initialize() {
+    if (_initialized || !isApplePlatform) return Future.value();
+    return _initializeInFlight ??= _initialize().whenComplete(
+      () => _initializeInFlight = null,
+    );
+  }
 
+  Future<void> _initialize() async {
     _logger.d('$_tag: Initializing Apple subscription service');
     try {
       // StoreKit 2 is the default for the locked plugin version. Calling the

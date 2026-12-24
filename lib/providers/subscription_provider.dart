@@ -35,7 +35,7 @@ class SubscriptionProvider extends AuthAwareProvider {
 
   StreamSubscription<PurchaseResult>? _purchaseSubscription;
   Future<_EntitlementRefreshResult>? _refreshInFlight;
-  bool _initialized = false;
+  Future<void>? _productLoadInFlight;
   bool _isDisposed = false;
 
   EntitlementStatus _subscriptionStatus = const EntitlementStatus.empty();
@@ -45,6 +45,7 @@ class SubscriptionProvider extends AuthAwareProvider {
   int? _errorCode;
   String? _errorReference;
   SubscriptionProviderErrorKind? _errorKind;
+  bool _errorIsFromProductLoad = false;
   bool _isPurchasing = false;
   SubscriptionTier? _purchasingTier;
 
@@ -61,6 +62,11 @@ class SubscriptionProvider extends AuthAwareProvider {
   EntitlementStatus get subscriptionStatus => _subscriptionStatus;
   List<ProductDetails> get availableProducts => _availableProducts;
   bool get isLoading => _isLoading;
+
+  /// Whether a store product query is running. Kept apart from [isLoading],
+  /// which entitlement refreshes and [clearAllData] reset independently.
+  bool get isLoadingProducts => _productLoadInFlight != null;
+
   String? get errorMessage => _errorMessage;
   int? get errorCode => _errorCode;
   String? get errorReference => _errorReference;
@@ -83,42 +89,57 @@ class SubscriptionProvider extends AuthAwareProvider {
 
   int get currentWordCount => _subscriptionStatus.savedWordCount;
 
-  /// Initializes the store listener and product list once per app lifetime.
+  /// Attaches the purchase listener and loads products. Does nothing once the
+  /// listener is attached; until then every call tries again.
   /// Backend status loading is handled separately so an unavailable store
   /// cannot hide a valid server entitlement.
   Future<void> initialize() async {
-    if (_initialized || _isDisposed) return;
-    _initialized = true;
+    if (_purchaseSubscription != null || _isDisposed) return;
     _setLoading(true);
     try {
-      await _subscriptionService.initialize();
-      _purchaseSubscription = _subscriptionService.purchaseStream.listen(
-        (result) => unawaited(_onPurchaseResult(result)),
-      );
-      if (isApplePlatform) {
-        _availableProducts = await _subscriptionService.getAvailableProducts();
-      }
-    } catch (e) {
-      _setErrorFromException(e);
+      await loadAvailableProducts();
     } finally {
       _setLoading(false);
     }
   }
 
-  Future<void> loadAvailableProducts() async {
-    if (!isApplePlatform) {
-      _availableProducts = [];
+  /// Queries the store for products, attaching the purchase listener first if
+  /// needed. Concurrent calls share one query. A failed query keeps the
+  /// products already loaded and reports an error only when there are none.
+  Future<void> loadAvailableProducts() {
+    final active = _productLoadInFlight;
+    if (active != null) return active;
+
+    final load = _loadAvailableProducts().whenComplete(() {
+      _productLoadInFlight = null;
       _notifyIfAlive();
-      return;
-    }
-    try {
-      await initialize();
-      _availableProducts = await _subscriptionService.getAvailableProducts();
-      _setError(null);
-    } catch (e) {
-      _setErrorFromException(e);
-    }
+    });
+    _productLoadInFlight = load;
     _notifyIfAlive();
+    return load;
+  }
+
+  Future<void> _loadAvailableProducts() async {
+    if (_errorIsFromProductLoad) _setError(null);
+    try {
+      await _attachPurchaseListener();
+      if (!isApplePlatform || _isDisposed) return;
+      _availableProducts = await _subscriptionService.getAvailableProducts();
+    } catch (e) {
+      if (_availableProducts.isNotEmpty) return;
+      _setErrorFromException(e);
+      _errorIsFromProductLoad = true;
+    }
+  }
+
+  Future<void> _attachPurchaseListener() async {
+    if (_purchaseSubscription != null) return;
+    await _subscriptionService.initialize();
+    if (_isDisposed) return;
+    // Checked again after the await so concurrent callers attach only one.
+    _purchaseSubscription ??= _subscriptionService.purchaseStream.listen(
+      (result) => unawaited(_onPurchaseResult(result)),
+    );
   }
 
   /// Fetches `/Entitlement/Status` without consulting local store state.
@@ -220,7 +241,8 @@ class SubscriptionProvider extends AuthAwareProvider {
 
     _setPurchasing(true, tier: tier);
     try {
-      await initialize();
+      // Without the listener no result would ever clear the purchasing flag.
+      await _attachPurchaseListener();
       await _subscriptionService.purchaseSubscription(tier);
       // Keep the flag set until the purchase stream delivers a result.
     } catch (e) {
@@ -367,6 +389,7 @@ class SubscriptionProvider extends AuthAwareProvider {
     _errorCode = code;
     _errorReference = reference;
     _errorKind = kind;
+    _errorIsFromProductLoad = false;
     _notifyIfAlive();
   }
 
@@ -391,15 +414,17 @@ class SubscriptionProvider extends AuthAwareProvider {
     await refreshEntitlements();
   }
 
+  /// Clears account state. Store products belong to the storefront rather than
+  /// the account, so they are kept.
   @override
   void clearAllData() {
     _subscriptionStatus = const EntitlementStatus.empty();
-    _availableProducts = [];
     _isLoading = false;
     _errorMessage = null;
     _errorCode = null;
     _errorReference = null;
     _errorKind = null;
+    _errorIsFromProductLoad = false;
     _isPurchasing = false;
     _purchasingTier = null;
     _notifyIfAlive();
