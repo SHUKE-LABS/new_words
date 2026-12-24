@@ -487,6 +487,46 @@ void main() {
       });
     });
 
+    group('requestPasswordReset', () {
+      test('posts the email as an anonymous request', () async {
+        when(
+          mockDio.post(
+            any,
+            data: anyNamed('data'),
+            options: anyNamed('options'),
+          ),
+        ).thenAnswer(
+          (_) async => Response(
+            requestOptions: RequestOptions(path: '/test'),
+            data: {'successful': true},
+            statusCode: 200,
+          ),
+        );
+
+        final result = await api.requestPasswordReset('test@example.com');
+
+        expect(result.isSuccess, isTrue);
+        final options =
+            verify(
+                  mockDio.post(
+                    ApiConstants.accountRequestPasswordReset,
+                    data: {'email': 'test@example.com'},
+                    options: captureAnyNamed('options'),
+                  ),
+                ).captured.single
+                as Options;
+        expect(options.headers, contains(ApiConstants.headerAllowAnonymous));
+      });
+
+      test('throws DataException for an invalid email', () async {
+        await expectLater(
+          api.requestPasswordReset('invalid-email'),
+          throwsA(isA<DataException>()),
+        );
+        verifyZeroInteractions(mockDio);
+      });
+    });
+
     group('changePassword', () {
       test('successfully changes password', () async {
         final responseData = {'successful': true};

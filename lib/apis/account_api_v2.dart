@@ -205,6 +205,27 @@ class AccountApiV2 extends BaseApi {
     return requestVoid('POST', ApiConstants.accountSendVerificationEmail);
   }
 
+  /// Ask for a password reset mail, without being signed in.
+  ///
+  /// The API answers the same whether or not [email] has an account.
+  Future<ApiResponseV2<void>> requestPasswordReset(String email) async {
+    validateStringField(
+      email,
+      'email',
+      minLength: 3,
+      maxLength: AppConstants.maxEmailLength,
+      pattern: RegExp(AppConstants.emailRegex),
+      patternDescription: 'Valid email address required',
+    );
+
+    return requestVoid(
+      'POST',
+      ApiConstants.accountRequestPasswordReset,
+      data: {'email': email},
+      options: createAnonymousOptions(),
+    );
+  }
+
   /// Change user password
   Future<ApiResponseV2<void>> changePassword(
     String currentPassword,
