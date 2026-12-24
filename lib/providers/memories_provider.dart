@@ -224,6 +224,7 @@ class MemoriesProvider extends AuthAwareProvider {
     return TimezoneHelper.getSpacedRepetitionText(
       word.createdAt,
       timezone: AppConfig.timezone,
+      now: _clock(),
     );
   }
 

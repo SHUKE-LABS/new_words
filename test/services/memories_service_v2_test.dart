@@ -139,7 +139,11 @@ void main() {
         ),
       );
 
-      final provider = MemoriesProvider(memoriesService);
+      // 00:30 on 2 January in Berlin, still 1 January in UTC.
+      final provider = MemoriesProvider(
+        memoriesService,
+        clock: () => DateTime.utc(2024, 1, 1, 23, 30),
+      );
       await provider.loadSpacedRepetitionWords();
       await provider.loadWordsForWordDate(word);
       await provider.loadDueReview();
@@ -154,6 +158,8 @@ void main() {
         mockVocabularyApi.gradeReview(7, ReviewGrade.gotIt, 'Europe/Berlin'),
       ).called(1);
       expect(word.createdDate, '2024-01-01');
+      // Auckland and UTC would both say "Today".
+      expect(provider.getSpacedRepetitionText(word), '1 day ago');
     });
 
     group('getSpacedRepetitionWords', () {
