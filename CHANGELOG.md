@@ -2,7 +2,7 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v1.39.3 … v1.35.0 (2026-12-24)
+## v1.40.0 … v1.35.0 (2026-12-24)
 
 ### Features
 - feat: simplify account deletion confirmation (#228)
@@ -10,6 +10,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - feat(settings): show signed-in account email (#234)
 - feat: review due words with Again / Got it grading (#243) (#252)
 - feat(release): make per-merge APKs prereleases and promote store builds (#268)
+- feat(auth): request a password reset mail from the login page (#274) (#276)
 
 ### Fixes
 - fix(subscription): handle results during entitlement refresh (#227) (#230)
@@ -61,6 +62,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - release: v1.39.1
 - release: v1.39.2
 - release: v1.39.3
+- release: v1.40.0
 
 ## v1.34.2 … v1.31.1 (2026-12-23)
 
