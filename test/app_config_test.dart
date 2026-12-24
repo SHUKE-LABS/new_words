@@ -1,6 +1,12 @@
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:new_words/app_config.dart';
+import 'package:new_words/common/constants/setting_keys.dart';
+import 'package:new_words/entities/user_settings.dart';
+import 'package:new_words/user_session.dart';
+import 'package:new_words/utils/timezone_helper.dart';
+
+import 'helpers/device_timezone.dart';
 
 void main() {
   group('AppConfig.apiBaseUrl', () {
@@ -20,6 +26,41 @@ void main() {
       dotenv.testLoad(fileInput: 'API_BASE_URL=https://test.example.com\n');
 
       expect(AppConfig.apiBaseUrl, 'https://test.example.com');
+    });
+  });
+
+  group('AppConfig.timezone', () {
+    TestWidgetsFlutterBinding.ensureInitialized();
+
+    tearDown(() {
+      UserSession().userSettings = null;
+      TimezoneHelper.resetForTesting();
+    });
+
+    test('is New Zealand without a setting or a device zone', () {
+      expect(AppConfig.timezone, 'Pacific/Auckland');
+    });
+
+    test('prefers the device zone to the default', () async {
+      mockDeviceTimezone(() async => 'Europe/Berlin');
+      await TimezoneHelper.refreshDeviceTimezone();
+
+      expect(AppConfig.timezone, 'Europe/Berlin');
+    });
+
+    test('prefers the setting to the device zone', () async {
+      mockDeviceTimezone(() async => 'Europe/Berlin');
+      await TimezoneHelper.refreshDeviceTimezone();
+      UserSession().userSettings = [
+        UserSettings(
+          id: 1,
+          userId: 1,
+          settingName: SettingKeys.timezone,
+          settingValue: 'Pacific/Kiritimati',
+        ),
+      ];
+
+      expect(AppConfig.timezone, 'Pacific/Kiritimati');
     });
   });
 

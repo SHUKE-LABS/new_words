@@ -6,15 +6,20 @@ import 'package:new_words/entities/review.dart';
 import 'package:new_words/entities/word_explanation.dart';
 import 'package:new_words/entities/user_settings.dart';
 import 'package:new_words/common/constants/setting_keys.dart';
+import 'package:new_words/providers/memories_provider.dart';
 import 'package:new_words/services/memories_service_v2.dart';
 import 'package:new_words/common/foundation/foundation.dart';
 import 'package:new_words/utils/app_logger_interface.dart';
 import 'package:new_words/user_session.dart';
+import 'package:new_words/utils/timezone_helper.dart';
 
+import '../helpers/device_timezone.dart';
 import 'memories_service_v2_test.mocks.dart';
 
 @GenerateMocks([VocabularyApiV2, AppLoggerInterface])
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('MemoriesServiceV2', () {
     late MemoriesServiceV2 memoriesService;
     late MockVocabularyApiV2 mockVocabularyApi;
@@ -95,6 +100,66 @@ void main() {
           throwsA(isA<ServiceException>()),
         );
       });
+    });
+
+    test('requests and labels follow the device zone', () async {
+      mockDeviceTimezone(() async => 'Europe/Berlin');
+      addTearDown(TimezoneHelper.resetForTesting);
+      await TimezoneHelper.refreshDeviceTimezone();
+      // Noon UTC on 1 January is already 2 January in Auckland.
+      final word = WordExplanation(
+        id: 7,
+        wordCollectionId: 7,
+        wordText: 'test',
+        learningLanguage: 'en',
+        explanationLanguage: 'zh',
+        markdownExplanation: 'Test explanation',
+        createdAt: DateTime.utc(2024, 1, 1, 12).millisecondsSinceEpoch ~/
+            1000,
+        updatedAt: 0,
+      );
+      when(
+        mockVocabularyApi.getMemories(any),
+      ).thenAnswer((_) async => ApiResponseV2.success([word]));
+      when(
+        mockVocabularyApi.getMemoriesOnDate(any, any),
+      ).thenAnswer((_) async => ApiResponseV2.success([word]));
+      when(mockVocabularyApi.getDueReviews(any)).thenAnswer(
+        (_) async =>
+            ApiResponseV2.success(const DueReview(dueTodayCount: 0, items: [])),
+      );
+      when(mockVocabularyApi.gradeReview(any, any, any)).thenAnswer(
+        (_) async => ApiResponseV2.success(
+          const WordReviewState(
+            wordExplanationId: 7,
+            reviewLevel: 1,
+            seenCount: 1,
+            nextDueDate: 20240105,
+          ),
+        ),
+      );
+
+      // 00:30 on 2 January in Berlin, still 1 January in UTC.
+      final provider = MemoriesProvider(
+        memoriesService,
+        clock: () => DateTime.utc(2024, 1, 1, 23, 30),
+      );
+      await provider.loadSpacedRepetitionWords();
+      await provider.loadWordsForWordDate(word);
+      await provider.loadDueReview();
+      await provider.gradeReview(word, ReviewGrade.gotIt);
+
+      verify(mockVocabularyApi.getMemories('Europe/Berlin')).called(1);
+      verify(
+        mockVocabularyApi.getMemoriesOnDate('Europe/Berlin', '20240101'),
+      ).called(1);
+      verify(mockVocabularyApi.getDueReviews('Europe/Berlin')).called(1);
+      verify(
+        mockVocabularyApi.gradeReview(7, ReviewGrade.gotIt, 'Europe/Berlin'),
+      ).called(1);
+      expect(word.createdDate, '2024-01-01');
+      // Auckland and UTC would both say "Today".
+      expect(provider.getSpacedRepetitionText(word), '1 day ago');
     });
 
     group('getSpacedRepetitionWords', () {

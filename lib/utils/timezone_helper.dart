@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:intl/intl.dart';
 import 'package:timezone/timezone.dart' as tz;
 
@@ -9,12 +10,45 @@ import 'package:timezone/timezone.dart' as tz;
 /// ready, formatting falls back to the device-local timezone so the first
 /// frame remains usable.
 class TimezoneHelper {
-  static const String assetPath = 'packages/timezone/data/latest.tzf';
+  static const String assetPath = 'packages/timezone/data/latest_all.tzf';
 
   static bool _isInitialized = false;
   static Future<void>? _initialization;
   static final ValueNotifier<bool> _readiness = ValueNotifier<bool>(false);
   static final Map<String, tz.Location?> _locations = {};
+
+  static const Duration _deviceTimezoneTimeout = Duration(seconds: 2);
+
+  /// Old names that platforms still report, with their current names. The
+  /// server may not know the old ones: Ubuntu 24.04 ships them separately, in
+  /// `tzdata-legacy`.
+  @visibleForTesting
+  static const Map<String, String> renamedTimezones = {
+    'Africa/Asmera': 'Africa/Asmara',
+    'America/Buenos_Aires': 'America/Argentina/Buenos_Aires',
+    'America/Catamarca': 'America/Argentina/Catamarca',
+    'America/Cordoba': 'America/Argentina/Cordoba',
+    'America/Godthab': 'America/Nuuk',
+    'America/Indianapolis': 'America/Indiana/Indianapolis',
+    'America/Jujuy': 'America/Argentina/Jujuy',
+    'America/Louisville': 'America/Kentucky/Louisville',
+    'America/Mendoza': 'America/Argentina/Mendoza',
+    'Asia/Calcutta': 'Asia/Kolkata',
+    'Asia/Katmandu': 'Asia/Kathmandu',
+    'Asia/Rangoon': 'Asia/Yangon',
+    'Asia/Saigon': 'Asia/Ho_Chi_Minh',
+    'Atlantic/Faeroe': 'Atlantic/Faroe',
+    'Europe/Kiev': 'Europe/Kyiv',
+    'Pacific/Enderbury': 'Pacific/Kanton',
+    'Pacific/Ponape': 'Pacific/Pohnpei',
+    'Pacific/Truk': 'Pacific/Chuuk',
+  };
+
+  static String? _deviceTimezone;
+
+  /// The device's IANA timezone, or null until one has been read. Callers want
+  /// `AppConfig.timezone`, which also applies the user setting and a default.
+  static String? get deviceTimezone => _deviceTimezone;
 
   static ValueListenable<bool> get readiness => _readiness;
 
@@ -40,11 +74,31 @@ class TimezoneHelper {
     }
   }
 
+  /// Reads the device's timezone. A failed read, or a name missing from the
+  /// timezone database, keeps the last known one.
+  static Future<void> refreshDeviceTimezone() async {
+    await initialize();
+    try {
+      final info = await FlutterTimezone.getLocalTimezone().timeout(
+        _deviceTimezoneTimeout,
+      );
+      final timezone = renamedTimezones[info.identifier] ?? info.identifier;
+      if (_locationFor(timezone) == null) {
+        debugPrint('Ignored unknown device timezone: "$timezone"');
+        return;
+      }
+      _deviceTimezone = timezone;
+    } catch (error) {
+      debugPrint('Failed to read the device timezone: $error');
+    }
+  }
+
   /// Resets the helper so tests can control initialization deterministically.
   @visibleForTesting
   static void resetForTesting() {
     _initialization = null;
     _isInitialized = false;
+    _deviceTimezone = null;
     _locations.clear();
     _readiness.value = false;
     tz.timeZoneDatabase.clear();
