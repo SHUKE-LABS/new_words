@@ -235,7 +235,27 @@ void main() {
       'Privacy Policy',
       'Delete Account',
     ]);
-    expect(find.textContaining('Version:'), findsOneWidget);
+    final privacyTile = find.widgetWithText(ListTile, 'Privacy Policy');
+    final versionLabel = find.textContaining('Version:');
+    final deleteTile = find.widgetWithText(ListTile, 'Delete Account');
+    expect(versionLabel, findsOneWidget);
+    expect(
+      tester.getTopLeft(privacyTile).dy,
+      lessThan(tester.getTopLeft(versionLabel).dy),
+    );
+    expect(
+      tester.getTopLeft(versionLabel).dy,
+      lessThan(tester.getTopLeft(deleteTile).dy),
+    );
+
+    final logoutTile = tester.widget<ListTile>(
+      find.widgetWithText(ListTile, 'Logout'),
+    );
+    final logoutTitle = logoutTile.title as Text;
+    final logoutIcon = logoutTile.leading as Icon;
+    final colors = tester.element(find.byType(SettingsScreen)).newWordsPalette;
+    expect(logoutTitle.style?.color, isNot(equals(colors.danger)));
+    expect(logoutIcon.color, isNot(equals(colors.danger)));
     expect(
       tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
       ThemeMode.system,
