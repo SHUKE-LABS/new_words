@@ -36,6 +36,20 @@ PurchaseDetails _purchase({
   return purchase;
 }
 
+ProductDetails _product(String id) => ProductDetails(
+  id: id,
+  title: id,
+  description: id,
+  price: '\$4.99',
+  rawPrice: 4.99,
+  currencyCode: 'USD',
+);
+
+const _storeUnavailable = SubscriptionStoreException(
+  SubscriptionStoreErrorKind.unavailable,
+  'store unavailable',
+);
+
 void main() {
   group('SubscriptionProvider', () {
     late MockSubscriptionService mockStore;
@@ -423,6 +437,115 @@ void main() {
       expect(provider.errorKind, SubscriptionProviderErrorKind.generic);
       expect(provider.errorMessage, message);
       expect(provider.errorReference, 'trace-123');
+    });
+
+    SubscriptionProvider iosProvider() => SubscriptionProvider(
+      subscriptionService: mockStore,
+      entitlementService: mockEntitlement,
+      platform: PlatformInfo.ios,
+    );
+
+    test('keeps store products across language setup and re-login', () async {
+      final product = _product('premium_monthly');
+      when(mockStore.getAvailableProducts()).thenAnswer((_) async => [product]);
+      final provider = iosProvider();
+
+      // AppStateProvider sends this pair on every authenticated notification.
+      provider.clearAllData();
+      await provider.onAuthStateChanged(true);
+      expect(provider.availableProducts, [product]);
+
+      provider.clearAllData();
+      await provider.onAuthStateChanged(true);
+      expect(provider.availableProducts, [product]);
+
+      provider.clearAllData();
+      await provider.onAuthStateChanged(false);
+      provider.clearAllData();
+      await provider.onAuthStateChanged(true);
+      expect(provider.availableProducts, [product]);
+    });
+
+    test('retries a failed store initialization and its listener', () async {
+      var attempts = 0;
+      when(mockStore.initialize()).thenAnswer((_) async {
+        if (++attempts == 1) throw _storeUnavailable;
+      });
+      when(mockStore.purchaseSubscription(any)).thenAnswer((_) async {});
+      final provider = iosProvider();
+
+      await provider.initialize();
+      expect(resultStream.hasListener, isFalse);
+      expect(provider.errorKind, SubscriptionProviderErrorKind.generic);
+
+      await provider.initialize();
+      expect(resultStream.hasListener, isTrue);
+      expect(provider.errorKind, isNull);
+
+      await provider.purchaseSubscription(SubscriptionTier.monthly);
+      expect(provider.isPurchasing, isTrue);
+      resultStream.add(PurchaseResult.cancelled());
+      await settle();
+      expect(provider.isPurchasing, isFalse);
+    });
+
+    test('concurrent initialize calls attach one listener', () async {
+      final storeReady = Completer<void>();
+      when(mockStore.initialize()).thenAnswer((_) => storeReady.future);
+      final provider = iosProvider();
+
+      final calls = [provider.initialize(), provider.initialize()];
+      storeReady.complete();
+      await Future.wait(calls);
+
+      verify(mockStore.purchaseStream).called(1);
+      verify(mockStore.getAvailableProducts()).called(1);
+    });
+
+    test('does not start a purchase without a listener', () async {
+      when(
+        mockStore.initialize(),
+      ).thenAnswer((_) async => throw _storeUnavailable);
+      final provider = iosProvider();
+
+      await provider.purchaseSubscription(SubscriptionTier.monthly);
+
+      verifyNever(mockStore.purchaseSubscription(any));
+      expect(provider.isPurchasing, isFalse);
+      expect(provider.errorKind, SubscriptionProviderErrorKind.generic);
+    });
+
+    test('a product query leaves a purchase error in place', () async {
+      when(mockStore.purchaseSubscription(any)).thenThrow(
+        const SubscriptionStoreException(
+          SubscriptionStoreErrorKind.purchaseFailed,
+          'purchase failed',
+        ),
+      );
+      final provider = iosProvider();
+      await provider.purchaseSubscription(SubscriptionTier.monthly);
+
+      await provider.loadAvailableProducts();
+
+      expect(provider.errorKind, SubscriptionProviderErrorKind.purchaseFailed);
+    });
+
+    test('clearAllData resets errors and purchasing state', () async {
+      when(mockStore.purchaseSubscription(any)).thenAnswer((_) async {});
+      when(
+        mockEntitlement.getStatus(),
+      ).thenThrow(const ApiBusinessException('failed'));
+      final provider = iosProvider();
+      await provider.purchaseSubscription(SubscriptionTier.monthly);
+      await provider.loadSubscriptionStatus();
+      expect(provider.isPurchasing, isTrue);
+      expect(provider.errorMessage, isNotNull);
+
+      provider.clearAllData();
+
+      expect(provider.isPurchasing, isFalse);
+      expect(provider.errorMessage, isNull);
+      expect(provider.errorKind, isNull);
     });
 
     test('clearAllData removes the last backend entitlement', () async {

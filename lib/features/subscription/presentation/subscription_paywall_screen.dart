@@ -11,7 +11,7 @@ import '../../../services/legal_link_launcher.dart';
 import '../../../theme/new_words_theme.dart';
 import '../../../utils/platform_info.dart';
 
-class SubscriptionPaywallScreen extends StatelessWidget {
+class SubscriptionPaywallScreen extends StatefulWidget {
   const SubscriptionPaywallScreen({
     super.key,
     this.platform = PlatformInfo.current,
@@ -21,7 +21,23 @@ class SubscriptionPaywallScreen extends StatelessWidget {
   final PlatformInfo platform;
   final LegalLinkLauncher legalLinkLauncher;
 
-  bool get _isApplePlatform => isAppleSubscriptionPlatform(platform);
+  @override
+  State<SubscriptionPaywallScreen> createState() =>
+      _SubscriptionPaywallScreenState();
+}
+
+class _SubscriptionPaywallScreenState extends State<SubscriptionPaywallScreen> {
+  bool get _isApplePlatform => isAppleSubscriptionPlatform(widget.platform);
+
+  @override
+  void initState() {
+    super.initState();
+    if (!_isApplePlatform) return;
+    // Loading notifies listeners, which is not allowed during a build.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<SubscriptionProvider>().loadAvailableProducts();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -197,7 +213,11 @@ class SubscriptionPaywallScreen extends StatelessWidget {
       cards.add(
         _buildNoteCard(
           context,
-          Text(localizations.subscriptionProductsUnavailable),
+          Text(
+            provider.isLoadingProducts
+                ? localizations.loading
+                : localizations.subscriptionProductsUnavailable,
+          ),
         ),
       );
     }
@@ -247,7 +267,7 @@ class SubscriptionPaywallScreen extends StatelessWidget {
           ),
         TextButton(
           onPressed: () async {
-            final opened = await legalLinkLauncher.open(
+            final opened = await widget.legalLinkLauncher.open(
               UrlLauncherLegalLinkLauncher.appleStandardEula,
             );
             if (!opened && context.mounted) {

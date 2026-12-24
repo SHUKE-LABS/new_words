@@ -411,6 +411,92 @@ void main() {
     );
   });
 
+  group('product query on open', () {
+    const unavailable = 'Subscription prices are temporarily unavailable.';
+    const genericError = 'An unexpected error occurred.';
+    final plans = [
+      _product(SubscriptionTier.monthly.productId, '\$4.99'),
+      _product(SubscriptionTier.yearly.productId, '\$39.99'),
+    ];
+
+    void failQueries() => when(mockStore.getAvailableProducts()).thenAnswer(
+      (_) async => throw const SubscriptionStoreException(
+        SubscriptionStoreErrorKind.unavailable,
+        'offline',
+      ),
+    );
+
+    Future<void> openPaywall(
+      WidgetTester tester,
+      SubscriptionProvider subscription,
+    ) => tester.pumpWidget(
+      wrap(
+        ChangeNotifierProvider.value(
+          value: subscription,
+          child: const SubscriptionPaywallScreen(platform: PlatformInfo.ios),
+        ),
+      ),
+    );
+
+    testWidgets('recovers from an earlier failed query', (tester) async {
+      failQueries();
+      final subscription = provider();
+      await subscription.initialize();
+      expect(subscription.availableProducts, isEmpty);
+
+      final query = Completer<List<ProductDetails>>();
+      when(mockStore.getAvailableProducts()).thenAnswer((_) => query.future);
+      await openPaywall(tester, subscription);
+      await tester.pump();
+
+      expect(find.text('Loading...'), findsOneWidget);
+      expect(find.text(unavailable), findsNothing);
+
+      query.complete(plans);
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('\$4.99'), findsOneWidget);
+      expect(find.textContaining('\$39.99'), findsOneWidget);
+      expect(find.text('Subscribe'), findsNWidgets(2));
+      expect(find.text(genericError), findsNothing);
+    });
+
+    testWidgets('reports a query that fails again', (tester) async {
+      failQueries();
+      final subscription = provider();
+      await subscription.initialize();
+      clearInteractions(mockStore);
+
+      await openPaywall(tester, subscription);
+      await tester.pumpAndSettle();
+
+      verify(mockStore.getAvailableProducts()).called(1);
+      expect(find.text(unavailable), findsOneWidget);
+      expect(find.text(genericError), findsOneWidget);
+    });
+
+    testWidgets('keeps loaded plans when the query fails', (tester) async {
+      when(mockStore.getAvailableProducts()).thenAnswer((_) async => plans);
+      when(mockStore.purchaseSubscription(any)).thenAnswer((_) async {});
+      final subscription = provider();
+      await subscription.initialize();
+      clearInteractions(mockStore);
+
+      failQueries();
+      await openPaywall(tester, subscription);
+      await tester.pumpAndSettle();
+
+      verify(mockStore.getAvailableProducts()).called(1);
+      expect(find.text(genericError), findsNothing);
+      expect(find.text('Subscribe'), findsNWidgets(2));
+      await tester.tap(find.text('Subscribe').first);
+      await tester.pump();
+      verify(
+        mockStore.purchaseSubscription(SubscriptionTier.monthly),
+      ).called(1);
+    });
+  });
+
   testWidgets('renders the mapped purchase error in the danger colour', (
     tester,
   ) async {

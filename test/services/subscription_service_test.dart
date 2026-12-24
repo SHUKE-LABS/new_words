@@ -79,6 +79,25 @@ void main() {
     /// completePurchase future it awaits, both run to completion.
     Future<void> settle() => pumpEventQueue();
 
+    test('overlapping initialize calls attach one store listener', () async {
+      await Future.wait([service.initialize(), service.initialize()]);
+
+      verify(mockIap.purchaseStream).called(1);
+    });
+
+    test('initialize can be retried after a failure', () async {
+      when(mockIap.isAvailable()).thenAnswer((_) async => false);
+      await expectLater(
+        service.initialize(),
+        throwsA(isA<SubscriptionStoreException>()),
+      );
+
+      when(mockIap.isAvailable()).thenAnswer((_) async => true);
+      await service.initialize();
+
+      verify(mockIap.purchaseStream).called(1);
+    });
+
     group('purchaseSubscription', () {
       // Subscriptions and one-time products deliberately share one code path:
       // in_app_purchase treats subscriptions as non-consumable products.
