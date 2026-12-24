@@ -160,15 +160,9 @@
   "deletingAccount": "正在删除账户...",
   "accountDeletedSuccessfully": "账户删除成功",
   "accountDeletionFailed": "账户删除失败",
-  "typeToConfirm": "要确认删除，请在下方输入\"I AGREE\"：",
-  "typeIAgreeHere": "在此输入 I AGREE",
-  "pleaseTypeExactText": "请输入上方的准确文本",
-  "confirmationTextMatches": "确认文本匹配 ✓",
-  "textMustMatchExactly": "文本必须完全匹配（区分大小写）",
-  "finalWarningTitle": "这是您的最后警告！",
-  "deleteAccountPermanently": "永久删除账户",
-  "typeIAgreeToEnable": "输入\"I AGREE\"以启用删除",
-  "finalConfirmationQuestion": "您确定要永久删除账户吗？",
+  "deleteAccountPasswordPrompt": "请输入密码以确认删除。",
+  "deleteAccountSubscriptionWarning": "删除账户不会取消 App Store 或 Google Play 订阅，请在商店中取消。",
+  "deleteAccountProfileLoadFailed": "无法加载账户信息，请重试。",
   "privacyPolicy": "隐私政策",
   "privacyPolicySubtitle": "了解我们如何收集、使用和保护您的信息",
   "lastUpdated": "最后更新",
@@ -413,13 +407,6 @@
       "version": { "type": "String" }
     }
   },
-  "pleaseTypeConfirmation": "请输入“{text}”以确认删除",
-  "@pleaseTypeConfirmation": {
-    "placeholders": {
-      "text": { "type": "String" }
-    }
-  },
-  "deletePermanentlyButton": "永久删除",
   "loginRequired": "需要登录",
   "loginRequiredMessage": "你必须登录后才能删除账户。请先登录。",
   "reportContent": "举报",
@@ -442,15 +429,9 @@
   "verifyEmailSubtitle": "向你的邮箱发送验证链接。",
   "verificationEmailSent": "验证邮件已发送。",
   "verificationEmailSendFailed": "无法发送验证邮件。",
-  "googleReauthOptional": "可选：Google-only 账户可使用 Google 重新验证。",
-  "signInWithGoogleAgain": "再次使用 Google 登录",
-  "googleSignInComplete": "Google 登录完成。",
   "signInWithApple": "通过 Apple 登录",
   "appleSignInFailed": "Apple 登录失败。",
   "appleSignInUnavailable": "此版本不支持 Apple 登录。",
   "appleSignInCanceled": "已取消 Apple 登录。",
-  "appleReauthOptional": "可选：Apple-only 账户可使用 Apple 重新验证。",
-  "signInWithAppleAgain": "再次使用 Apple 登录",
-  "appleSignInComplete": "Apple 登录完成。",
   "websiteLabel": "网站："
 }

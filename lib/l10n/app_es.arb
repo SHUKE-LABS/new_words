@@ -160,15 +160,9 @@
   "deletingAccount": "Eliminando cuenta...",
   "accountDeletedSuccessfully": "Cuenta eliminada exitosamente",
   "accountDeletionFailed": "Error al eliminar cuenta",
-  "typeToConfirm": "Para confirmar la eliminación, escribe \"I AGREE\" abajo:",
-  "typeIAgreeHere": "Escribe I AGREE aquí",
-  "pleaseTypeExactText": "Por favor escribe el texto exacto de arriba",
-  "confirmationTextMatches": "El texto de confirmación coincide ✓",
-  "textMustMatchExactly": "El texto debe coincidir exactamente (sensible a mayúsculas)",
-  "finalWarningTitle": "¡Esta es tu última advertencia!",
-  "deleteAccountPermanently": "ELIMINAR CUENTA PERMANENTEMENTE",
-  "typeIAgreeToEnable": "Escribe \"I AGREE\" para habilitar la eliminación",
-  "finalConfirmationQuestion": "¿Estás absolutamente seguro de que quieres eliminar tu cuenta permanentemente?",
+  "deleteAccountPasswordPrompt": "Introduce tu contraseña para confirmar la eliminación.",
+  "deleteAccountSubscriptionWarning": "Eliminar tu cuenta no cancela una suscripción de App Store o Google Play. Cancélala en la tienda.",
+  "deleteAccountProfileLoadFailed": "No se pudieron cargar los datos de tu cuenta. Inténtalo de nuevo.",
   "privacyPolicy": "Política de Privacidad",
   "privacyPolicySubtitle": "Aprende cómo recopilamos, usamos y protegemos tu información",
   "lastUpdated": "Última Actualización",
@@ -408,13 +402,6 @@
       "version": { "type": "String" }
     }
   },
-  "pleaseTypeConfirmation": "Escribe \"{text}\" para confirmar la eliminación",
-  "@pleaseTypeConfirmation": {
-    "placeholders": {
-      "text": { "type": "String" }
-    }
-  },
-  "deletePermanentlyButton": "ELIMINAR PERMANENTEMENTE",
   "loginRequired": "Inicio de sesión requerido",
   "loginRequiredMessage": "Debes haber iniciado sesión para eliminar tu cuenta. Inicia sesión primero.",
   "reportContent": "Denunciar",
@@ -437,15 +424,9 @@
   "verifyEmailSubtitle": "Envía un enlace de verificación a tu correo electrónico.",
   "verificationEmailSent": "Correo de verificación enviado.",
   "verificationEmailSendFailed": "No se pudo enviar el correo de verificación.",
-  "googleReauthOptional": "Opcional: las cuentas solo de Google pueden volver a autenticarse con Google.",
-  "signInWithGoogleAgain": "Volver a iniciar sesión con Google",
-  "googleSignInComplete": "Inicio de sesión con Google completado.",
   "signInWithApple": "Iniciar sesión con Apple",
   "appleSignInFailed": "No se pudo iniciar sesión con Apple.",
   "appleSignInUnavailable": "El inicio de sesión con Apple no está disponible en esta versión.",
   "appleSignInCanceled": "Se canceló el inicio de sesión con Apple.",
-  "appleReauthOptional": "Opcional: las cuentas solo de Apple pueden volver a autenticarse con Apple.",
-  "signInWithAppleAgain": "Volver a iniciar sesión con Apple",
-  "appleSignInComplete": "Inicio de sesión con Apple completado.",
   "websiteLabel": "Sitio web:"
 }

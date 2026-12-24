@@ -241,13 +241,13 @@ class MockAccountApiV2 extends _i1.Mock implements _i5.AccountApiV2 {
           as _i4.Future<_i2.ApiResponseV2<void>>);
 
   @override
-  _i4.Future<_i2.ApiResponseV2<void>> deleteAccount({String? idToken}) =>
+  _i4.Future<_i2.ApiResponseV2<void>> deleteAccount({String? password}) =>
       (super.noSuchMethod(
-            Invocation.method(#deleteAccount, [], {#idToken: idToken}),
+            Invocation.method(#deleteAccount, [], {#password: password}),
             returnValue: _i4.Future<_i2.ApiResponseV2<void>>.value(
               _FakeApiResponseV2_0<void>(
                 this,
-                Invocation.method(#deleteAccount, [], {#idToken: idToken}),
+                Invocation.method(#deleteAccount, [], {#password: password}),
               ),
             ),
           )

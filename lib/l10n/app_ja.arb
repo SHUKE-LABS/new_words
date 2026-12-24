@@ -160,15 +160,9 @@
   "deletingAccount": "アカウントを削除中...",
   "accountDeletedSuccessfully": "アカウントが正常に削除されました",
   "accountDeletionFailed": "アカウントの削除に失敗しました",
-  "typeToConfirm": "削除を確認するには、下に\"I AGREE\"と入力してください：",
-  "typeIAgreeHere": "ここにI AGREEと入力",
-  "pleaseTypeExactText": "上記の正確なテキストを入力してください",
-  "confirmationTextMatches": "確認テキストが一致しました ✓",
-  "textMustMatchExactly": "テキストは正確に一致している必要があります（大文字小文字を区別）",
-  "finalWarningTitle": "これは最後の警告です！",
-  "deleteAccountPermanently": "アカウントを永久に削除",
-  "typeIAgreeToEnable": "削除を有効にするには\"I AGREE\"と入力",
-  "finalConfirmationQuestion": "アカウントを永久に削除してもよろしいですか？",
+  "deleteAccountPasswordPrompt": "削除を確認するにはパスワードを入力してください。",
+  "deleteAccountSubscriptionWarning": "アカウントを削除しても、App StoreまたはGoogle Playのサブスクリプションは解約されません。ストアで解約してください。",
+  "deleteAccountProfileLoadFailed": "アカウント情報を読み込めませんでした。もう一度お試しください。",
   "privacyPolicy": "プライバシーポリシー",
   "privacyPolicySubtitle": "情報の収集、使用、保護の方法について",
   "lastUpdated": "最終更新日",
@@ -408,13 +402,6 @@
       "version": { "type": "String" }
     }
   },
-  "pleaseTypeConfirmation": "削除を確認するには「{text}」と入力してください",
-  "@pleaseTypeConfirmation": {
-    "placeholders": {
-      "text": { "type": "String" }
-    }
-  },
-  "deletePermanentlyButton": "完全に削除",
   "loginRequired": "ログインが必要です",
   "loginRequiredMessage": "アカウントを削除するにはログインが必要です。先にログインしてください。",
   "reportContent": "報告",
@@ -437,15 +424,9 @@
   "verifyEmailSubtitle": "メールアドレスに確認リンクを送信します。",
   "verificationEmailSent": "確認メールを送信しました。",
   "verificationEmailSendFailed": "確認メールを送信できませんでした。",
-  "googleReauthOptional": "任意：Google のみのアカウントは Google で再認証できます。",
-  "signInWithGoogleAgain": "もう一度 Google でログイン",
-  "googleSignInComplete": "Google ログインが完了しました。",
   "signInWithApple": "Apple でサインイン",
   "appleSignInFailed": "Apple ログインに失敗しました。",
   "appleSignInUnavailable": "このビルドでは Apple ログインを利用できません。",
   "appleSignInCanceled": "Apple ログインをキャンセルしました。",
-  "appleReauthOptional": "任意：Apple のみのアカウントは Apple で再認証できます。",
-  "signInWithAppleAgain": "もう一度 Apple でログイン",
-  "appleSignInComplete": "Apple ログインが完了しました。",
   "websiteLabel": "ウェブサイト："
 }

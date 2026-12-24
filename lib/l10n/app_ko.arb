@@ -160,15 +160,9 @@
   "deletingAccount": "계정 삭제 중...",
   "accountDeletedSuccessfully": "계정이 성공적으로 삭제되었습니다",
   "accountDeletionFailed": "계정 삭제 실패",
-  "typeToConfirm": "삭제를 확인하려면 아래에 \"I AGREE\"를 입력하세요:",
-  "typeIAgreeHere": "여기에 I AGREE 입력",
-  "pleaseTypeExactText": "위의 정확한 텍스트를 입력해 주세요",
-  "confirmationTextMatches": "확인 텍스트가 일치합니다 ✓",
-  "textMustMatchExactly": "텍스트가 정확히 일치해야 합니다(대소문자 구분)",
-  "finalWarningTitle": "이것이 마지막 경고입니다!",
-  "deleteAccountPermanently": "계정 영구 삭제",
-  "typeIAgreeToEnable": "삭제를 활성화하려면 \"I AGREE\" 입력",
-  "finalConfirmationQuestion": "정말로 계정을 영구적으로 삭제하시겠습니까?",
+  "deleteAccountPasswordPrompt": "삭제를 확인하려면 비밀번호를 입력하세요.",
+  "deleteAccountSubscriptionWarning": "계정을 삭제해도 App Store 또는 Google Play 구독은 취소되지 않습니다. 스토어에서 취소하세요.",
+  "deleteAccountProfileLoadFailed": "계정 정보를 불러오지 못했습니다. 다시 시도해 주세요.",
   "privacyPolicy": "개인정보 보호정책",
   "privacyPolicySubtitle": "정보 수집, 사용, 보호 방법 알아보기",
   "lastUpdated": "최종 업데이트",
@@ -408,13 +402,6 @@
       "version": { "type": "String" }
     }
   },
-  "pleaseTypeConfirmation": "삭제를 확인하려면 \"{text}\"를 입력하세요",
-  "@pleaseTypeConfirmation": {
-    "placeholders": {
-      "text": { "type": "String" }
-    }
-  },
-  "deletePermanentlyButton": "영구 삭제",
   "loginRequired": "로그인이 필요합니다",
   "loginRequiredMessage": "계정을 삭제하려면 로그인해야 합니다. 먼저 로그인하세요.",
   "reportContent": "신고",
@@ -437,15 +424,9 @@
   "verifyEmailSubtitle": "이메일 주소로 인증 링크를 보냅니다.",
   "verificationEmailSent": "인증 이메일을 보냈습니다.",
   "verificationEmailSendFailed": "인증 이메일을 보내지 못했습니다.",
-  "googleReauthOptional": "선택 사항: Google 전용 계정은 Google로 다시 인증할 수 있습니다.",
-  "signInWithGoogleAgain": "Google로 다시 로그인",
-  "googleSignInComplete": "Google 로그인이 완료되었습니다.",
   "signInWithApple": "Apple로 로그인",
   "appleSignInFailed": "Apple 로그인에 실패했습니다.",
   "appleSignInUnavailable": "이 빌드에서는 Apple 로그인을 사용할 수 없습니다.",
   "appleSignInCanceled": "Apple 로그인을 취소했습니다.",
-  "appleReauthOptional": "선택 사항: Apple 전용 계정은 Apple로 다시 인증할 수 있습니다.",
-  "signInWithAppleAgain": "Apple로 다시 로그인",
-  "appleSignInComplete": "Apple 로그인이 완료되었습니다.",
   "websiteLabel": "웹사이트:"
 }
