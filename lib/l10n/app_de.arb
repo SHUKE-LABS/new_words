@@ -9,6 +9,7 @@
   "anErrorOccurred": "Ein Fehler ist aufgetreten",
   "pleaseEnterEmailAndPassword": "Bitte geben Sie E-Mail und Passwort ein",
   "settingsTitle": "Einstellungen",
+  "accountCardTitle": "Angemeldetes Konto",
   "nativeLanguage": "Muttersprache",
   "learningLanguage": "Lernsprache",
   "readAloudVoice": "Vorlesestimme",
@@ -163,6 +164,12 @@
   "deleteAccountPasswordPrompt": "Geben Sie Ihr Passwort ein, um die Löschung zu bestätigen.",
   "deleteAccountSubscriptionWarning": "Durch das Löschen Ihres Kontos wird ein Abonnement im App Store oder bei Google Play nicht gekündigt. Kündigen Sie es im jeweiligen Store.",
   "deleteAccountProfileLoadFailed": "Kontodaten konnten nicht geladen werden. Bitte versuchen Sie es erneut.",
+  "deleteAccountEmail": "Zu löschendes Konto: {email}",
+  "@deleteAccountEmail": {
+    "placeholders": {
+      "email": { "type": "String" }
+    }
+  },
   "privacyPolicy": "Datenschutzerklärung",
   "privacyPolicySubtitle": "Erfahren Sie, wie wir Ihre Informationen sammeln, verwenden und schützen",
   "lastUpdated": "Zuletzt aktualisiert",

@@ -68,8 +68,10 @@ class _FakeAccountService extends AccountServiceV2 {
   User? profile;
   Object? profileError;
   int profileCalls = 0;
+  final List<Completer<User>> deferredProfiles = [];
   int sendVerificationEmailCalls = 0;
   Object? sendVerificationEmailError;
+  String? loginToken;
 
   @override
   Future<void> deleteAccount({String? password}) async {
@@ -83,10 +85,18 @@ class _FakeAccountService extends AccountServiceV2 {
   @override
   Future<User> getMyProfile() async {
     profileCalls++;
+    if (deferredProfiles.isNotEmpty) {
+      return deferredProfiles.removeAt(0).future;
+    }
     final error = profileError;
     if (error != null) throw error;
     return profile ??
         User(email: 'user@example.com', createdAt: 0, emailVerified: true);
+  }
+
+  @override
+  Future<void> login(String email, String password) async {
+    UserSession().token = loginToken ?? email;
   }
 
   @override
@@ -137,7 +147,7 @@ void main() {
     UserSession().languageSetupCompleted = null;
   });
 
-  Future<void> pumpSettings(
+  Future<AuthProvider> pumpSettings(
     WidgetTester tester,
     _FakeAccountService accountService, {
     bool authenticated = false,
@@ -146,6 +156,7 @@ void main() {
     SharedPreferences.setMockInitialValues(
       authenticated ? {StorageKeys.accessToken: 'test-token'} : {},
     );
+    final authProvider = AuthProvider();
     tester.view.physicalSize = const Size(900, 1400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() {
@@ -156,7 +167,7 @@ void main() {
     await tester.pumpWidget(
       MultiProvider(
         providers: [
-          ChangeNotifierProvider(create: (_) => AuthProvider()),
+          ChangeNotifierProvider.value(value: authProvider),
           ChangeNotifierProvider(create: (_) => LocaleProvider()),
           ChangeNotifierProvider(create: (_) => ThemeModeProvider()),
         ],
@@ -179,6 +190,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    return authProvider;
   }
 
   Future<void> pumpDeleteAccount(
@@ -270,6 +282,83 @@ void main() {
     await tester.tap(find.text('Privacy Policy'));
     await tester.pumpAndSettle();
     expect(find.text('privacy destination'), findsOneWidget);
+  });
+
+  testWidgets('shows the signed-in email in the first card without overflow', (
+    tester,
+  ) async {
+    const email =
+        'very-long-private-relay-address-for-account-1234567890@privaterelay.appleid.com';
+    final accountService = _FakeAccountService()
+      ..profile = User(email: email, createdAt: 0);
+    await pumpSettings(tester, accountService, authenticated: true);
+
+    tester.view.physicalSize = const Size(320, 900);
+    await tester.pumpAndSettle();
+
+    final titles = tester
+        .widgetList<ListTile>(find.byType(ListTile))
+        .map((tile) => (tile.title as Text).data)
+        .whereType<String>()
+        .toList();
+    expect(titles.first, 'Signed-in account');
+    expect(find.text(email), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('hides the account card for an empty profile', (tester) async {
+    final emptyProfileService = _FakeAccountService()
+      ..profile = User(email: '', createdAt: 0);
+    await pumpSettings(tester, emptyProfileService, authenticated: true);
+
+    expect(find.text('Signed-in account'), findsNothing);
+    expect(find.text('App Language'), findsOneWidget);
+  });
+
+  testWidgets('hides the account card when the profile fails to load', (
+    tester,
+  ) async {
+    final failedProfileService = _FakeAccountService()
+      ..profileError = StateError('profile unavailable');
+    await pumpSettings(tester, failedProfileService, authenticated: true);
+
+    expect(find.text('Signed-in account'), findsNothing);
+    expect(find.text('App Language'), findsOneWidget);
+  });
+
+  testWidgets('reloads the account profile and rejects stale responses', (
+    tester,
+  ) async {
+    final accountService = _FakeAccountService()
+      ..profile = User(email: 'first@example.com', createdAt: 0);
+    final authProvider = await pumpSettings(
+      tester,
+      accountService,
+      authenticated: true,
+    );
+    expect(find.text('first@example.com'), findsOneWidget);
+
+    final staleProfile = Completer<User>();
+    accountService.deferredProfiles.add(staleProfile);
+    accountService.loginToken = 'token-second';
+    accountService.profile = User(email: 'second@example.com', createdAt: 0);
+    await authProvider.logout();
+    await authProvider.login('second@example.com', 'password');
+    await tester.pump();
+
+    accountService.loginToken = 'token-third';
+    accountService.profile = User(email: 'third@example.com', createdAt: 0);
+    await authProvider.logout();
+    await authProvider.login('third@example.com', 'password');
+    await tester.pumpAndSettle();
+
+    expect(find.text('third@example.com'), findsOneWidget);
+    staleProfile.complete(User(email: 'stale@example.com', createdAt: 0));
+    await tester.pumpAndSettle();
+
+    expect(find.text('third@example.com'), findsOneWidget);
+    expect(find.text('stale@example.com'), findsNothing);
+    expect(accountService.profileCalls, 3);
   });
 
   testWidgets('Dark theme selection updates MaterialApp and palette', (
@@ -437,6 +526,7 @@ void main() {
 
     await tester.tap(find.widgetWithText(ListTile, 'Delete Account'));
     await tester.pumpAndSettle();
+    expect(find.text('Account to delete: user@example.com'), findsOneWidget);
     expect(find.text('The following data will be deleted:'), findsOneWidget);
     expect(
       find.text('• Account information (email, password)'),
