@@ -352,23 +352,47 @@ class VocabularyProvider extends AuthAwareProvider {
         newExplanationId,
       );
 
-      // Update cache - this is enough for detail screen to show correct default
-      for (final response in _explanationsCache.values) {
-        if (response.explanations.any((e) => e.id == newExplanationId)) {
+      for (final MapEntry(:key, value: response)
+          in _explanationsCache.entries) {
+        for (final explanation in response.explanations) {
+          if (explanation.id != newExplanationId) continue;
           response.userDefaultExplanationId = newExplanationId;
+          _replaceListEntry(key, explanation);
         }
       }
-
-      // Note: We intentionally DON'T update _words list here because:
-      // 1. Different explanations have different updatedAt timestamps
-      // 2. Replacing would change the date grouping and make word "disappear"
-      // 3. The word list shows user's interaction history, not explanation history
-      // 4. Next time user refreshes the list, backend will return correct data
 
       notifyListeners();
     } catch (e) {
       rethrow;
     }
+  }
+
+  /// Puts [explanation] in the list entry of the word identified by [key].
+  ///
+  /// The server knows the learner's word by its preferred explanation, so the
+  /// entry needs that ID for deleting and re-adding to find the word. The
+  /// timestamps stay: they record when the learner used the word, and the list
+  /// groups by them.
+  void _replaceListEntry(_ExplanationsKey key, WordExplanation explanation) {
+    final index = _words.indexWhere((word) => _keyFor(word) == key);
+    if (index == -1) return;
+
+    final entry = _words[index];
+    _words[index] = WordExplanation(
+      id: explanation.id,
+      wordCollectionId: explanation.wordCollectionId,
+      wordText: explanation.wordText,
+      learningLanguage: explanation.learningLanguage,
+      explanationLanguage: explanation.explanationLanguage,
+      markdownExplanation: explanation.markdownExplanation,
+      speechRanges: explanation.speechRanges,
+      pronunciation: explanation.pronunciation,
+      definitions: explanation.definitions,
+      examples: explanation.examples,
+      createdAt: entry.createdAt,
+      updatedAt: entry.updatedAt,
+      providerModelName: explanation.providerModelName,
+    );
   }
 
   /// Clear all cached data when user logs out
