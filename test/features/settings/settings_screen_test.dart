@@ -537,6 +537,7 @@ void main() {
     expect(find.text('• User settings and preferences'), findsOneWidget);
     expect(find.text('• Your vocabulary words and progress'), findsOneWidget);
     expect(find.text('• Your favorites'), findsOneWidget);
+    expect(find.text('• Your stories and favorites'), findsNothing);
     expect(find.text('• Learning progress and statistics'), findsOneWidget);
     expect(
       find.text(

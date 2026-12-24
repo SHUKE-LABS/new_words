@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:new_words/features/legal/presentation/privacy_policy_screen.dart';
@@ -75,5 +77,16 @@ void main() {
       find.text('Website: https://newwords.shukebeta.com'),
       findsOneWidget,
     );
+  });
+
+  test('web policy states the same deletion terms and date as the app', () {
+    final html = File(
+      'web/privacy-policy/index.html',
+    ).readAsStringSync().replaceAll(RegExp(r'\s+'), ' ');
+    final english = lookupAppLocalizations(const Locale('en'));
+
+    expect(html, contains('<strong>Last Updated:</strong> December 25, 2026'));
+    expect(html, contains('<li> ${english.deleteYourAccount} </li>'));
+    expect(html, contains('<p> ${english.accountDeletionDescription} </p>'));
   });
 }
