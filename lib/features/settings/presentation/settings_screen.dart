@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:new_words/app_config.dart';
 import 'package:new_words/common/foundation/service_exceptions.dart';
 import 'package:new_words/entities/user.dart';
+import 'package:new_words/entities/subscription_tier.dart';
 import 'package:new_words/providers/auth_provider.dart';
 import 'package:new_words/providers/locale_provider.dart';
 import 'package:new_words/providers/theme_mode_provider.dart';
@@ -248,6 +249,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
       case ThemeMode.dark:
         return localizations.themeModeDark;
     }
+  }
+
+  String _subscriptionLabel(
+    SubscriptionProvider? subscription,
+    AppLocalizations localizations,
+  ) {
+    final status = subscription?.subscriptionStatus;
+    if (status == null || !status.isPremium) {
+      return localizations.subscriptionFreePlan;
+    }
+    return switch (status.premiumPeriod) {
+      SubscriptionTier.monthly => localizations.subscriptionPremiumMonthly,
+      SubscriptionTier.yearly => localizations.subscriptionPremiumYearly,
+      _ => localizations.subscriptionPremiumPlan,
+    };
   }
 
   Widget _dialogTitle(
@@ -700,9 +716,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   _SettingsTile(
                     icon: Icons.workspace_premium,
                     title: localizations.subscriptionSettingsEntry,
-                    subtitle: (subscription?.hasPremiumFeatures ?? false)
-                        ? localizations.subscriptionPremiumPlan
-                        : localizations.subscriptionFreePlan,
+                    subtitle: _subscriptionLabel(subscription, localizations),
                     onTap: () => Navigator.of(
                       context,
                     ).pushNamed(Routes.subscriptionPaywall),
