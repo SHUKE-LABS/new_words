@@ -36,7 +36,7 @@ Evidence: `lib/common/constants/storage_keys.dart`, `lib/providers/auth_provider
 
 ### Account deletion
 
-An authenticated user can permanently request account deletion from the in-app account-deletion flow. The request uses the account deletion endpoint; the app also exposes the deletion route for the public web/deep-link flow.
+An authenticated user can permanently request account deletion from the in-app account-deletion flow. The request uses the account deletion endpoint; the app also exposes the deletion route for the public web/deep-link flow. The account, word list, progress, favorites and settings are deleted. AI-written stories and explanations stay, with nothing that links them to the person.
 
 Evidence: `lib/features/settings/presentation/delete_account_screen.dart`, `lib/common/constants/routes.dart` (`/account/delete`), and `lib/apis/account_api_v2.dart` (`/account/delete`).
 
@@ -67,4 +67,4 @@ Evidence: `pubspec.yaml`, `lib/features/legal/presentation/privacy_policy_screen
 
 ## Retention and deletion note
 
-The repository exposes account deletion but does not specify a server retention period. The operator should confirm backend deletion and any legal retention obligations before submitting store forms; this draft does not promise an unsupported deletion timeline.
+The deletion screen and both privacy policies state that AI-written stories and explanations stay after account deletion, unlinked from the person. The repository does not specify a server retention period. The operator should confirm backend deletion and any legal retention obligations before submitting store forms; this draft does not promise an unsupported deletion timeline.

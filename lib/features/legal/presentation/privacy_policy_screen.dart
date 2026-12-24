@@ -52,7 +52,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      '${localizations.lastUpdated}: December 24, 2026',
+                      '${localizations.lastUpdated}: December 25, 2026',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: colors.muted,
                         fontStyle: FontStyle.italic,
