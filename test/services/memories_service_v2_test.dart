@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:new_words/apis/vocabulary_api_v2.dart';
+import 'package:new_words/entities/review.dart';
 import 'package:new_words/entities/word_explanation.dart';
 import 'package:new_words/entities/user_settings.dart';
 import 'package:new_words/common/constants/setting_keys.dart';
@@ -31,6 +32,69 @@ void main() {
 
     tearDown(() {
       UserSession().userSettings = null;
+    });
+
+    group('review', () {
+      setUp(() {
+        UserSession().userSettings = [
+          UserSettings(
+            id: 1,
+            userId: 1,
+            settingName: SettingKeys.timezone,
+            settingValue: 'Pacific/Kiritimati',
+          ),
+        ];
+      });
+
+      test('uses the configured timezone for the queue and grades', () async {
+        when(mockVocabularyApi.getDueReviews(any)).thenAnswer(
+          (_) async => ApiResponseV2.success(
+            const DueReview(dueTodayCount: 0, items: []),
+          ),
+        );
+        const state = WordReviewState(
+          wordExplanationId: 7,
+          reviewLevel: 1,
+          seenCount: 1,
+          nextDueDate: 20261228,
+        );
+        when(
+          mockVocabularyApi.gradeReview(any, any, any),
+        ).thenAnswer((_) async => ApiResponseV2.success(state));
+
+        expect((await memoriesService.getDueReviews()).dueTodayCount, 0);
+        expect(
+          await memoriesService.gradeReview(7, ReviewGrade.gotIt),
+          same(state),
+        );
+
+        verify(mockVocabularyApi.getDueReviews('Pacific/Kiritimati')).called(1);
+        verify(
+          mockVocabularyApi.gradeReview(
+            7,
+            ReviewGrade.gotIt,
+            'Pacific/Kiritimati',
+          ),
+        ).called(1);
+      });
+
+      test('failures surface as service exceptions', () async {
+        when(
+          mockVocabularyApi.getDueReviews(any),
+        ).thenThrow(const ApiBusinessException('Client error (404)'));
+        when(mockVocabularyApi.gradeReview(any, any, any)).thenAnswer(
+          (_) async => ApiResponseV2.error('User word not found'),
+        );
+
+        await expectLater(
+          memoriesService.getDueReviews(),
+          throwsA(isA<ApiBusinessException>()),
+        );
+        await expectLater(
+          memoriesService.gradeReview(7, ReviewGrade.again),
+          throwsA(isA<ServiceException>()),
+        );
+      });
     });
 
     group('getSpacedRepetitionWords', () {

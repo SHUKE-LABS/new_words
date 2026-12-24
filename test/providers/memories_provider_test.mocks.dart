@@ -3,13 +3,14 @@
 // Do not manually edit this file.
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
-import 'dart:async' as _i2;
+import 'dart:async' as _i3;
 
 import 'package:mockito/mockito.dart' as _i1;
-import 'package:mockito/src/dummies.dart' as _i6;
-import 'package:new_words/common/foundation/foundation.dart' as _i5;
-import 'package:new_words/entities/word_explanation.dart' as _i4;
-import 'package:new_words/services/memories_service_v2.dart' as _i3;
+import 'package:mockito/src/dummies.dart' as _i7;
+import 'package:new_words/common/foundation/foundation.dart' as _i6;
+import 'package:new_words/entities/review.dart' as _i2;
+import 'package:new_words/entities/word_explanation.dart' as _i5;
+import 'package:new_words/services/memories_service_v2.dart' as _i4;
 
 // ignore_for_file: type=lint
 // ignore_for_file: avoid_redundant_argument_values
@@ -26,44 +27,81 @@ import 'package:new_words/services/memories_service_v2.dart' as _i3;
 // ignore_for_file: subtype_of_sealed_class
 // ignore_for_file: invalid_use_of_internal_member
 
-class _FakeFuture_0<T1> extends _i1.SmartFake implements _i2.Future<T1> {
-  _FakeFuture_0(Object parent, Invocation parentInvocation)
+class _FakeDueReview_0 extends _i1.SmartFake implements _i2.DueReview {
+  _FakeDueReview_0(Object parent, Invocation parentInvocation)
+    : super(parent, parentInvocation);
+}
+
+class _FakeWordReviewState_1 extends _i1.SmartFake
+    implements _i2.WordReviewState {
+  _FakeWordReviewState_1(Object parent, Invocation parentInvocation)
+    : super(parent, parentInvocation);
+}
+
+class _FakeFuture_2<T1> extends _i1.SmartFake implements _i3.Future<T1> {
+  _FakeFuture_2(Object parent, Invocation parentInvocation)
     : super(parent, parentInvocation);
 }
 
 /// A class which mocks [MemoriesServiceV2].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockMemoriesServiceV2 extends _i1.Mock implements _i3.MemoriesServiceV2 {
+class MockMemoriesServiceV2 extends _i1.Mock implements _i4.MemoriesServiceV2 {
   MockMemoriesServiceV2() {
     _i1.throwOnMissingStub(this);
   }
 
   @override
-  _i2.Future<List<_i4.WordExplanation>> getSpacedRepetitionWords() =>
+  _i3.Future<List<_i5.WordExplanation>> getSpacedRepetitionWords() =>
       (super.noSuchMethod(
             Invocation.method(#getSpacedRepetitionWords, []),
-            returnValue: _i2.Future<List<_i4.WordExplanation>>.value(
-              <_i4.WordExplanation>[],
+            returnValue: _i3.Future<List<_i5.WordExplanation>>.value(
+              <_i5.WordExplanation>[],
             ),
           )
-          as _i2.Future<List<_i4.WordExplanation>>);
+          as _i3.Future<List<_i5.WordExplanation>>);
 
   @override
-  _i2.Future<List<_i4.WordExplanation>> getWordsFromDate(DateTime? date) =>
+  _i3.Future<List<_i5.WordExplanation>> getWordsFromDate(DateTime? date) =>
       (super.noSuchMethod(
             Invocation.method(#getWordsFromDate, [date]),
-            returnValue: _i2.Future<List<_i4.WordExplanation>>.value(
-              <_i4.WordExplanation>[],
+            returnValue: _i3.Future<List<_i5.WordExplanation>>.value(
+              <_i5.WordExplanation>[],
             ),
           )
-          as _i2.Future<List<_i4.WordExplanation>>);
+          as _i3.Future<List<_i5.WordExplanation>>);
 
   @override
-  T processResponse<T>(_i5.ApiResponseV2<T>? response) =>
+  _i3.Future<_i2.DueReview> getDueReviews() =>
+      (super.noSuchMethod(
+            Invocation.method(#getDueReviews, []),
+            returnValue: _i3.Future<_i2.DueReview>.value(
+              _FakeDueReview_0(this, Invocation.method(#getDueReviews, [])),
+            ),
+          )
+          as _i3.Future<_i2.DueReview>);
+
+  @override
+  _i3.Future<_i2.WordReviewState> gradeReview(
+    int? wordExplanationId,
+    _i2.ReviewGrade? grade,
+  ) =>
+      (super.noSuchMethod(
+            Invocation.method(#gradeReview, [wordExplanationId, grade]),
+            returnValue: _i3.Future<_i2.WordReviewState>.value(
+              _FakeWordReviewState_1(
+                this,
+                Invocation.method(#gradeReview, [wordExplanationId, grade]),
+              ),
+            ),
+          )
+          as _i3.Future<_i2.WordReviewState>);
+
+  @override
+  T processResponse<T>(_i6.ApiResponseV2<T>? response) =>
       (super.noSuchMethod(
             Invocation.method(#processResponse, [response]),
-            returnValue: _i6.dummyValue<T>(
+            returnValue: _i7.dummyValue<T>(
               this,
               Invocation.method(#processResponse, [response]),
             ),
@@ -71,7 +109,7 @@ class MockMemoriesServiceV2 extends _i1.Mock implements _i3.MemoriesServiceV2 {
           as T);
 
   @override
-  void processVoidResponse(_i5.ApiResponseV2<void>? response) =>
+  void processVoidResponse(_i6.ApiResponseV2<void>? response) =>
       super.noSuchMethod(
         Invocation.method(#processVoidResponse, [response]),
         returnValueForMissingStub: null,
@@ -79,15 +117,15 @@ class MockMemoriesServiceV2 extends _i1.Mock implements _i3.MemoriesServiceV2 {
 
   @override
   T processResponseWithCustomError<T>(
-    _i5.ApiResponseV2<T>? response,
-    _i5.ServiceException Function(String?, int?, int?)? errorFactory,
+    _i6.ApiResponseV2<T>? response,
+    _i6.ServiceException Function(String?, int?, int?)? errorFactory,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#processResponseWithCustomError, [
               response,
               errorFactory,
             ]),
-            returnValue: _i6.dummyValue<T>(
+            returnValue: _i7.dummyValue<T>(
               this,
               Invocation.method(#processResponseWithCustomError, [
                 response,
@@ -98,34 +136,34 @@ class MockMemoriesServiceV2 extends _i1.Mock implements _i3.MemoriesServiceV2 {
           as T);
 
   @override
-  _i2.Future<T> safeApiCall<T>(_i2.Future<_i5.ApiResponseV2<T>>? apiCall) =>
+  _i3.Future<T> safeApiCall<T>(_i3.Future<_i6.ApiResponseV2<T>>? apiCall) =>
       (super.noSuchMethod(
             Invocation.method(#safeApiCall, [apiCall]),
             returnValue:
-                _i6.ifNotNull(
-                  _i6.dummyValueOrNull<T>(
+                _i7.ifNotNull(
+                  _i7.dummyValueOrNull<T>(
                     this,
                     Invocation.method(#safeApiCall, [apiCall]),
                   ),
-                  (T v) => _i2.Future<T>.value(v),
+                  (T v) => _i3.Future<T>.value(v),
                 ) ??
-                _FakeFuture_0<T>(
+                _FakeFuture_2<T>(
                   this,
                   Invocation.method(#safeApiCall, [apiCall]),
                 ),
           )
-          as _i2.Future<T>);
+          as _i3.Future<T>);
 
   @override
-  _i2.Future<void> safeVoidApiCall(
-    _i2.Future<_i5.ApiResponseV2<void>>? apiCall,
+  _i3.Future<void> safeVoidApiCall(
+    _i3.Future<_i6.ApiResponseV2<void>>? apiCall,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#safeVoidApiCall, [apiCall]),
-            returnValue: _i2.Future<void>.value(),
-            returnValueForMissingStub: _i2.Future<void>.value(),
+            returnValue: _i3.Future<void>.value(),
+            returnValueForMissingStub: _i3.Future<void>.value(),
           )
-          as _i2.Future<void>);
+          as _i3.Future<void>);
 
   @override
   R transformData<T, R>(
@@ -139,7 +177,7 @@ class MockMemoriesServiceV2 extends _i1.Mock implements _i3.MemoriesServiceV2 {
               [data, transformer],
               {#operationName: operationName},
             ),
-            returnValue: _i6.dummyValue<R>(
+            returnValue: _i7.dummyValue<R>(
               this,
               Invocation.method(
                 #transformData,
@@ -154,7 +192,7 @@ class MockMemoriesServiceV2 extends _i1.Mock implements _i3.MemoriesServiceV2 {
   String createErrorMessage(String? operation, String? details) =>
       (super.noSuchMethod(
             Invocation.method(#createErrorMessage, [operation, details]),
-            returnValue: _i6.dummyValue<String>(
+            returnValue: _i7.dummyValue<String>(
               this,
               Invocation.method(#createErrorMessage, [operation, details]),
             ),
@@ -173,7 +211,7 @@ class MockMemoriesServiceV2 extends _i1.Mock implements _i3.MemoriesServiceV2 {
       );
 
   @override
-  void logError(String? operation, _i5.ServiceException? error) =>
+  void logError(String? operation, _i6.ServiceException? error) =>
       super.noSuchMethod(
         Invocation.method(#logError, [operation, error]),
         returnValueForMissingStub: null,

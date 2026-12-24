@@ -78,6 +78,29 @@
       "count": { "type": "int" }
     }
   },
+  "reviewProgress": "Wiederholung · {current} von {total}",
+  "@reviewProgress": {
+    "placeholders": {
+      "current": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "reviewShowExplanation": "Erklärung anzeigen",
+  "reviewGradeAgain": "Nochmal",
+  "reviewGradeGotIt": "Gewusst",
+  "reviewComplete": "Wiederholung abgeschlossen",
+  "wordSeenCount": "{count}× gesehen",
+  "@wordSeenCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "wordFamiliarity": "Vertrautheit {level} von 5",
+  "@wordFamiliarity": {
+    "placeholders": {
+      "level": { "type": "int" }
+    }
+  },
   "addNewWordTooltip": "Neues Wort hinzufügen",
   "quickAddWordAction": "Wort hinzufügen",
   "myStoriesTab": "Meine Geschichten",

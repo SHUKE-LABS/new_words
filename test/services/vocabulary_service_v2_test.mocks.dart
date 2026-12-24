@@ -10,9 +10,10 @@ import 'package:mockito/mockito.dart' as _i1;
 import 'package:new_words/apis/vocabulary_api_v2.dart' as _i4;
 import 'package:new_words/common/foundation/foundation.dart' as _i2;
 import 'package:new_words/entities/add_word_request.dart' as _i7;
-import 'package:new_words/entities/explanations_response.dart' as _i10;
+import 'package:new_words/entities/explanations_response.dart' as _i11;
 import 'package:new_words/entities/lookup_word_response.dart' as _i8;
 import 'package:new_words/entities/page_data.dart' as _i9;
+import 'package:new_words/entities/review.dart' as _i10;
 import 'package:new_words/entities/word_explanation.dart' as _i6;
 
 // ignore_for_file: type=lint
@@ -182,7 +183,48 @@ class MockVocabularyApiV2 extends _i1.Mock implements _i4.VocabularyApiV2 {
           as _i5.Future<_i2.ApiResponseV2<List<_i6.WordExplanation>>>);
 
   @override
-  _i5.Future<_i2.ApiResponseV2<_i10.ExplanationsResponse>>
+  _i5.Future<_i2.ApiResponseV2<_i10.DueReview>> getDueReviews(
+    String? localTimezone,
+  ) =>
+      (super.noSuchMethod(
+            Invocation.method(#getDueReviews, [localTimezone]),
+            returnValue: _i5.Future<_i2.ApiResponseV2<_i10.DueReview>>.value(
+              _FakeApiResponseV2_0<_i10.DueReview>(
+                this,
+                Invocation.method(#getDueReviews, [localTimezone]),
+              ),
+            ),
+          )
+          as _i5.Future<_i2.ApiResponseV2<_i10.DueReview>>);
+
+  @override
+  _i5.Future<_i2.ApiResponseV2<_i10.WordReviewState>> gradeReview(
+    int? wordExplanationId,
+    _i10.ReviewGrade? grade,
+    String? localTimezone,
+  ) =>
+      (super.noSuchMethod(
+            Invocation.method(#gradeReview, [
+              wordExplanationId,
+              grade,
+              localTimezone,
+            ]),
+            returnValue:
+                _i5.Future<_i2.ApiResponseV2<_i10.WordReviewState>>.value(
+                  _FakeApiResponseV2_0<_i10.WordReviewState>(
+                    this,
+                    Invocation.method(#gradeReview, [
+                      wordExplanationId,
+                      grade,
+                      localTimezone,
+                    ]),
+                  ),
+                ),
+          )
+          as _i5.Future<_i2.ApiResponseV2<_i10.WordReviewState>>);
+
+  @override
+  _i5.Future<_i2.ApiResponseV2<_i11.ExplanationsResponse>>
   getExplanationsForWord(
     int? wordCollectionId,
     String? learningLanguage,
@@ -195,8 +237,8 @@ class MockVocabularyApiV2 extends _i1.Mock implements _i4.VocabularyApiV2 {
               explanationLanguage,
             ]),
             returnValue:
-                _i5.Future<_i2.ApiResponseV2<_i10.ExplanationsResponse>>.value(
-                  _FakeApiResponseV2_0<_i10.ExplanationsResponse>(
+                _i5.Future<_i2.ApiResponseV2<_i11.ExplanationsResponse>>.value(
+                  _FakeApiResponseV2_0<_i11.ExplanationsResponse>(
                     this,
                     Invocation.method(#getExplanationsForWord, [
                       wordCollectionId,
@@ -206,7 +248,7 @@ class MockVocabularyApiV2 extends _i1.Mock implements _i4.VocabularyApiV2 {
                   ),
                 ),
           )
-          as _i5.Future<_i2.ApiResponseV2<_i10.ExplanationsResponse>>);
+          as _i5.Future<_i2.ApiResponseV2<_i11.ExplanationsResponse>>);
 
   @override
   _i5.Future<_i2.ApiResponseV2<void>> switchExplanation(

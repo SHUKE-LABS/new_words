@@ -78,6 +78,29 @@
       "count": { "type": "int" }
     }
   },
+  "reviewProgress": "复习 · {current} / {total}",
+  "@reviewProgress": {
+    "placeholders": {
+      "current": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "reviewShowExplanation": "显示解释",
+  "reviewGradeAgain": "再来一次",
+  "reviewGradeGotIt": "记住了",
+  "reviewComplete": "复习完成",
+  "wordSeenCount": "已复习 {count} 次",
+  "@wordSeenCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "wordFamiliarity": "熟悉度 {level} / 5",
+  "@wordFamiliarity": {
+    "placeholders": {
+      "level": { "type": "int" }
+    }
+  },
   "addNewWordTooltip": "添加新单词",
   "quickAddWordAction": "记生词",
   "myStoriesTab": "我的故事",

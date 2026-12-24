@@ -1,6 +1,7 @@
 import 'package:new_words/apis/vocabulary_api_v2.dart';
 import 'package:new_words/app_config.dart';
 import 'package:new_words/common/foundation/foundation.dart';
+import 'package:new_words/entities/review.dart';
 import 'package:new_words/entities/word_explanation.dart';
 import 'package:new_words/utils/app_logger.dart';
 import 'package:new_words/utils/app_logger_interface.dart';
@@ -58,6 +59,51 @@ class MemoriesServiceV2 extends BaseService {
       final error = ServiceExceptionFactory.fromException(e);
       _logger.e('MemoriesServiceV2: getWordsFromDate failed: $e');
       logError('getWordsFromDate', error);
+      throw error;
+    }
+  }
+
+  /// Get today's review queue
+  Future<DueReview> getDueReviews() async {
+    _logger.d('MemoriesServiceV2: getDueReviews');
+    logOperation('getDueReviews');
+
+    try {
+      final response = await _vocabularyApi.getDueReviews(AppConfig.timezone);
+      return await processResponse(response);
+    } catch (e) {
+      final error = ServiceExceptionFactory.fromException(e);
+      _logger.e('MemoriesServiceV2: getDueReviews failed: $e');
+      logError('getDueReviews', error);
+      throw error;
+    }
+  }
+
+  /// Grade a word and return its new review state
+  Future<WordReviewState> gradeReview(
+    int wordExplanationId,
+    ReviewGrade grade,
+  ) async {
+    _logger.d('MemoriesServiceV2: gradeReview');
+    logOperation(
+      'gradeReview',
+      parameters: {
+        'wordExplanationId': wordExplanationId,
+        'grade': grade.apiValue,
+      },
+    );
+
+    try {
+      final response = await _vocabularyApi.gradeReview(
+        wordExplanationId,
+        grade,
+        AppConfig.timezone,
+      );
+      return await processResponse(response);
+    } catch (e) {
+      final error = ServiceExceptionFactory.fromException(e);
+      _logger.e('MemoriesServiceV2: gradeReview failed: $e');
+      logError('gradeReview', error);
       throw error;
     }
   }

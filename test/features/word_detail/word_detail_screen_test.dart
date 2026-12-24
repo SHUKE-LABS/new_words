@@ -10,11 +10,14 @@ import 'package:get_it/get_it.dart';
 import 'package:new_words/apis/vocabulary_api_v2.dart';
 import 'package:new_words/common/widgets/hedgehog.dart';
 import 'package:new_words/entities/explanations_response.dart';
+import 'package:new_words/entities/review.dart';
 import 'package:new_words/entities/word_explanation.dart';
 import 'package:new_words/features/add_word/widgets/add_word_fab.dart';
 import 'package:new_words/features/word_detail/presentation/word_detail_screen.dart';
 import 'package:new_words/generated/app_localizations.dart';
+import 'package:new_words/providers/memories_provider.dart';
 import 'package:new_words/providers/vocabulary_provider.dart';
+import 'package:new_words/services/memories_service_v2.dart';
 import 'package:new_words/services/tts_service.dart';
 import 'package:new_words/services/vocabulary_service_v2.dart';
 import 'package:new_words/theme/new_words_theme.dart';
@@ -51,6 +54,19 @@ class _FakeVocabularyService extends VocabularyServiceV2 {
     final failure = switchFailure;
     if (failure != null) throw failure;
     switchedExplanationId = explanationId;
+  }
+}
+
+class _FakeMemoriesService extends MemoriesServiceV2 {
+  _FakeMemoriesService({required this.reviewsAvailable})
+    : super(vocabularyApi: VocabularyApiV2(Dio()));
+
+  final bool reviewsAvailable;
+
+  @override
+  Future<DueReview> getDueReviews() async {
+    if (!reviewsAvailable) throw StateError('404');
+    return const DueReview(dueTodayCount: 0, items: []);
   }
 }
 
@@ -126,8 +142,12 @@ void main() {
     String learningLanguage = 'en',
     String explanationLanguage = 'zh',
     List<SpeechRange>? speechRanges,
+    int? reviewLevel,
+    int? seenCount,
   }) {
     return WordExplanation(
+      reviewLevel: reviewLevel,
+      seenCount: seenCount,
       id: id,
       wordCollectionId: 7,
       wordText: word,
@@ -922,5 +942,95 @@ void main() {
     expect(wordText.overflow, TextOverflow.ellipsis);
     expect(find.byTooltip('Pronounce word'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  group('review state', () {
+    Future<void> pump(
+      WidgetTester tester,
+      WordExplanation word, {
+      bool reviewsAvailable = true,
+    }) async {
+      final memories = MemoriesProvider(
+        _FakeMemoriesService(reviewsAvailable: reviewsAvailable),
+      );
+      await memories.loadDueReview();
+      final service = _FakeVocabularyService(
+        response: ExplanationsResponse(
+          // As the server answers: this endpoint has no review state.
+          explanations: [
+            explanation(id: 1, word: 'calm', markdown: 'loaded later'),
+          ],
+          userDefaultExplanationId: 1,
+        ),
+      );
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: memories,
+          child: wrap(initial: word, service: service),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('loaded later', findRichText: true),
+        findsOneWidget,
+      );
+    }
+
+    int filledDots(WidgetTester tester) {
+      return [for (var dot = 1; dot <= 5; dot++) dot].where((dot) {
+        final container = tester.widget<Container>(
+          find.byKey(Key('familiarity_dot_$dot')),
+        );
+        return (container.decoration! as BoxDecoration).color ==
+            NewWordsColors.light.accent;
+      }).length;
+    }
+
+    for (var level = 0; level <= 5; level++) {
+      testWidgets('shows $level filled dots and the seen count', (
+        tester,
+      ) async {
+        await pump(
+          tester,
+          explanation(
+            id: 1,
+            word: 'calm',
+            markdown: 'first',
+            reviewLevel: level,
+            seenCount: 4,
+          ),
+        );
+
+        expect(filledDots(tester), level);
+        expect(find.text('Seen 4×'), findsOneWidget);
+        expect(find.bySemanticsLabel('Familiarity $level of 5'), findsOneWidget);
+        expect(find.text('Again'), findsNothing);
+        expect(find.text('Got it'), findsNothing);
+      });
+    }
+
+    testWidgets('is hidden when the server omits the fields', (tester) async {
+      await pump(tester, explanation(id: 1, word: 'calm', markdown: 'first'));
+
+      expect(find.byKey(const Key('familiarity_dot_1')), findsNothing);
+      expect(find.textContaining('Seen'), findsNothing);
+    });
+
+    testWidgets('is hidden when the due endpoint is missing', (tester) async {
+      await pump(
+        tester,
+        explanation(
+          id: 1,
+          word: 'calm',
+          markdown: 'first',
+          reviewLevel: 3,
+          seenCount: 4,
+        ),
+        reviewsAvailable: false,
+      );
+
+      expect(find.byKey(const Key('familiarity_dot_1')), findsNothing);
+      expect(find.textContaining('Seen'), findsNothing);
+    });
   });
 }

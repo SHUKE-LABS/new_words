@@ -6,6 +6,7 @@ import 'package:new_words/common/foundation/foundation.dart';
 import 'package:new_words/entities/add_word_request.dart';
 import 'package:new_words/entities/explanations_response.dart';
 import 'package:new_words/entities/page_data.dart';
+import 'package:new_words/entities/review.dart';
 import 'package:new_words/entities/word_explanation.dart';
 import 'package:new_words/providers/vocabulary_provider.dart';
 import 'package:new_words/services/vocabulary_service_v2.dart';
@@ -257,6 +258,32 @@ void main() {
           'updatedAt': updatedAt,
         });
         expect(provider.words, [before, expected, otherPair, after]);
+      });
+
+      test('keeps the review state the word had', () async {
+        const state = WordReviewState(
+          wordExplanationId: 1,
+          reviewLevel: 2,
+          seenCount: 6,
+          nextDueDate: 20270101,
+          lastGradedDate: 20261225,
+        );
+        provider.applyReviewState(state);
+        expect(provider.words, [
+          before,
+          first.withReviewState(state),
+          otherPair,
+          after,
+        ]);
+
+        await provider.switchExplanation(100, 2);
+
+        final switched = provider.words[1];
+        expect(switched.id, 2);
+        expect(switched.reviewLevel, 2);
+        expect(switched.seenCount, 6);
+        expect(switched.nextDueDate, 20270101);
+        expect(switched.lastGradedDate, 20261225);
       });
 
       test('deletes the word by its new ID', () async {

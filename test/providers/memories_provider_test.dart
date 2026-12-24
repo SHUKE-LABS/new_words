@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
+import 'package:new_words/entities/review.dart';
 import 'package:new_words/entities/word_explanation.dart';
 import 'package:new_words/providers/memories_provider.dart';
 import 'package:new_words/services/memories_service_v2.dart';
@@ -34,6 +37,100 @@ void main() {
 
     tearDown(() {
       UserSession().userSettings = null;
+    });
+
+    group('review', () {
+      WordExplanation word(int id) => WordExplanation(
+        id: id,
+        wordCollectionId: id,
+        wordText: 'word-$id',
+        learningLanguage: 'en',
+        explanationLanguage: 'zh',
+        markdownExplanation: 'Explanation',
+        createdAt: 1700000000,
+        updatedAt: 1700000000,
+        reviewLevel: 0,
+        seenCount: 0,
+      );
+
+      test('an empty queue still means reviews are available', () async {
+        when(mockService.getDueReviews()).thenAnswer(
+          (_) async => const DueReview(dueTodayCount: 0, items: []),
+        );
+
+        await provider.loadDueReview();
+
+        expect(provider.dueReview?.dueTodayCount, 0);
+      });
+
+      test('a failure makes reviews unavailable, not browsing', () async {
+        when(mockService.getDueReviews()).thenAnswer(
+          (_) async => DueReview(dueTodayCount: 1, items: [word(1)]),
+        );
+        await provider.loadDueReview();
+        when(
+          mockService.getDueReviews(),
+        ).thenThrow(const ApiBusinessException('Client error (404)'));
+
+        await provider.loadDueReview();
+
+        expect(provider.dueReview, isNull);
+        expect(provider.memoriesError, isNull);
+      });
+
+      test('a load that a logout overtook is dropped', () async {
+        final pending = Completer<DueReview>();
+        when(mockService.getDueReviews()).thenAnswer((_) => pending.future);
+
+        final load = provider.loadDueReview();
+        provider.clearAllData();
+        pending.complete(DueReview(dueTodayCount: 1, items: [word(1)]));
+        await load;
+
+        expect(provider.dueReview, isNull);
+      });
+
+      test('a grade updates the held copies of that word only', () async {
+        when(
+          mockService.getSpacedRepetitionWords(),
+        ).thenAnswer((_) async => [word(1), word(2)]);
+        when(
+          mockService.getWordsFromDate(any),
+        ).thenAnswer((_) async => [word(1)]);
+        await provider.loadSpacedRepetitionWords();
+        await provider.loadWordsForDate(DateTime(2026, 12, 25));
+        when(mockService.gradeReview(1, ReviewGrade.gotIt)).thenAnswer(
+          (_) async => const WordReviewState(
+            wordExplanationId: 1,
+            reviewLevel: 1,
+            seenCount: 1,
+            nextDueDate: 20261228,
+            lastGradedDate: 20261225,
+          ),
+        );
+
+        await provider.gradeReview(word(1), ReviewGrade.gotIt);
+
+        expect(provider.memoryWords.map((w) => w.seenCount), [1, 0]);
+        expect(provider.dateWords.single.reviewLevel, 1);
+        expect(provider.dateWords.single.nextDueDate, 20261228);
+      });
+
+      test('a failed grade throws and changes nothing', () async {
+        when(
+          mockService.getSpacedRepetitionWords(),
+        ).thenAnswer((_) async => [word(1)]);
+        await provider.loadSpacedRepetitionWords();
+        when(
+          mockService.gradeReview(any, any),
+        ).thenThrow(const ApiBusinessException('rejected'));
+
+        await expectLater(
+          provider.gradeReview(word(1), ReviewGrade.again),
+          throwsA(isA<ApiBusinessException>()),
+        );
+        expect(provider.memoryWords, [word(1)]);
+      });
     });
 
     group('loadSpacedRepetitionWords', () {

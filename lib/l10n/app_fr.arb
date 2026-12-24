@@ -78,6 +78,29 @@
       "count": { "type": "int" }
     }
   },
+  "reviewProgress": "Révision · {current} sur {total}",
+  "@reviewProgress": {
+    "placeholders": {
+      "current": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "reviewShowExplanation": "Afficher l’explication",
+  "reviewGradeAgain": "À revoir",
+  "reviewGradeGotIt": "Je sais",
+  "reviewComplete": "Révision terminée",
+  "wordSeenCount": "Vu {count}×",
+  "@wordSeenCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "wordFamiliarity": "Familiarité {level} sur 5",
+  "@wordFamiliarity": {
+    "placeholders": {
+      "level": { "type": "int" }
+    }
+  },
   "addNewWordTooltip": "Ajouter un nouveau mot",
   "quickAddWordAction": "Ajouter un mot",
   "myStoriesTab": "Mes histoires",
