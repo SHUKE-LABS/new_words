@@ -104,7 +104,7 @@ class VocabularyProvider extends AuthAwareProvider {
         _totalWords = pageData.totalCount;
       }
     } on ServiceException catch (e) {
-      _listError = e.toString();
+      _listError = e.message;
     } catch (e) {
       _listError = e.toString();
     } finally {
@@ -311,7 +311,7 @@ class VocabularyProvider extends AuthAwareProvider {
     } on ServiceException catch (e) {
       _isRefreshing = false;
       notifyListeners();
-      return RefreshResult.error(e.toString());
+      return RefreshResult.error(e.message);
     } catch (e) {
       _isRefreshing = false;
       notifyListeners();
