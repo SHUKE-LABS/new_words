@@ -2,13 +2,14 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v1.38.7 … v1.35.0 (2026-12-24)
+## v1.39.0 … v1.35.0 (2026-12-24)
 
 ### Features
 - feat: simplify account deletion confirmation (#228)
 - feat(subscription): show premium billing period (#229)
 - feat(settings): show signed-in account email (#234)
 - feat: review due words with Again / Got it grading (#243) (#252)
+- feat(release): make per-merge APKs prereleases and promote store builds (#268)
 
 ### Fixes
 - fix(subscription): handle results during entitlement refresh (#227) (#230)
@@ -53,6 +54,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - ci: refresh the Gradle cache when pubspec.lock changes (#264) (#266)
 - release: v1.38.6
 - release: v1.38.7
+- release: v1.39.0
 
 ## v1.34.2 … v1.31.1 (2026-12-23)
 
