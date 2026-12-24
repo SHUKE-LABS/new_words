@@ -163,6 +163,22 @@ class AccountServiceV2 extends BaseService {
     }
   }
 
+  /// Ask for a password reset mail for [email], without being signed in.
+  ///
+  /// Success does not mean that [email] has an account.
+  Future<void> requestPasswordReset(String email) async {
+    logOperation('requestPasswordReset');
+
+    try {
+      final response = await _accountApi.requestPasswordReset(email);
+      processVoidResponse(response);
+    } catch (e) {
+      final error = ServiceExceptionFactory.fromException(e);
+      logError('requestPasswordReset', error);
+      throw error;
+    }
+  }
+
   /// Change user password
   Future<void> changePassword(
     String currentPassword,

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:new_words/common/constants/routes.dart';
 import 'package:new_words/common/widgets/hedgehog.dart';
 import 'package:new_words/features/auth/controllers/login_controller.dart';
+import 'package:new_words/features/auth/presentation/request_password_reset_screen.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/theme/new_words_theme.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
@@ -42,6 +43,16 @@ class _LoginScreenState extends State<LoginScreen> {
 
   void _navigateToRegister(BuildContext context) {
     Navigator.of(context).pushNamed(Routes.register);
+  }
+
+  void _navigateToPasswordReset(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => RequestPasswordResetScreen(
+          initialEmail: _controller.emailController.text,
+        ),
+      ),
+    );
   }
 
   @override
@@ -106,7 +117,15 @@ class _LoginScreenState extends State<LoginScreen> {
                   },
                   textInputAction: TextInputAction.done,
                 ),
-                const SizedBox(height: 20),
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: TextButton(
+                    style: TextButton.styleFrom(foregroundColor: colors.accent),
+                    onPressed: () => _navigateToPasswordReset(context),
+                    child: Text(localizations.forgotPassword),
+                  ),
+                ),
+                const SizedBox(height: 12),
                 if (_isSubmittingUI)
                   const CircularProgressIndicator()
                 else

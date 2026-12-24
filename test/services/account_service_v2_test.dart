@@ -436,6 +436,29 @@ API_BASE_URL=https://test.example.com
       });
     });
 
+    group('requestPasswordReset', () {
+      test('asks the account API for the mail', () async {
+        when(mockApi.requestPasswordReset(any)).thenAnswer(
+          (_) async => ApiResponseV2<void>.success(null, statusCode: 200),
+        );
+
+        await service.requestPasswordReset('test@example.com');
+
+        verify(mockApi.requestPasswordReset('test@example.com')).called(1);
+      });
+
+      test('throws when the API reports a failure', () async {
+        when(mockApi.requestPasswordReset(any)).thenAnswer(
+          (_) async => ApiResponseV2<void>.error('nope', statusCode: 200),
+        );
+
+        await expectLater(
+          service.requestPasswordReset('test@example.com'),
+          throwsA(isA<ApiBusinessException>()),
+        );
+      });
+    });
+
     group('changePassword', () {
       test('successfully changes password', () async {
         final apiResponse = ApiResponseV2<void>.success(null, statusCode: 200);

@@ -19,6 +19,8 @@ class ApiConstants {
   static const String userMyProfile = '/User/MyProfile';
   static const String accountSendVerificationEmail =
       '/Account/SendVerificationEmail';
+  static const String accountRequestPasswordReset =
+      '/Account/RequestPasswordReset';
   static const String accountChangePassword = '/account/changePassword';
   static const String accountUpdateLanguages = '/account/updateLanguages';
   static const String accountDelete = '/account/delete';
@@ -141,6 +143,7 @@ class ApiConstants {
     accountRefreshToken,
     userMyProfile,
     accountSendVerificationEmail,
+    accountRequestPasswordReset,
     accountChangePassword,
     accountUpdateLanguages,
     accountDelete,
@@ -206,6 +209,7 @@ class ApiConstants {
       accountRefreshToken,
       userMyProfile,
       accountSendVerificationEmail,
+      accountRequestPasswordReset,
       accountChangePassword,
       accountUpdateLanguages,
       accountDelete,
