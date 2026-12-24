@@ -114,6 +114,7 @@
   "defaultExplanationUpdated": "기본 설명이 업데이트되었습니다",
   "failedToUpdateDefault": "기본값 업데이트 실패",
   "newExplanationGenerated": "새로운 설명이 성공적으로 생성되었습니다",
+  "allModelsExplainedWord": "사용 가능한 모든 모델이 이미 이 단어를 설명했습니다.",
   "preferred": "선호",
   "setAsPreferred": "선호로 설정",
   "resetToAutoDetect": "자동 감지로 재설정",

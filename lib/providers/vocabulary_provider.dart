@@ -291,7 +291,10 @@ class VocabularyProvider extends AuthAwareProvider {
         // No refresh was needed - use backend message
         _isRefreshing = false;
         notifyListeners();
-        return RefreshResult.noUpdate(result.message ?? 'No update needed');
+        return RefreshResult.noUpdate(
+          result.message ?? 'No update needed',
+          errorCode: result.errorCode,
+        );
       }
 
       // Invalidate cache to force reload
@@ -425,12 +428,16 @@ class RefreshResult {
   final String message;
   final WordExplanation? updatedExplanation;
 
+  /// Backend business error code that explains why nothing was updated.
+  final int? errorCode;
+
   RefreshResult._(
     this.isSuccess,
     this.wasUpdated,
     this.message,
-    this.updatedExplanation,
-  );
+    this.updatedExplanation, {
+    this.errorCode,
+  });
 
   factory RefreshResult.success(WordExplanation explanation) {
     return RefreshResult._(
@@ -441,8 +448,8 @@ class RefreshResult {
     );
   }
 
-  factory RefreshResult.noUpdate(String message) {
-    return RefreshResult._(true, false, message, null);
+  factory RefreshResult.noUpdate(String message, {int? errorCode}) {
+    return RefreshResult._(true, false, message, null, errorCode: errorCode);
   }
 
   factory RefreshResult.error(String message) {

@@ -435,8 +435,32 @@ void main() {
 
         expect(result.wasUpdated, isFalse);
         expect(result.message, equals('No update needed'));
+        expect(result.errorCode, 1001);
 
         verify(mockApi.refreshExplanation(1)).called(1);
+      });
+
+      test('keeps the backend code of a thrown business error', () async {
+        when(mockApi.refreshExplanation(1)).thenThrow(
+          const ApiBusinessException('server text', backendErrorCode: 40901),
+        );
+
+        final result = await service.refreshExplanation(
+          WordExplanation(
+            id: 1,
+            wordCollectionId: 1,
+            wordText: 'test',
+            learningLanguage: 'en',
+            explanationLanguage: 'zh',
+            markdownExplanation: 'explanation',
+            createdAt: 1704067200,
+            updatedAt: 1704067200,
+          ),
+        );
+
+        expect(result.wasUpdated, isFalse);
+        expect(result.message, 'server text');
+        expect(result.errorCode, 40901);
       });
 
       test('throws DataException for invalid explanation ID', () async {

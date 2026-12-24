@@ -114,6 +114,7 @@
   "defaultExplanationUpdated": "Standarderklärung aktualisiert",
   "failedToUpdateDefault": "Fehler beim Aktualisieren der Standardeinstellung",
   "newExplanationGenerated": "Neue Erklärung erfolgreich generiert",
+  "allModelsExplainedWord": "Alle verfügbaren Modelle haben dieses Wort bereits erklärt.",
   "preferred": "Bevorzugt",
   "setAsPreferred": "Als bevorzugt festlegen",
   "resetToAutoDetect": "Auf automatische Erkennung zurücksetzen",

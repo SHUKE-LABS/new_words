@@ -54,6 +54,7 @@ class ApiConstants {
   static const String entitlementVerifyApple = '/Entitlement/VerifyApple';
 
   // Backend business error codes
+  static const int explanationModelsExhaustedErrorCode = 40901;
   static const int freeWordCapReachedErrorCode = 42901;
   static const int appleVerificationFailedErrorCode = 42902;
 

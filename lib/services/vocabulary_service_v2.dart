@@ -245,6 +245,7 @@ class VocabularyServiceV2 extends BaseService {
             response.errorCode! > 0) {
           return RefreshExplanationResult.noUpdate(
             response.errorMessage ?? 'No update needed',
+            errorCode: response.errorCode,
           );
         }
 
@@ -257,7 +258,10 @@ class VocabularyServiceV2 extends BaseService {
 
       // For backward compatibility, wrap certain errors as "no update needed"
       if (error is ApiBusinessException) {
-        return RefreshExplanationResult.noUpdate(error.message);
+        return RefreshExplanationResult.noUpdate(
+          error.message,
+          errorCode: error.errorCode,
+        );
       }
 
       throw error;
@@ -425,14 +429,27 @@ class RefreshExplanationResult {
   final String? message;
   final bool wasUpdated;
 
-  RefreshExplanationResult._(this.explanation, this.message, this.wasUpdated);
+  /// Backend business error code that explains why nothing was updated.
+  final int? errorCode;
+
+  RefreshExplanationResult._(
+    this.explanation,
+    this.message,
+    this.wasUpdated, {
+    this.errorCode,
+  });
 
   factory RefreshExplanationResult.updated(WordExplanation explanation) {
     return RefreshExplanationResult._(explanation, null, true);
   }
 
-  factory RefreshExplanationResult.noUpdate(String message) {
-    return RefreshExplanationResult._(null, message, false);
+  factory RefreshExplanationResult.noUpdate(String message, {int? errorCode}) {
+    return RefreshExplanationResult._(
+      null,
+      message,
+      false,
+      errorCode: errorCode,
+    );
   }
 
   @override
@@ -450,9 +467,10 @@ class RefreshExplanationResult {
     return other is RefreshExplanationResult &&
         other.explanation == explanation &&
         other.message == message &&
-        other.wasUpdated == wasUpdated;
+        other.wasUpdated == wasUpdated &&
+        other.errorCode == errorCode;
   }
 
   @override
-  int get hashCode => Object.hash(explanation, message, wasUpdated);
+  int get hashCode => Object.hash(explanation, message, wasUpdated, errorCode);
 }
