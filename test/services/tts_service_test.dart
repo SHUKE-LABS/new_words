@@ -1657,6 +1657,44 @@ void main() {
       expect(await service.voicesForLanguage('zh-TW'), isEmpty);
     });
 
+    test('English voices do not serve Bengali, any Bengali one does', () async {
+      languages = ['en-US', 'en-GB'];
+      voices = [voiceMap('american', 'en-US'), voiceMap('british', 'en-GB')];
+      final service = _SupportedTtsService();
+
+      expect(
+        await service.checkVoiceAvailability('bn'),
+        TtsVoiceAvailability.missing,
+      );
+      expect(await service.isLanguageAvailable('bn'), isFalse);
+      expect(await service.voicesForLanguage('bn'), isEmpty);
+
+      languages = ['en-US', 'bn-BD'];
+      voices = [voiceMap('american', 'en-US'), voiceMap('bengali', 'bn-BD')];
+
+      expect(
+        await service.checkVoiceAvailability('bn'),
+        TtsVoiceAvailability.available,
+      );
+      expect(await service.isLanguageAvailable('bn'), isTrue);
+    });
+
+    test('a Filipino voice serves Tagalog', () async {
+      languages = ['en-US', 'fil-PH'];
+      voices = [voiceMap('american', 'en-US'), voiceMap('filipino', 'fil-PH')];
+      final service = _SupportedTtsService();
+
+      expect(
+        await service.checkVoiceAvailability('tl'),
+        TtsVoiceAvailability.available,
+      );
+      expect(await service.isLanguageAvailable('tl'), isTrue);
+      expect(
+        (await service.voicesForLanguage('tl')).map((voice) => voice.name),
+        ['filipino'],
+      );
+    });
+
     test('matches an exactly installed locale', () async {
       final service = _SupportedTtsService();
       expect(await service.isLanguageAvailable('zh'), isTrue);

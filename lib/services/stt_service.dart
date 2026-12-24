@@ -218,10 +218,10 @@ class SttService {
   /// The recognizer locale id for [languageCode], or null when the language is
   /// unmapped or the device has no locale for it.
   ///
-  /// Locale ids are underscore-shaped (`en_US`) on the platform side and
-  /// hyphen-shaped in [LanguageLocales], so matching is separator-insensitive:
-  /// the full locale first, then the base subtag, so a `en_GB`-only device
-  /// still counts as supporting `en`.
+  /// Device ids are compared in [_canonical] form: the full locale first, then
+  /// the base language, so an `en_GB`-only device still counts as supporting
+  /// `en`. The id is returned as the device spelled it, which is what [listen]
+  /// has to hand back.
   Future<String?> resolveLocaleId(String languageCode) async {
     if (!isSupported) return null;
 
@@ -229,14 +229,14 @@ class SttService {
     if (mapped == null) return null;
 
     final wanted = _canonical(mapped);
-    final subtag = wanted.split('_').first;
+    final language = LanguageLocales.languageOf(wanted);
 
     final available = await availableLocaleIds();
     for (final id in available) {
       if (_canonical(id) == wanted) return id;
     }
     for (final id in available) {
-      if (_canonical(id).split('_').first == subtag) return id;
+      if (LanguageLocales.languageOf(_canonical(id)) == language) return id;
     }
     return null;
   }
@@ -433,6 +433,21 @@ class SttService {
     }
   }
 
-  static String _canonical(String localeId) =>
-      localeId.toLowerCase().replaceAll('-', '_');
+  /// Android recognizer language codes that differ from the ones in
+  /// [LanguageLocales].
+  ///
+  /// Google's recognizer lists Mandarin as `cmn`. `in` is what Java's `Locale`
+  /// called Indonesian before Java 17; it is mapped defensively, from the Java
+  /// documentation rather than a device report. Cantonese (`yue`) is a
+  /// different spoken language and is deliberately not mapped to `zh`.
+  static const Map<String, String> _recognizerLanguageAliases = {
+    'cmn': 'zh',
+    'in': 'id',
+  };
+
+  static String _canonical(String localeId) {
+    final subtags = LanguageLocales.normalize(localeId).split('-');
+    subtags[0] = _recognizerLanguageAliases[subtags[0]] ?? subtags[0];
+    return subtags.join('-');
+  }
 }

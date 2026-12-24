@@ -496,6 +496,42 @@ void main() {
       expect(await service.resolveLocaleId('ja'), isNull);
     });
 
+    /// What [code] resolves to on a device listing exactly [ids].
+    Future<String?> resolveOn(List<String> ids, String code) async {
+      locales = [for (final id in ids) '$id:name'];
+      final service = serviceFor();
+      await service.initialize();
+      return service.resolveLocaleId(code);
+    }
+
+    test('Chinese resolves to the requested region', () async {
+      const device = ['en_US', 'zh_TW', 'zh_CN'];
+
+      expect(await resolveOn(device, 'zh-CN'), 'zh_CN');
+      expect(await resolveOn(device, 'zh-TW'), 'zh_TW');
+      expect(await resolveOn(['zh-CN'], 'zh-CN'), 'zh-CN');
+    });
+
+    test('Mandarin listed as cmn serves Chinese, Cantonese does not', () async {
+      const device = ['en_US', 'yue_HK', 'cmn_TW', 'cmn_CN'];
+
+      expect(await resolveOn(device, 'zh-CN'), 'cmn_CN');
+      expect(await resolveOn(device, 'zh-TW'), 'cmn_TW');
+      expect(await resolveOn(['en_US', 'yue_HK'], 'zh-CN'), isNull);
+    });
+
+    test('Bengali resolves only when the device lists it', () async {
+      expect(await resolveOn(['en_US', 'hi_IN'], 'bn'), isNull);
+      expect(await resolveOn(['en_US', 'bn_BD'], 'bn'), 'bn_BD');
+    });
+
+    test('Tagalog and Indonesian match their other platform codes', () async {
+      expect(await resolveOn(['en_US', 'fil_PH'], 'tl'), 'fil_PH');
+      expect(await resolveOn(['en_US', 'tl_PH'], 'tl'), 'tl_PH');
+      // The legacy Java code for Indonesian; a defensive alias.
+      expect(await resolveOn(['en_US', 'in_ID'], 'id'), 'in_ID');
+    });
+
     test('locales are not queried before initialization succeeded', () async {
       initResult = false;
       final service = serviceFor();

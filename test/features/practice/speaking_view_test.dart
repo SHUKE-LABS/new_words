@@ -85,6 +85,7 @@ class _FakeSttService extends SttService {
   _FakeSttService({
     required super.logger,
     this.localeId = 'en_US',
+    this.deviceLocaleIds,
     this.startResult = SttStartResult.started,
     List<String>? ordering,
   }) : ordering = ordering ?? [],
@@ -96,6 +97,10 @@ class _FakeSttService extends SttService {
   /// What `resolveLocaleId` answers; null means the device has no locale for
   /// the story's language.
   final String? localeId;
+
+  /// The locales the recognizer lists. When set, the production
+  /// `resolveLocaleId` picks from them and [localeId] is ignored.
+  final List<String>? deviceLocaleIds;
 
   /// What `listen` answers, so every start outcome is reachable.
   final SttStartResult startResult;
@@ -128,7 +133,12 @@ class _FakeSttService extends SttService {
   Future<bool> hasPermission() async => true;
 
   @override
-  Future<String?> resolveLocaleId(String languageCode) async => localeId;
+  Future<List<String>> availableLocaleIds() async =>
+      deviceLocaleIds ?? const [];
+
+  @override
+  Future<String?> resolveLocaleId(String languageCode) async =>
+      deviceLocaleIds == null ? localeId : super.resolveLocaleId(languageCode);
 
   /// Holds `listen()` open, so a test can act while a start is unconfirmed.
   /// `cancel()` resolves it as cancelled, the way the service invalidates a
@@ -268,6 +278,7 @@ void main() {
     String language = 'en',
     bool languageAvailable = true,
     String? localeId = 'en_US',
+    List<String>? deviceLocaleIds,
     SttStartResult startResult = SttStartResult.started,
     MicPermission status = MicPermission.granted,
     List<MicRequestOutcome> outcomes = const [MicRequestOutcome.granted],
@@ -287,6 +298,7 @@ void main() {
     final stt = _FakeSttService(
       logger: logger,
       localeId: localeId,
+      deviceLocaleIds: deviceLocaleIds,
       startResult: startResult,
       ordering: ordering,
     );
@@ -547,6 +559,25 @@ void main() {
         find.textContaining('does not support this story\'s language'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('a regional Chinese story records in the matching locale', (
+      tester,
+    ) async {
+      final harness = await pumpScreen(
+        tester,
+        content: '他每天早上都在公园里**跑步**。他从不觉得累。',
+        language: 'zh-CN',
+        deviceLocaleIds: const ['en_US', 'zh_TW', 'zh_CN'],
+      );
+
+      expect(
+        find.textContaining('does not support this story\'s language'),
+        findsNothing,
+      );
+      await startRecording(tester);
+
+      expect(harness.stt.listened, ['zh_CN']);
     });
 
     testWidgets('a story with nothing long enough to practise', (tester) async {

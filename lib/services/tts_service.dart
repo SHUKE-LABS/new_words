@@ -192,15 +192,6 @@ class TtsService {
   /// successor's fallback signal. Only the last call out turns it off.
   int _awaitCompletionHolders = 0;
 
-  /// Regional TTS locales that do not have a distinct bare-language mapping.
-  /// The remaining canonical regional locales are derived from
-  /// [LanguageLocales] below, so the shared locale map remains the source of
-  /// truth for the supported languages.
-  static const Map<String, String> _regionalLocaleOverrides = {
-    'en-gb': 'en-GB',
-    'zh-tw': 'zh-TW',
-  };
-
   static const MethodChannel _ttsRecoveryChannel = MethodChannel(
     'new_words/tts_recovery',
   );
@@ -431,28 +422,20 @@ class TtsService {
 
   /// The TTS locale used for a bare or regional [languageCode].
   ///
-  /// Regional tags are normalized for separator and case, then preserve the
-  /// canonical region when it is supported. A region without its own mapping
-  /// falls back to the existing bare-language locale. An unmapped code falls
-  /// back to `en-US`, which is this service's long-standing behaviour: speaking
-  /// a word in the wrong voice is better than not speaking it.
+  /// An unmapped code falls back to `en-US`, which is this service's
+  /// long-standing behaviour: speaking a word in the wrong voice is better than
+  /// not speaking it.
   /// [LanguageLocales.localeFor] itself remains fallback-free, so recognition —
   /// where the wrong language is worse than none — can refuse an unknown code.
-  String resolveLocale(String languageCode) {
-    final normalized = _normalizeLocale(languageCode);
-    final regional = _regionalLocaleOverrides[normalized];
-    if (regional != null) return regional;
-
-    final bareLanguage = normalized.split('-').first;
-    return LanguageLocales.localeFor(bareLanguage) ?? 'en-US';
-  }
+  String resolveLocale(String languageCode) =>
+      LanguageLocales.localeFor(languageCode) ?? 'en-US';
 
   /// Whether a voice for [languageCode] is installed on this device.
   ///
-  /// Matches the full locale first, then the bare language subtag, so
-  /// `en-GB`-only devices still count as supporting `en`.
+  /// Any region of the language counts, so `en-GB`-only devices still count as
+  /// supporting `en`.
   Future<bool> isLanguageAvailable(String languageCode) async {
-    final locale = _normalizeLocale(resolveLocale(languageCode));
+    final locale = resolveLocale(languageCode);
 
     final available = await getLanguages();
     if (available.isEmpty) return false;
@@ -460,29 +443,18 @@ class TtsService {
     return available.any((l) => _matchesLocale(l, locale));
   }
 
-  /// One spelling for locales, so language checks and voice filtering agree.
-  ///
-  /// Platforms are inconsistent about the separator — Android's
-  /// `toLanguageTag` yields `en-US` while other sources use `en_US` — and about
-  /// case, so both are normalized away before anything is compared.
-  static String _normalizeLocale(String locale) =>
-      locale.trim().toLowerCase().replaceAll('_', '-');
-
-  /// Whether [candidate] serves [normalizedTarget]: the full locale first, then
-  /// the bare language subtag, so `en-GB`-only devices still count as
-  /// supporting `en`.
-  static bool _matchesLocale(String candidate, String normalizedTarget) {
-    final normalized = _normalizeLocale(candidate);
-    if (normalized == normalizedTarget) return true;
-    return normalized.split('-').first == normalizedTarget.split('-').first;
-  }
+  /// Whether [candidate] serves [target], in whatever region, so
+  /// `en-GB`-only devices still count as supporting `en`.
+  static bool _matchesLocale(String candidate, String target) =>
+      LanguageLocales.languageOf(candidate) ==
+      LanguageLocales.languageOf(target);
 
   /// Returns the BCP 47 region subtag from [locale], if it has one.
   ///
   /// Region is compared separately from the complete locale so a voice such as
   /// `zh-Hant-TW` still counts as an exact-region match for `zh-TW`.
   static String? _regionSubtag(String locale) {
-    final subtags = _normalizeLocale(locale).split('-');
+    final subtags = LanguageLocales.normalize(locale).split('-');
     for (final subtag in subtags.skip(1)) {
       if (RegExp(r'^[a-z]{2}$').hasMatch(subtag) ||
           RegExp(r'^[0-9]{3}$').hasMatch(subtag)) {
@@ -537,7 +509,7 @@ class TtsService {
   }
 
   Future<_TtsVoiceQuery> _queryVoicesForLanguage(String languageCode) async {
-    final target = _normalizeLocale(resolveLocale(languageCode));
+    final target = resolveLocale(languageCode);
     try {
       final dynamic voices = await _flutterTts.getVoices;
       if (voices is! Iterable) return const _TtsVoiceQuery.inconclusive();
@@ -627,10 +599,10 @@ class TtsService {
   }
 
   static TtsVoice? _matchStored(List<TtsVoice> voices, StoredTtsVoice stored) {
-    final locale = _normalizeLocale(stored.locale);
+    final locale = LanguageLocales.normalize(stored.locale);
     for (final voice in voices) {
       if (voice.name != stored.name) continue;
-      if (_normalizeLocale(voice.locale) != locale) continue;
+      if (LanguageLocales.normalize(voice.locale) != locale) continue;
       if (voice.notInstalled) continue;
       return voice;
     }
