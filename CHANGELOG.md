@@ -2,7 +2,7 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v1.39.1 … v1.35.0 (2026-12-24)
+## v1.39.2 … v1.35.0 (2026-12-24)
 
 ### Features
 - feat: simplify account deletion confirmation (#228)
@@ -25,6 +25,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - fix: follow the device timezone for reviews and Memories (#256) (#262)
 - fix: show Memories dates in the app language (#257) (#263)
 - fix(auth): return to the root route after sign-in and sign-up (#269) (#272)
+- fix(speech): resolve every offered learning language to its own locale (#270) (#273)
 
 ### Docs
 - docs: disclose AI privacy providers (#238)
@@ -57,6 +58,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - release: v1.38.7
 - release: v1.39.0
 - release: v1.39.1
+- release: v1.39.2
 
 ## v1.34.2 … v1.31.1 (2026-12-23)
 
