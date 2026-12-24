@@ -208,6 +208,7 @@
   "vocabularyAndProgress": "Palabras de vocabulario y progreso de aprendizaje",
   "aiGeneratedContent": "Explicaciones e historias generadas por IA",
   "thirdPartyServicesDescription": "Usamos servicios de terceros mínimos para proporcionar la funcionalidad de nuestra aplicación.",
+  "aiProviderDataSharingDescription": "Las palabras y los textos que introduces para obtener una explicación o una historia, junto con tus preferencias de idioma, se envían a los proveedores de IA (OpenAI y OpenRouter) que generan el resultado. Tu nombre, dirección de correo electrónico e ID de cuenta no se envían. No introduzcas información privada.",
   "aiContentReportsDescription": "Cuando eliges Informar sobre contenido generado por IA, la aplicación abre un correo electrónico prellenado en tu aplicación de correo. El borrador incluye el texto generado y cualquier nota opcional que añadas. Después de revisarlo y pulsar Enviar, tu aplicación de correo lo envía desde tu dirección de correo electrónico a newwords.via.stories@gmail.com. Usamos los informes enviados para revisar los resultados de la IA.",
   "googlePlayBilling": "Apple App Store: Para procesar suscripciones premium (gestionado por Apple)",
   "noAnalyticsTracking": "No usamos servicios de análisis, publicidad o seguimiento que recopilen tu información personal.",

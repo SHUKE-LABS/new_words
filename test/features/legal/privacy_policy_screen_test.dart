@@ -43,7 +43,17 @@ void main() {
       findsOneWidget,
     );
 
-    expect(find.text('Last Updated: December 15, 2024'), findsOneWidget);
+    expect(
+      find.text(
+        'The words and texts you enter for an explanation or story, together '
+        'with your language choices, are sent to AI providers (OpenAI and '
+        'OpenRouter) that generate the result. Your name, email address, and '
+        'account ID are not sent. Do not enter private information.',
+      ),
+      findsOneWidget,
+    );
+
+    expect(find.text('Last Updated: December 24, 2026'), findsOneWidget);
     expect(find.text('Email: newwords.via.stories@gmail.com'), findsOneWidget);
     expect(
       find.text('Website: https://newwords.shukebeta.com'),
