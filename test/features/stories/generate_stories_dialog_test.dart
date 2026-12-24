@@ -202,11 +202,11 @@ void main() {
     await tester.tap(find.text('Generate'));
     await tester.pumpAndSettle();
 
+    expect(find.text('backend unavailable'), findsOneWidget);
     expect(
-      find.text('ServerException (500): backend unavailable'),
+      find.text('Failed to generate stories: backend unavailable'),
       findsOneWidget,
     );
-    expect(find.textContaining('Failed to generate stories:'), findsOneWidget);
   });
 
   testWidgets('localizes the generation dialog in Chinese', (tester) async {
