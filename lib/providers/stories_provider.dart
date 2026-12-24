@@ -240,7 +240,8 @@ class StoriesProvider extends AuthAwareProvider {
     debugPrint('Marking story ${story.id} as read...');
 
     // Update local state immediately for better UX (optimistic update)
-    final readTimestamp = DateTime.now().millisecondsSinceEpoch;
+    final readTimestamp =
+        DateTime.now().millisecondsSinceEpoch ~/ Duration.millisecondsPerSecond;
     final updatedStory = story.copyWith(firstReadAt: readTimestamp);
 
     // Update in all relevant lists first

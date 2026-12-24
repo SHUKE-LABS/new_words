@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
+import 'package:intl/intl.dart';
 import 'package:new_words/apis/stories_api_v2.dart';
 import 'package:new_words/entities/page_data.dart';
 import 'package:new_words/entities/story.dart';
@@ -183,6 +184,7 @@ class _SpyStoriesService extends StoriesServiceV2 {
     : super(storiesApi: StoriesApiV2(Dio()), logger: MockAppLogger());
 
   int markAsReadCount = 0;
+  bool failMarkAsRead = false;
   final List<int> favoriteToggleIds = [];
   List<Story> seededMyStories = [];
 
@@ -199,6 +201,7 @@ class _SpyStoriesService extends StoriesServiceV2 {
   @override
   Future<void> markAsReadIfNeeded(Story story) async {
     markAsReadCount++;
+    if (failMarkAsRead) throw StateError('network error');
   }
 
   @override
@@ -610,12 +613,44 @@ void main() {
       );
     });
 
-    testWidgets('marks an unread story read exactly once on open', (
+    testWidgets('marks an unread story read with the current date on open', (
       tester,
     ) async {
-      await pumpScreen(tester, storyWith('She waited.', firstReadAt: null));
+      final unread = storyWith('She waited.', firstReadAt: null);
+      storiesService.seededMyStories = [unread];
+      await provider.fetchMyStories();
+
+      await pumpScreen(tester, unread);
 
       expect(storiesService.markAsReadCount, 1);
+      final readAt = provider.myStories.single.firstReadAt;
+      expect(readAt, isNotNull);
+
+      final now =
+          DateTime.now().millisecondsSinceEpoch ~/
+          Duration.millisecondsPerSecond;
+      expect((now - readAt!).abs(), lessThanOrEqualTo(2));
+
+      final expectedDate = DateFormat(
+        "MMM d, yyyy 'at' h:mm a",
+      ).format(DateTime.fromMillisecondsSinceEpoch(readAt * 1000));
+      final l10n = AppLocalizations.of(tester.element(find.byType(Scaffold)))!;
+      expect(find.text(l10n.readAt(expectedDate)), findsOneWidget);
+    });
+
+    testWidgets('reverts the optimistic read when marking fails', (
+      tester,
+    ) async {
+      final unread = storyWith('She waited.', firstReadAt: null);
+      storiesService.failMarkAsRead = true;
+      storiesService.seededMyStories = [unread];
+      await provider.fetchMyStories();
+
+      await pumpScreen(tester, unread);
+
+      expect(storiesService.markAsReadCount, 1);
+      expect(provider.myStories.single.firstReadAt, isNull);
+      expect(find.text('Unread'), findsOneWidget);
     });
 
     testWidgets(
