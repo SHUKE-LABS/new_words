@@ -27,6 +27,10 @@ class MemoriesProvider extends AuthAwareProvider {
   DueReview? get dueReview => _dueReview;
   int _dueReviewRequest = 0;
 
+  // Changes when the data is cleared, so a browsing load that a logout
+  // overtook can tell that its result belongs to the previous session.
+  int _session = 0;
+
   // Whether each list was asked for, and when its latest load started. The
   // time is null again once that load has failed.
   bool _hasRequestedMemories = false;
@@ -56,14 +60,20 @@ class MemoriesProvider extends AuthAwareProvider {
   Future<void> loadSpacedRepetitionWords() async {
     if (_isLoadingMemories) return;
 
+    final session = _session;
     _hasRequestedMemories = true;
     _memoriesLoadedAt = _clock();
     final result = await executeWithErrorHandling<List<WordExplanation>>(
       operation: () => _memoriesService.getSpacedRepetitionWords(),
-      setLoading: (loading) => _isLoadingMemories = loading,
-      setError: (error) => _memoriesError = error,
+      setLoading: (loading) {
+        if (session == _session) _isLoadingMemories = loading;
+      },
+      setError: (error) {
+        if (session == _session) _memoriesError = error;
+      },
       operationName: 'load memories',
     );
+    if (session != _session) return;
 
     if (result != null) {
       _memoryWords = result;
@@ -136,14 +146,20 @@ class MemoriesProvider extends AuthAwareProvider {
   Future<void> loadWordsForDate(DateTime date) async {
     if (_isLoadingDate) return;
 
+    final session = _session;
     _selectedDate = date;
 
     final result = await executeWithErrorHandling<List<WordExplanation>>(
       operation: () => _memoriesService.getWordsFromDate(date),
-      setLoading: (loading) => _isLoadingDate = loading,
-      setError: (error) => _dateError = error,
+      setLoading: (loading) {
+        if (session == _session) _isLoadingDate = loading;
+      },
+      setError: (error) {
+        if (session == _session) _dateError = error;
+      },
       operationName: 'load words for date',
     );
+    if (session != _session) return;
 
     if (result != null) {
       _dateWords = result;
@@ -175,6 +191,7 @@ class MemoriesProvider extends AuthAwareProvider {
   /// Clear all data
   @override
   void clearAllData() {
+    _session++;
     _memoryWords = [];
     _dateWords = [];
     _dueReview = null;

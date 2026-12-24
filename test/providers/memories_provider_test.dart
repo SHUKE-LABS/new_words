@@ -453,6 +453,84 @@ void main() {
       });
     });
 
+    group('a browsing load that a logout overtook', () {
+      WordExplanation word(int id) => WordExplanation(
+        id: id,
+        wordCollectionId: id,
+        wordText: 'word-$id',
+        learningLanguage: 'en',
+        explanationLanguage: 'zh',
+        markdownExplanation: 'Explanation',
+        createdAt: 1700000000,
+        updatedAt: 1700000000,
+      );
+      final date = DateTime.utc(2026, 12, 25);
+      late List<Completer<List<WordExplanation>>> requests;
+
+      setUp(() {
+        requests = [];
+        Future<List<WordExplanation>> answer(Invocation _) {
+          requests.add(Completer());
+          return requests.last.future;
+        }
+
+        when(mockService.getSpacedRepetitionWords()).thenAnswer(answer);
+        when(mockService.getWordsFromDate(any)).thenAnswer(answer);
+      });
+
+      test('does not bring the old words back', () async {
+        final memories = provider.loadSpacedRepetitionWords();
+        final dated = provider.loadWordsForDate(date);
+        provider.clearAllData();
+        for (final request in requests) {
+          request.complete([word(1)]);
+        }
+        await Future.wait([memories, dated]);
+
+        expect(provider.memoryWords, isEmpty);
+        expect(provider.dateWords, isEmpty);
+        await provider.reloadStale();
+        verify(mockService.getSpacedRepetitionWords()).called(1);
+      });
+
+      test('does not report its failure', () async {
+        final memories = provider.loadSpacedRepetitionWords();
+        final dated = provider.loadWordsForDate(date);
+        provider.clearAllData();
+        for (final request in requests) {
+          request.completeError('offline');
+        }
+        await Future.wait([memories, dated]);
+
+        expect(provider.memoriesError, isNull);
+        expect(provider.dateError, isNull);
+      });
+
+      test('leaves the loads of the next session alone', () async {
+        final oldMemories = provider.loadSpacedRepetitionWords();
+        final oldDated = provider.loadWordsForDate(date);
+        provider.clearAllData();
+        final memories = provider.loadSpacedRepetitionWords();
+        final dated = provider.loadWordsForDate(date);
+
+        requests[0].complete([word(1)]);
+        requests[1].complete([word(1)]);
+        await Future.wait([oldMemories, oldDated]);
+        expect(provider.isLoadingMemories, isTrue);
+        expect(provider.isLoadingDate, isTrue);
+        expect(provider.memoryWords, isEmpty);
+        expect(provider.dateWords, isEmpty);
+
+        requests[2].complete([word(2)]);
+        requests[3].complete([word(2)]);
+        await Future.wait([memories, dated]);
+        expect(provider.memoryWords, [word(2)]);
+        expect(provider.dateWords, [word(2)]);
+        expect(provider.isLoadingMemories, isFalse);
+        expect(provider.isLoadingDate, isFalse);
+      });
+    });
+
     group('AuthAwareProvider integration', () {
       test('should load data on login', () async {
         // Arrange
