@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:new_words/user_session.dart';
+import 'package:new_words/utils/timezone_helper.dart';
 
 import 'package:new_words/common/constants/setting_keys.dart';
 
@@ -44,9 +45,11 @@ class AppConfig {
   // duplicate request error, which shouldn't bother to show anything
   static int quietErrorCode = 105;
 
+  /// The timezone that decides the user's calendar day, for API calls and
+  /// labels alike.
   static String get timezone {
     final timezone = UserSession().settings(SettingKeys.timezone);
-    return timezone ?? 'Pacific/Auckland';
+    return timezone ?? TimezoneHelper.deviceTimezone ?? 'Pacific/Auckland';
   }
 
   static String get fontFamily {

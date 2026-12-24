@@ -6,6 +6,8 @@ import 'package:new_words/services/memories_service_v2.dart';
 import 'package:new_words/utils/timezone_helper.dart';
 import 'package:new_words/providers/provider_base.dart';
 
+typedef _LoadStamp = ({DateTime at, String timezone});
+
 class MemoriesProvider extends AuthAwareProvider {
   final MemoriesServiceV2 _memoriesService;
   final DateTime Function() _clock;
@@ -31,12 +33,12 @@ class MemoriesProvider extends AuthAwareProvider {
   // overtook can tell that its result belongs to the previous session.
   int _session = 0;
 
-  // Whether each list was asked for, and when its latest load started. The
-  // time is null again once that load has failed.
+  // Whether each list was asked for, and when and for which timezone its latest
+  // load started. The latter is null again once that load has failed.
   bool _hasRequestedMemories = false;
-  DateTime? _memoriesLoadedAt;
+  _LoadStamp? _memoriesLoad;
   bool _hasRequestedDueReview = false;
-  DateTime? _dueReviewLoadedAt;
+  _LoadStamp? _dueReviewLoad;
 
   // Loading states
   bool _isLoadingMemories = false;
@@ -62,7 +64,7 @@ class MemoriesProvider extends AuthAwareProvider {
 
     final session = _session;
     _hasRequestedMemories = true;
-    _memoriesLoadedAt = _clock();
+    _memoriesLoad = _stamp();
     final result = await executeWithErrorHandling<List<WordExplanation>>(
       operation: () => _memoriesService.getSpacedRepetitionWords(),
       setLoading: (loading) {
@@ -78,7 +80,7 @@ class MemoriesProvider extends AuthAwareProvider {
     if (result != null) {
       _memoryWords = result;
     } else {
-      _memoriesLoadedAt = null;
+      _memoriesLoad = null;
     }
   }
 
@@ -87,7 +89,7 @@ class MemoriesProvider extends AuthAwareProvider {
   Future<void> loadDueReview() async {
     final request = ++_dueReviewRequest;
     _hasRequestedDueReview = true;
-    _dueReviewLoadedAt = _clock();
+    _dueReviewLoad = _stamp();
     DueReview? result;
     try {
       result = await _memoriesService.getDueReviews();
@@ -98,31 +100,32 @@ class MemoriesProvider extends AuthAwareProvider {
     if (request != _dueReviewRequest) return;
 
     _dueReview = result;
-    if (result == null) _dueReviewLoadedAt = null;
+    if (result == null) _dueReviewLoad = null;
     notifyListeners();
   }
 
-  /// Reload the lists that were loaded on an earlier date or failed to load.
-  /// A list no screen has asked for yet stays unloaded.
+  /// Reload the lists that were loaded on an earlier date or for another
+  /// timezone, or failed to load. A list no screen has asked for yet stays
+  /// unloaded.
   Future<void> reloadStale() async {
     await Future.wait([
-      if (_hasRequestedMemories && !_isToday(_memoriesLoadedAt))
+      if (_hasRequestedMemories && !_isCurrent(_memoriesLoad))
         loadSpacedRepetitionWords(),
-      if (_hasRequestedDueReview && !_isToday(_dueReviewLoadedAt))
+      if (_hasRequestedDueReview && !_isCurrent(_dueReviewLoad))
         loadDueReview(),
     ]);
   }
 
-  /// Both dates are worked out here, not when loading: the first load can run
-  /// before the timezone database is ready.
-  bool _isToday(DateTime? instant) {
-    if (instant == null) return false;
-    String dateKey(DateTime dateTime) => TimezoneHelper.formatDateTime(
-      dateTime,
-      AppConfig.timezone,
-      'yyyy-MM-dd',
-    );
-    return dateKey(instant) == dateKey(_clock());
+  _LoadStamp _stamp() => (at: _clock(), timezone: AppConfig.timezone);
+
+  /// The timezone is compared as well as the date: a load can share today's
+  /// date in the new timezone although it was made for another day in the old.
+  bool _isCurrent(_LoadStamp? load) {
+    final timezone = AppConfig.timezone;
+    if (load == null || load.timezone != timezone) return false;
+    String dateKey(DateTime dateTime) =>
+        TimezoneHelper.formatDateTime(dateTime, timezone, 'yyyy-MM-dd');
+    return dateKey(load.at) == dateKey(_clock());
   }
 
   /// Grade a word and update the copies held here. Throws when the grade was
@@ -197,9 +200,9 @@ class MemoriesProvider extends AuthAwareProvider {
     _dueReview = null;
     _dueReviewRequest++;
     _hasRequestedMemories = false;
-    _memoriesLoadedAt = null;
+    _memoriesLoad = null;
     _hasRequestedDueReview = false;
-    _dueReviewLoadedAt = null;
+    _dueReviewLoad = null;
     _selectedDate = null;
     _memoriesError = null;
     _dateError = null;

@@ -179,6 +179,27 @@ void main() {
         verify(mockService.getSpacedRepetitionWords()).called(1);
       });
 
+      test('reloads both once after a move to another zone', () async {
+        // Noon UTC is already 26 December in Auckland but still the 25th in
+        // Berlin, where the load and the check share that date.
+        now = DateTime.utc(2026, 12, 25, 12);
+        await loadBoth();
+        UserSession().userSettings = [
+          UserSettings(
+            id: 1,
+            userId: 1,
+            settingName: SettingKeys.timezone,
+            settingValue: 'Europe/Berlin',
+          ),
+        ];
+
+        await provider.reloadStale();
+        await provider.reloadStale();
+
+        verify(mockService.getDueReviews()).called(1);
+        verify(mockService.getSpacedRepetitionWords()).called(1);
+      });
+
       test('does not repeat a reload that is still running', () async {
         await loadBoth();
         now = nextDay;

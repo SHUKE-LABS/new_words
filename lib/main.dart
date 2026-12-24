@@ -45,7 +45,8 @@ Future<void> main() async {
   }
 
   await dotenv.load(fileName: ".env");
-  unawaited(TimezoneHelper.initialize());
+  // Before any request that depends on the user's calendar day.
+  await TimezoneHelper.refreshDeviceTimezone();
   di.init();
 
   runApp(
@@ -136,6 +137,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed || !mounted) return;
+    unawaited(_reloadStaleMemories());
     final auth = Provider.of<AuthProvider>(context, listen: false);
     if (!auth.isAuthenticated) return;
     final subscription = Provider.of<SubscriptionProvider>(
@@ -143,8 +145,17 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       listen: false,
     );
     unawaited(subscription.refreshEntitlements());
+  }
+
+  /// The user may have travelled, so the timezone comes first. It is read when
+  /// signed out too, because a login does not read it.
+  Future<void> _reloadStaleMemories() async {
+    await TimezoneHelper.refreshDeviceTimezone();
+    if (!mounted) return;
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    if (!auth.isAuthenticated) return;
     final memories = Provider.of<MemoriesProvider>(context, listen: false);
-    unawaited(memories.reloadStale());
+    await memories.reloadStale();
   }
 
   @override

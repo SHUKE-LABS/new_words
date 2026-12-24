@@ -21,10 +21,13 @@ import 'package:new_words/providers/vocabulary_provider.dart';
 import 'package:new_words/services/account_service_v2.dart';
 import 'package:new_words/services/settings_service_v2.dart';
 import 'package:new_words/services/tts_service.dart';
+import 'package:new_words/app_config.dart';
 import 'package:new_words/user_session.dart';
+import 'package:new_words/utils/timezone_helper.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../helpers/device_timezone.dart';
 import '../../providers/memories_provider_test.mocks.dart';
 import '../../providers/vocabulary_provider_test.mocks.dart';
 import '../auth/session_expiry_navigation_test.mocks.dart';
@@ -45,6 +48,7 @@ class _FakeSubscriptionProvider extends ChangeNotifier
 void main() {
   late MockMemoriesServiceV2 service;
   late DateTime now;
+  late String deviceTimezone;
 
   setUpAll(() {
     dotenv.testLoad(fileInput: 'API_BASE_URL=https://test.example.com\n');
@@ -54,6 +58,10 @@ void main() {
     service = MockMemoriesServiceV2();
     when(service.getSpacedRepetitionWords()).thenAnswer((_) async => []);
     now = DateTime.utc(2026, 12, 25);
+    deviceTimezone = 'Pacific/Auckland';
+    mockDeviceTimezone(() async => deviceTimezone);
+    // Loaded here because a widget test's fake clock cannot wait for the asset.
+    await TimezoneHelper.refreshDeviceTimezone();
 
     final account = MockAccountServiceV2();
     when(account.isValidToken()).thenAnswer((_) async => true);
@@ -68,6 +76,7 @@ void main() {
 
   tearDown(() async {
     UserSession().languageSetupCompleted = null;
+    TimezoneHelper.resetForTesting();
     await GetIt.I.reset();
   });
 
@@ -154,6 +163,32 @@ void main() {
     expect(find.text('2 words due today'), findsOneWidget);
     verify(service.getDueReviews()).called(1);
     verify(service.getSpacedRepetitionWords()).called(1);
+  });
+
+  testWidgets('asks for the new zone after a move', (tester) async {
+    final zones = <String>[];
+    when(service.getDueReviews()).thenAnswer((_) async {
+      zones.add(AppConfig.timezone);
+      return DueReview(dueTodayCount: 1, items: [word(1)]);
+    });
+    await pumpApp(tester, signedIn: true);
+
+    deviceTimezone = 'Europe/Berlin';
+    await resume(tester);
+
+    expect(zones, ['Pacific/Auckland', 'Europe/Berlin']);
+    verify(service.getSpacedRepetitionWords()).called(1);
+  });
+
+  testWidgets('reads the new zone while signed out', (tester) async {
+    stubDue([1]);
+    await pumpApp(tester, signedIn: false);
+
+    deviceTimezone = 'Europe/Berlin';
+    await resume(tester);
+
+    expect(AppConfig.timezone, 'Europe/Berlin');
+    verifyZeroInteractions(service);
   });
 
   testWidgets('hides the card when the new date fails, then recovers', (
