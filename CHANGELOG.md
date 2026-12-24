@@ -2,7 +2,7 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v1.38.2 … v1.35.0 (2026-12-24)
+## v1.38.3 … v1.35.0 (2026-12-24)
 
 ### Features
 - feat: simplify account deletion confirmation (#228)
@@ -20,6 +20,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - fix: show only the message when a request fails (#247) (#251)
 - fix: keep the user signed in when the app opens offline (#253) (#258)
 - fix: send the user's timezone when adding a word (#254) (#259)
+- fix: reload stale reviews and memories on resume (#255) (#260)
 
 ### Docs
 - docs: disclose AI privacy providers (#238)
@@ -43,6 +44,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - release: v1.38.0
 - release: v1.38.1
 - release: v1.38.2
+- release: v1.38.3
 
 ## v1.34.2 … v1.31.1 (2026-12-23)
 
