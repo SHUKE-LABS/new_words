@@ -143,6 +143,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       listen: false,
     );
     unawaited(subscription.refreshEntitlements());
+    final memories = Provider.of<MemoriesProvider>(context, listen: false);
+    unawaited(memories.reloadStale());
   }
 
   @override

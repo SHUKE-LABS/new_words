@@ -8,8 +8,10 @@ import 'package:new_words/providers/provider_base.dart';
 
 class MemoriesProvider extends AuthAwareProvider {
   final MemoriesServiceV2 _memoriesService;
+  final DateTime Function() _clock;
 
-  MemoriesProvider(this._memoriesService);
+  MemoriesProvider(this._memoriesService, {DateTime Function()? clock})
+    : _clock = clock ?? DateTime.now;
 
   // Spaced repetition words
   List<WordExplanation> _memoryWords = [];
@@ -24,6 +26,17 @@ class MemoriesProvider extends AuthAwareProvider {
   DueReview? _dueReview;
   DueReview? get dueReview => _dueReview;
   int _dueReviewRequest = 0;
+
+  // Changes when the data is cleared, so a browsing load that a logout
+  // overtook can tell that its result belongs to the previous session.
+  int _session = 0;
+
+  // Whether each list was asked for, and when its latest load started. The
+  // time is null again once that load has failed.
+  bool _hasRequestedMemories = false;
+  DateTime? _memoriesLoadedAt;
+  bool _hasRequestedDueReview = false;
+  DateTime? _dueReviewLoadedAt;
 
   // Loading states
   bool _isLoadingMemories = false;
@@ -47,15 +60,25 @@ class MemoriesProvider extends AuthAwareProvider {
   Future<void> loadSpacedRepetitionWords() async {
     if (_isLoadingMemories) return;
 
+    final session = _session;
+    _hasRequestedMemories = true;
+    _memoriesLoadedAt = _clock();
     final result = await executeWithErrorHandling<List<WordExplanation>>(
       operation: () => _memoriesService.getSpacedRepetitionWords(),
-      setLoading: (loading) => _isLoadingMemories = loading,
-      setError: (error) => _memoriesError = error,
+      setLoading: (loading) {
+        if (session == _session) _isLoadingMemories = loading;
+      },
+      setError: (error) {
+        if (session == _session) _memoriesError = error;
+      },
       operationName: 'load memories',
     );
+    if (session != _session) return;
 
     if (result != null) {
       _memoryWords = result;
+    } else {
+      _memoriesLoadedAt = null;
     }
   }
 
@@ -63,6 +86,8 @@ class MemoriesProvider extends AuthAwareProvider {
   /// servers have no such endpoint, and browsing does not depend on it.
   Future<void> loadDueReview() async {
     final request = ++_dueReviewRequest;
+    _hasRequestedDueReview = true;
+    _dueReviewLoadedAt = _clock();
     DueReview? result;
     try {
       result = await _memoriesService.getDueReviews();
@@ -73,7 +98,31 @@ class MemoriesProvider extends AuthAwareProvider {
     if (request != _dueReviewRequest) return;
 
     _dueReview = result;
+    if (result == null) _dueReviewLoadedAt = null;
     notifyListeners();
+  }
+
+  /// Reload the lists that were loaded on an earlier date or failed to load.
+  /// A list no screen has asked for yet stays unloaded.
+  Future<void> reloadStale() async {
+    await Future.wait([
+      if (_hasRequestedMemories && !_isToday(_memoriesLoadedAt))
+        loadSpacedRepetitionWords(),
+      if (_hasRequestedDueReview && !_isToday(_dueReviewLoadedAt))
+        loadDueReview(),
+    ]);
+  }
+
+  /// Both dates are worked out here, not when loading: the first load can run
+  /// before the timezone database is ready.
+  bool _isToday(DateTime? instant) {
+    if (instant == null) return false;
+    String dateKey(DateTime dateTime) => TimezoneHelper.formatDateTime(
+      dateTime,
+      AppConfig.timezone,
+      'yyyy-MM-dd',
+    );
+    return dateKey(instant) == dateKey(_clock());
   }
 
   /// Grade a word and update the copies held here. Throws when the grade was
@@ -97,14 +146,20 @@ class MemoriesProvider extends AuthAwareProvider {
   Future<void> loadWordsForDate(DateTime date) async {
     if (_isLoadingDate) return;
 
+    final session = _session;
     _selectedDate = date;
 
     final result = await executeWithErrorHandling<List<WordExplanation>>(
       operation: () => _memoriesService.getWordsFromDate(date),
-      setLoading: (loading) => _isLoadingDate = loading,
-      setError: (error) => _dateError = error,
+      setLoading: (loading) {
+        if (session == _session) _isLoadingDate = loading;
+      },
+      setError: (error) {
+        if (session == _session) _dateError = error;
+      },
       operationName: 'load words for date',
     );
+    if (session != _session) return;
 
     if (result != null) {
       _dateWords = result;
@@ -136,10 +191,15 @@ class MemoriesProvider extends AuthAwareProvider {
   /// Clear all data
   @override
   void clearAllData() {
+    _session++;
     _memoryWords = [];
     _dateWords = [];
     _dueReview = null;
     _dueReviewRequest++;
+    _hasRequestedMemories = false;
+    _memoriesLoadedAt = null;
+    _hasRequestedDueReview = false;
+    _dueReviewLoadedAt = null;
     _selectedDate = null;
     _memoriesError = null;
     _dateError = null;

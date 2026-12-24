@@ -6,11 +6,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:mockito/mockito.dart';
 import 'package:new_words/common/foundation/service_exceptions.dart';
+import 'package:new_words/entities/explanations_response.dart';
 import 'package:new_words/entities/review.dart';
 import 'package:new_words/entities/word_explanation.dart';
 import 'package:new_words/features/memories/presentation/memories_screen.dart';
 import 'package:new_words/features/review/presentation/due_review_card.dart';
 import 'package:new_words/features/review/presentation/review_screen.dart';
+import 'package:new_words/features/word_detail/presentation/word_detail_screen.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/providers/memories_provider.dart';
 import 'package:new_words/providers/vocabulary_provider.dart';
@@ -69,9 +71,12 @@ void main() {
   Finder explanation(int id) =>
       find.textContaining('meaning-$id', findRichText: true);
 
-  /// Opens a queue of [count] words from the Memories tab.
-  Future<void> openQueue(WidgetTester tester, int count) async {
-    stubDue([for (var id = 1; id <= count; id++) word(id)]);
+  /// Shows the Memories tab with [due] as today's queue.
+  Future<void> pumpMemories(
+    WidgetTester tester,
+    List<WordExplanation> due,
+  ) async {
+    stubDue(due);
     await tester.pumpWidget(
       MultiProvider(
         providers: [
@@ -89,6 +94,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+  }
+
+  /// Opens a queue of [count] words from the Memories tab.
+  Future<void> openQueue(WidgetTester tester, int count) async {
+    await pumpMemories(tester, [for (var id = 1; id <= count; id++) word(id)]);
     await tester.tap(find.byType(DueReviewCard));
     await tester.pumpAndSettle();
   }
@@ -216,5 +226,79 @@ void main() {
     pending.complete(graded(1));
     await tester.pumpAndSettle();
     expect(find.text('1 word due today'), findsOneWidget);
+  });
+
+  group('set as preferred', () {
+    /// Opens word 1 from the Memories list and prefers its explanation 2.
+    Future<void> preferSecondExplanation(WidgetTester tester) async {
+      final second = WordExplanation(
+        id: 2,
+        wordCollectionId: 1,
+        wordText: 'word-1',
+        learningLanguage: 'en',
+        explanationLanguage: 'zh',
+        markdownExplanation: 'meaning-2',
+        createdAt: 1700000000,
+        updatedAt: 1700000000,
+      );
+      when(
+        service.getSpacedRepetitionWords(),
+      ).thenAnswer((_) async => [word(1)]);
+      when(vocabularyService.getExplanationsForWord(any, any, any)).thenAnswer(
+        (_) async => ExplanationsResponse(
+          explanations: [word(1), second],
+          userDefaultExplanationId: 1,
+        ),
+      );
+      await pumpMemories(tester, [word(1)]);
+      stubDue([second]);
+
+      await tester.tap(explanation(1));
+      await tester.pumpAndSettle();
+      final next = find.descendant(
+        of: find.byType(WordDetailScreen),
+        matching: find.byIcon(Icons.chevron_right),
+      );
+      await tester.ensureVisible(next);
+      await tester.tap(next);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Set as Preferred'));
+      await tester.tap(find.text('Set as Preferred'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('grades a queued word under its new explanation', (
+      tester,
+    ) async {
+      when(
+        vocabularyService.switchDefaultExplanation(any, any),
+      ).thenAnswer((_) async {});
+      when(service.gradeReview(any, any)).thenAnswer((_) async => graded(2));
+
+      await preferSecondExplanation(tester);
+      verify(service.getDueReviews()).called(2); // Opening, then switching.
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(DueReviewCard));
+      await tester.pumpAndSettle();
+      await reveal(tester);
+      await tester.tap(find.text('Got it'));
+      await tester.pumpAndSettle();
+
+      verify(service.gradeReview(2, ReviewGrade.gotIt)).called(1);
+      verifyNever(service.gradeReview(1, any));
+    });
+
+    testWidgets('a failed switch does not reload the queue', (tester) async {
+      when(
+        vocabularyService.switchDefaultExplanation(any, any),
+      ).thenThrow(const ApiBusinessException('not switched'));
+
+      await preferSecondExplanation(tester);
+
+      expect(find.textContaining('not switched'), findsOneWidget);
+      verify(service.getDueReviews()).called(1);
+    });
   });
 }

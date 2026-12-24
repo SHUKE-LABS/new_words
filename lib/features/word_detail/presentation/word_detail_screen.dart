@@ -163,10 +163,14 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
     final colors = context.newWordsPalette;
     try {
       final provider = Provider.of<VocabularyProvider>(context, listen: false);
+      final memories = Provider.of<MemoriesProvider?>(context, listen: false);
       await provider.switchExplanation(
         _currentExplanation.wordCollectionId,
         _currentExplanation.id,
       );
+      // The queue may hold this word under its previous explanation ID, which
+      // the server no longer accepts for grading.
+      memories?.loadDueReview();
 
       if (!mounted) return;
 

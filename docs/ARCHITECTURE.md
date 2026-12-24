@@ -141,7 +141,7 @@ State management with Provider pattern:
 - **`VocabularyProvider`**: Word list management, add/delete operations
 - **`AuthProvider`**: Authentication state and token management
 - **`StoriesProvider`**: Story lists, generation, and reading progress
-- **`MemoriesProvider`**: Memories browsing set, daily words, and the due review queue. Review UI (due card, dots, seen count) shows only while `dueReview` is non-null, so older servers keep working
+- **`MemoriesProvider`**: Memories browsing set, daily words, and the due review queue. Review UI (due card, dots, seen count) shows only while `dueReview` is non-null, so older servers keep working. Resuming the app reloads what was loaded on an earlier date or failed (`reloadStale()`)
 - **`AppStateProvider`**: Global app state coordination
 
 **Key Features:**

@@ -11,6 +11,7 @@ import 'package:new_words/common/foundation/service_exceptions.dart';
 import 'package:new_words/entities/user_settings.dart';
 import 'package:new_words/common/constants/setting_keys.dart';
 import 'package:new_words/user_session.dart';
+import 'package:new_words/utils/timezone_helper.dart';
 
 import 'memories_provider_test.mocks.dart';
 
@@ -130,6 +131,125 @@ void main() {
           throwsA(isA<ApiBusinessException>()),
         );
         expect(provider.memoryWords, [word(1)]);
+      });
+    });
+
+    group('reloadStale', () {
+      // 09:30 UTC on 25 December is 22:30 in Auckland; 11:00 is midnight.
+      final evening = DateTime.utc(2026, 12, 25, 9, 30);
+      final beforeMidnight = DateTime.utc(2026, 12, 25, 10, 59);
+      final nextDay = DateTime.utc(2026, 12, 25, 11);
+      const due = DueReview(dueTodayCount: 0, items: []);
+      late DateTime now;
+
+      setUp(() async {
+        await TimezoneHelper.initialize();
+        now = evening;
+        provider = MemoriesProvider(mockService, clock: () => now);
+        when(mockService.getDueReviews()).thenAnswer((_) async => due);
+        when(
+          mockService.getSpacedRepetitionWords(),
+        ).thenAnswer((_) async => <WordExplanation>[]);
+      });
+
+      Future<void> loadBoth() async {
+        await provider.loadSpacedRepetitionWords();
+        await provider.loadDueReview();
+        clearInteractions(mockService);
+      }
+
+      test('sends nothing on the date of the last loads', () async {
+        await loadBoth();
+        now = beforeMidnight;
+
+        await provider.reloadStale();
+
+        verifyNever(mockService.getDueReviews());
+        verifyNever(mockService.getSpacedRepetitionWords());
+      });
+
+      test('reloads both once on a new date in the configured zone', () async {
+        await loadBoth();
+        now = nextDay;
+
+        await provider.reloadStale();
+        await provider.reloadStale();
+
+        verify(mockService.getDueReviews()).called(1);
+        verify(mockService.getSpacedRepetitionWords()).called(1);
+      });
+
+      test('does not repeat a reload that is still running', () async {
+        await loadBoth();
+        now = nextDay;
+        final pendingDue = Completer<DueReview>();
+        final pendingWords = Completer<List<WordExplanation>>();
+        when(mockService.getDueReviews()).thenAnswer((_) => pendingDue.future);
+        when(
+          mockService.getSpacedRepetitionWords(),
+        ).thenAnswer((_) => pendingWords.future);
+
+        final first = provider.reloadStale();
+        await provider.reloadStale();
+        pendingDue.complete(due);
+        pendingWords.complete([]);
+        await first;
+
+        verify(mockService.getDueReviews()).called(1);
+        verify(mockService.getSpacedRepetitionWords()).called(1);
+      });
+
+      test('retries failed loads on the same date', () async {
+        when(mockService.getDueReviews()).thenThrow('offline');
+        when(mockService.getSpacedRepetitionWords()).thenThrow('offline');
+        await loadBoth();
+        when(mockService.getDueReviews()).thenAnswer((_) async => due);
+        when(
+          mockService.getSpacedRepetitionWords(),
+        ).thenAnswer((_) async => <WordExplanation>[]);
+
+        await provider.reloadStale();
+        expect(provider.dueReview, due);
+        expect(provider.memoriesError, isNull);
+
+        await provider.reloadStale();
+        verify(mockService.getDueReviews()).called(1);
+        verify(mockService.getSpacedRepetitionWords()).called(1);
+      });
+
+      test('drops the old queue when a new date fails, then retries', () async {
+        await loadBoth();
+        now = nextDay;
+        when(mockService.getDueReviews()).thenThrow('offline');
+
+        await provider.reloadStale();
+        expect(provider.dueReview, isNull);
+
+        when(mockService.getDueReviews()).thenAnswer((_) async => due);
+        await provider.reloadStale();
+        expect(provider.dueReview, due);
+      });
+
+      test('leaves a list that was never requested alone', () async {
+        await provider.reloadStale();
+        verifyZeroInteractions(mockService);
+
+        await provider.loadDueReview();
+        now = nextDay;
+        await provider.reloadStale();
+
+        verify(mockService.getDueReviews()).called(2);
+        verifyNever(mockService.getSpacedRepetitionWords());
+      });
+
+      test('sends nothing after a logout', () async {
+        await loadBoth();
+        provider.clearAllData();
+        now = nextDay;
+
+        await provider.reloadStale();
+
+        verifyZeroInteractions(mockService);
       });
     });
 
@@ -330,6 +450,84 @@ void main() {
         expect(provider.isLoadingDate, isFalse);
         expect(provider.memoriesError, isNull);
         expect(provider.dateError, isNull);
+      });
+    });
+
+    group('a browsing load that a logout overtook', () {
+      WordExplanation word(int id) => WordExplanation(
+        id: id,
+        wordCollectionId: id,
+        wordText: 'word-$id',
+        learningLanguage: 'en',
+        explanationLanguage: 'zh',
+        markdownExplanation: 'Explanation',
+        createdAt: 1700000000,
+        updatedAt: 1700000000,
+      );
+      final date = DateTime.utc(2026, 12, 25);
+      late List<Completer<List<WordExplanation>>> requests;
+
+      setUp(() {
+        requests = [];
+        Future<List<WordExplanation>> answer(Invocation _) {
+          requests.add(Completer());
+          return requests.last.future;
+        }
+
+        when(mockService.getSpacedRepetitionWords()).thenAnswer(answer);
+        when(mockService.getWordsFromDate(any)).thenAnswer(answer);
+      });
+
+      test('does not bring the old words back', () async {
+        final memories = provider.loadSpacedRepetitionWords();
+        final dated = provider.loadWordsForDate(date);
+        provider.clearAllData();
+        for (final request in requests) {
+          request.complete([word(1)]);
+        }
+        await Future.wait([memories, dated]);
+
+        expect(provider.memoryWords, isEmpty);
+        expect(provider.dateWords, isEmpty);
+        await provider.reloadStale();
+        verify(mockService.getSpacedRepetitionWords()).called(1);
+      });
+
+      test('does not report its failure', () async {
+        final memories = provider.loadSpacedRepetitionWords();
+        final dated = provider.loadWordsForDate(date);
+        provider.clearAllData();
+        for (final request in requests) {
+          request.completeError('offline');
+        }
+        await Future.wait([memories, dated]);
+
+        expect(provider.memoriesError, isNull);
+        expect(provider.dateError, isNull);
+      });
+
+      test('leaves the loads of the next session alone', () async {
+        final oldMemories = provider.loadSpacedRepetitionWords();
+        final oldDated = provider.loadWordsForDate(date);
+        provider.clearAllData();
+        final memories = provider.loadSpacedRepetitionWords();
+        final dated = provider.loadWordsForDate(date);
+
+        requests[0].complete([word(1)]);
+        requests[1].complete([word(1)]);
+        await Future.wait([oldMemories, oldDated]);
+        expect(provider.isLoadingMemories, isTrue);
+        expect(provider.isLoadingDate, isTrue);
+        expect(provider.memoryWords, isEmpty);
+        expect(provider.dateWords, isEmpty);
+
+        requests[2].complete([word(2)]);
+        requests[3].complete([word(2)]);
+        await Future.wait([memories, dated]);
+        expect(provider.memoryWords, [word(2)]);
+        expect(provider.dateWords, [word(2)]);
+        expect(provider.isLoadingMemories, isFalse);
+        expect(provider.isLoadingDate, isFalse);
       });
     });
 
