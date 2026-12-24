@@ -210,7 +210,7 @@ UI Layer (Error Display)
 
 ### Data State
 - **Local State**: Provider-managed with loading/error/success states
-- **Pagination State**: Consistent patterns across list-based features
+- **Pagination State**: Lists that change locally load more through `fetchNextItems` (`lib/providers/load_more.dart`), which works out the page from the loaded item count and skips items already loaded
 - **Cache Management**: Provider-level caching with auth-aware clearing
 
 ### Error State

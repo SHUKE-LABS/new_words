@@ -3,6 +3,7 @@ import 'package:new_words/app_config.dart';
 import 'package:new_words/entities/story.dart';
 import 'package:new_words/common/foundation/service_exceptions.dart';
 import 'package:new_words/services/stories_service_v2.dart';
+import 'package:new_words/providers/load_more.dart';
 import 'package:new_words/providers/provider_base.dart';
 
 class StoriesProvider extends AuthAwareProvider {
@@ -17,7 +18,6 @@ class StoriesProvider extends AuthAwareProvider {
   bool get isLoadingMyStories => _isLoadingMyStories;
   String? _myStoriesError;
   String? get myStoriesError => _myStoriesError;
-  int _myStoriesCurrentPage = 1;
   int _myStoriesTotalCount = 0;
   final int _pageSize = AppConfig.pageSize;
 
@@ -38,7 +38,6 @@ class StoriesProvider extends AuthAwareProvider {
   bool get isLoadingFavorites => _isLoadingFavorites;
   String? _favoritesError;
   String? get favoritesError => _favoritesError;
-  int _favoritesCurrentPage = 1;
   int _favoritesTotalCount = 0;
 
   // Story Generation state
@@ -83,25 +82,26 @@ class StoriesProvider extends AuthAwareProvider {
     _isLoadingMyStories = true;
     _myStoriesError = null;
     if (!loadMore) {
-      _myStoriesCurrentPage = 1;
       _myStories = [];
     }
     notifyListeners();
 
     try {
-      final pageData = await _storiesService.getMyStories(
-        _myStoriesCurrentPage,
-        _pageSize,
-      );
-      if (requestGeneration != _storyDataGeneration) return;
       if (loadMore) {
-        _myStories.addAll(pageData.dataList);
+        final next = await fetchNextItems(
+          fetchPage: (page) => _storiesService.getMyStories(page, _pageSize),
+          loaded: () => _myStories,
+          idOf: (story) => story.id,
+          pageSize: _pageSize,
+        );
+        if (requestGeneration != _storyDataGeneration) return;
+        _myStories.addAll(next.items);
+        _myStoriesTotalCount = next.totalCount;
       } else {
+        final pageData = await _storiesService.getMyStories(1, _pageSize);
+        if (requestGeneration != _storyDataGeneration) return;
         _myStories = pageData.dataList;
-      }
-      _myStoriesTotalCount = pageData.totalCount;
-      if (pageData.dataList.isNotEmpty) {
-        _myStoriesCurrentPage++;
+        _myStoriesTotalCount = pageData.totalCount;
       }
     } on ServiceException catch (e) {
       if (requestGeneration == _storyDataGeneration) {
@@ -175,25 +175,30 @@ class StoriesProvider extends AuthAwareProvider {
     _isLoadingFavorites = true;
     _favoritesError = null;
     if (!loadMore) {
-      _favoritesCurrentPage = 1;
       _favoriteStories = [];
     }
     notifyListeners();
 
     try {
-      final pageData = await _storiesService.getMyFavoriteStories(
-        _favoritesCurrentPage,
-        _pageSize,
-      );
-      if (requestGeneration != _storyDataGeneration) return;
       if (loadMore) {
-        _favoriteStories.addAll(pageData.dataList);
+        final next = await fetchNextItems(
+          fetchPage: (page) =>
+              _storiesService.getMyFavoriteStories(page, _pageSize),
+          loaded: () => _favoriteStories,
+          idOf: (story) => story.id,
+          pageSize: _pageSize,
+        );
+        if (requestGeneration != _storyDataGeneration) return;
+        _favoriteStories.addAll(next.items);
+        _favoritesTotalCount = next.totalCount;
       } else {
+        final pageData = await _storiesService.getMyFavoriteStories(
+          1,
+          _pageSize,
+        );
+        if (requestGeneration != _storyDataGeneration) return;
         _favoriteStories = pageData.dataList;
-      }
-      _favoritesTotalCount = pageData.totalCount;
-      if (pageData.dataList.isNotEmpty) {
-        _favoritesCurrentPage++;
+        _favoritesTotalCount = pageData.totalCount;
       }
     } on ServiceException catch (e) {
       if (requestGeneration == _storyDataGeneration) {
@@ -228,11 +233,10 @@ class StoriesProvider extends AuthAwareProvider {
 
       if (requestGeneration != _storyDataGeneration) return null;
 
-      // Add new stories to the beginning of My Stories list
-      for (final story in newStories.reversed) {
-        _myStories.insert(0, story);
-        _myStoriesTotalCount++;
-      }
+      // My Stories lists the newest first; the server returns new stories
+      // oldest first.
+      _myStories.insertAll(0, newStories.reversed);
+      _myStoriesTotalCount += newStories.length;
 
       return newStories;
     } on ServiceException catch (e) {
@@ -272,11 +276,10 @@ class StoriesProvider extends AuthAwareProvider {
 
       if (requestGeneration != _storyDataGeneration) return null;
 
-      // Add new stories to the beginning of My Stories list
-      for (final story in newStories.reversed) {
-        _myStories.insert(0, story);
-        _myStoriesTotalCount++;
-      }
+      // My Stories lists the newest first; the server returns new stories
+      // oldest first.
+      _myStories.insertAll(0, newStories.reversed);
+      _myStoriesTotalCount += newStories.length;
 
       return newStories;
     } on ServiceException catch (e) {
@@ -411,7 +414,6 @@ class StoriesProvider extends AuthAwareProvider {
 
   // Refresh methods
   Future<void> refreshMyStories() async {
-    _myStoriesCurrentPage = 1;
     _myStories = [];
     await fetchMyStories();
   }
@@ -423,7 +425,6 @@ class StoriesProvider extends AuthAwareProvider {
   }
 
   Future<void> refreshFavoriteStories() async {
-    _favoritesCurrentPage = 1;
     _favoriteStories = [];
     await fetchFavoriteStories();
   }
@@ -469,7 +470,6 @@ class StoriesProvider extends AuthAwareProvider {
     _myStories = [];
     _isLoadingMyStories = false;
     _myStoriesError = null;
-    _myStoriesCurrentPage = 1;
     _myStoriesTotalCount = 0;
 
     // Clear Story Square state
@@ -483,7 +483,6 @@ class StoriesProvider extends AuthAwareProvider {
     _favoriteStories = [];
     _isLoadingFavorites = false;
     _favoritesError = null;
-    _favoritesCurrentPage = 1;
     _favoritesTotalCount = 0;
   }
 

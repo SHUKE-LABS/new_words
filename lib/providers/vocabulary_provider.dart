@@ -6,6 +6,7 @@ import 'package:new_words/entities/lookup_word_response.dart';
 import 'package:new_words/common/foundation/foundation.dart';
 import 'package:new_words/services/vocabulary_service_v2.dart';
 import 'package:new_words/user_session.dart'; // To get language preferences
+import 'package:new_words/providers/load_more.dart';
 import 'package:new_words/providers/provider_base.dart';
 
 typedef _ExplanationsKey = ({
@@ -71,7 +72,6 @@ class VocabularyProvider extends AuthAwareProvider {
   int? _addErrorCode;
   int? get addErrorCode => _addErrorCode;
 
-  int _currentPage = 1;
   int _totalWords = 0;
   final int _pageSize = AppConfig.pageSize; // Get page size from AppConfig
 
@@ -84,24 +84,24 @@ class VocabularyProvider extends AuthAwareProvider {
     _isLoadingList = true;
     _listError = null;
     if (!loadMore) {
-      _currentPage = 1;
       _words = [];
     }
     notifyListeners();
 
     try {
-      final pageData = await _vocabularyService.listWords(
-        _currentPage,
-        _pageSize,
-      );
       if (loadMore) {
-        _words.addAll(pageData.dataList);
+        final next = await fetchNextItems(
+          fetchPage: (page) => _vocabularyService.listWords(page, _pageSize),
+          loaded: () => _words,
+          idOf: (word) => word.id,
+          pageSize: _pageSize,
+        );
+        _words.addAll(next.items);
+        _totalWords = next.totalCount;
       } else {
+        final pageData = await _vocabularyService.listWords(1, _pageSize);
         _words = pageData.dataList;
-      }
-      _totalWords = pageData.totalCount;
-      if (pageData.dataList.isNotEmpty) {
-        _currentPage++; // Increment current page if data was fetched
+        _totalWords = pageData.totalCount;
       }
     } on ServiceException catch (e) {
       _listError = e.toString();
@@ -114,7 +114,6 @@ class VocabularyProvider extends AuthAwareProvider {
   }
 
   Future<void> refreshWords() async {
-    _currentPage = 1;
     _words = [];
     await fetchWords();
   }
@@ -383,7 +382,6 @@ class VocabularyProvider extends AuthAwareProvider {
     _listError = null;
     _addError = null;
     _addErrorCode = null;
-    _currentPage = 1;
     _totalWords = 0;
     // Force immediate UI update
     notifyListeners();

@@ -147,7 +147,6 @@ class MyFeatureProvider extends AuthAwareProvider {
   String? get error => _error;
 
   // Pagination state
-  int _currentPage = 1;
   int _totalCount = 0;
   final int _pageSize = AppConfig.pageSize;
   bool get canLoadMore => _entities.length < _totalCount;
@@ -157,29 +156,25 @@ class MyFeatureProvider extends AuthAwareProvider {
     if (_isLoading) return;
     if (loadMore && !canLoadMore) return;
 
-    // Reset pagination for refresh
-    if (!loadMore) {
-      _currentPage = 1;
-      _entities = [];
-    }
+    if (!loadMore) _entities = [];
 
-    final result = await executeWithErrorHandling<PageData<MyEntity>>(
-      operation: () => _service.listEntities(_currentPage, _pageSize),
+    // Works out the page from the loaded items, so local adds and deletes
+    // neither skip nor repeat items. See lib/providers/load_more.dart.
+    final next = await executeWithErrorHandling(
+      operation: () => fetchNextItems(
+        fetchPage: (page) => _service.listEntities(page, _pageSize),
+        loaded: () => _entities,
+        idOf: (entity) => entity.id,
+        pageSize: _pageSize,
+      ),
       setLoading: (loading) => _isLoading = loading,
       setError: (error) => _error = error,
       operationName: 'load entities',
     );
 
-    if (result != null) {
-      if (loadMore) {
-        _entities.addAll(result.dataList);
-      } else {
-        _entities = result.dataList;
-      }
-      _totalCount = result.totalCount;
-      if (result.dataList.isNotEmpty) {
-        _currentPage++;
-      }
+    if (next != null) {
+      _entities.addAll(next.items);
+      _totalCount = next.totalCount;
     }
   }
 
@@ -224,7 +219,6 @@ class MyFeatureProvider extends AuthAwareProvider {
     _entities = [];
     _isLoading = false;
     _error = null;
-    _currentPage = 1;
     _totalCount = 0;
     notifyListeners();
   }
@@ -599,7 +593,6 @@ void clearAllData() {
   // Reset all state variables
   _isLoading = false;
   _error = null;
-  _currentPage = 1;
   _totalCount = 0;
   
   // Force immediate UI update
