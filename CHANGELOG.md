@@ -2,13 +2,15 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v1.35.0 (2026-12-24)
+## v1.36.0 … v1.35.0 (2026-12-24)
 
 ### Features
 - feat: simplify account deletion confirmation (#228)
+- feat(subscription): show premium billing period (#229)
 
 ### Other Changes
 - release: v1.35.0
+- release: v1.36.0
 
 ## v1.34.2 … v1.31.1 (2026-12-23)
 
