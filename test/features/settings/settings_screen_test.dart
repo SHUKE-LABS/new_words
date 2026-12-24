@@ -20,8 +20,6 @@ import 'package:new_words/providers/auth_provider.dart';
 import 'package:new_words/providers/locale_provider.dart';
 import 'package:new_words/providers/theme_mode_provider.dart';
 import 'package:new_words/services/account_service_v2.dart';
-import 'package:new_words/services/apple_auth_service.dart';
-import 'package:new_words/services/google_auth_service.dart';
 import 'package:new_words/services/settings_service_v2.dart';
 import 'package:new_words/services/tts_service.dart';
 import 'package:new_words/services/user_settings_service_v2.dart';
@@ -48,20 +46,24 @@ class _UnsupportedTtsService extends TtsService {
 }
 
 class _FakeAccountService extends AccountServiceV2 {
-  _FakeAccountService({this.deleteError, this.deleteCompleter})
-    : super(
-        accountApi: AccountApiV2(Dio()),
-        userSettingsService: UserSettingsServiceV2(
-          userSettingsApi: UserSettingsApiV2(Dio()),
-        ),
-        tokenUtils: TokenUtils(),
-        logger: MockAppLogger(),
-      );
+  _FakeAccountService({
+    this.deleteError,
+    this.deleteCompleter,
+    this.profile,
+    this.profileError,
+  }) : super(
+         accountApi: AccountApiV2(Dio()),
+         userSettingsService: UserSettingsServiceV2(
+           userSettingsApi: UserSettingsApiV2(Dio()),
+         ),
+         tokenUtils: TokenUtils(),
+         logger: MockAppLogger(),
+       );
 
   Object? deleteError;
   Completer<void>? deleteCompleter;
   int deleteCalls = 0;
-  String? lastDeleteIdToken;
+  String? lastDeletePassword;
   int logoutCalls = 0;
   User? profile;
   Object? profileError;
@@ -70,9 +72,9 @@ class _FakeAccountService extends AccountServiceV2 {
   Object? sendVerificationEmailError;
 
   @override
-  Future<void> deleteAccount({String? idToken}) async {
+  Future<void> deleteAccount({String? password}) async {
     deleteCalls++;
-    lastDeleteIdToken = idToken;
+    lastDeletePassword = password;
     final error = deleteError;
     if (error != null) throw error;
     await deleteCompleter?.future;
@@ -113,43 +115,6 @@ class _FakeAccountService extends AccountServiceV2 {
 
   @override
   Future<void> setUserSession({String? tokenFromInit}) async {}
-}
-
-class _FakeGoogleAuthService extends GoogleAuthService {
-  _FakeGoogleAuthService(this.idToken);
-
-  final String? idToken;
-  int signInCalls = 0;
-
-  @override
-  bool get isAvailable => true;
-
-  @override
-  Future<String?> signInWithButton() async {
-    signInCalls++;
-    return idToken;
-  }
-
-  @override
-  Future<void> signOut() async {}
-}
-
-class _FakeAppleAuthService extends AppleAuthService {
-  _FakeAppleAuthService(this.credential, {this.error});
-
-  final AppleAuthCredential? credential;
-  final Object? error;
-  int signInCalls = 0;
-
-  @override
-  bool get isAvailable => true;
-
-  @override
-  Future<AppleAuthCredential?> signInWithButton() async {
-    signInCalls++;
-    if (error != null) throw error!;
-    return credential;
-  }
 }
 
 void main() {
@@ -249,12 +214,6 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> confirmSettingsDeletion(WidgetTester tester) async {
-    await tester.tap(find.text('Delete Account').first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Delete Account'));
-  }
-
   testWidgets('Settings keeps the required row order and destinations', (
     tester,
   ) async {
@@ -273,10 +232,30 @@ void main() {
       'Read-aloud Voice',
       'Premium subscription',
       'Logout',
-      'Delete Account',
       'Privacy Policy',
+      'Delete Account',
     ]);
-    expect(find.textContaining('Version:'), findsOneWidget);
+    final privacyTile = find.widgetWithText(ListTile, 'Privacy Policy');
+    final versionLabel = find.textContaining('Version:');
+    final deleteTile = find.widgetWithText(ListTile, 'Delete Account');
+    expect(versionLabel, findsOneWidget);
+    expect(
+      tester.getTopLeft(privacyTile).dy,
+      lessThan(tester.getTopLeft(versionLabel).dy),
+    );
+    expect(
+      tester.getTopLeft(versionLabel).dy,
+      lessThan(tester.getTopLeft(deleteTile).dy),
+    );
+
+    final logoutTile = tester.widget<ListTile>(
+      find.widgetWithText(ListTile, 'Logout'),
+    );
+    final logoutTitle = logoutTile.title as Text;
+    final logoutIcon = logoutTile.leading as Icon;
+    final colors = tester.element(find.byType(SettingsScreen)).newWordsPalette;
+    expect(logoutTitle.style?.color, isNot(equals(colors.danger)));
+    expect(logoutIcon.color, isNot(equals(colors.danger)));
     expect(
       tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
       ThemeMode.system,
@@ -448,15 +427,15 @@ void main() {
     );
   });
 
-  testWidgets('Settings deletion shows warning, blocks, and succeeds', (
+  testWidgets('Settings deletion shows consequences, blocks, and succeeds', (
     tester,
   ) async {
     final accountService = _FakeAccountService(
       deleteCompleter: Completer<void>(),
     );
-    await pumpSettings(tester, accountService);
+    await pumpSettings(tester, accountService, authenticated: true);
 
-    await tester.tap(find.text('Delete Account').first);
+    await tester.tap(find.widgetWithText(ListTile, 'Delete Account'));
     await tester.pumpAndSettle();
     expect(find.text('The following data will be deleted:'), findsOneWidget);
     expect(
@@ -467,12 +446,23 @@ void main() {
     expect(find.text('• Your vocabulary words and progress'), findsOneWidget);
     expect(find.text('• Your stories and favorites'), findsOneWidget);
     expect(find.text('• Learning progress and statistics'), findsOneWidget);
+    expect(
+      find.text(
+        'Deleting your account does not cancel an App Store or Google Play subscription. Cancel it in the store.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('I AGREE'), findsNothing);
+    expect(find.textContaining('Sign in with Google'), findsNothing);
+    expect(find.textContaining('Sign in with Apple'), findsNothing);
 
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(accountService.deleteCalls, 0);
 
-    await confirmSettingsDeletion(tester);
+    await tester.tap(find.widgetWithText(ListTile, 'Delete Account'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Delete Account'));
     await tester.pump();
     expect(find.text('Deleting account...'), findsOneWidget);
     expect(accountService.deleteCalls, 1);
@@ -486,115 +476,95 @@ void main() {
 
   testWidgets('Settings deletion reports service failures', (tester) async {
     final accountService = _FakeAccountService(
-      deleteError: StateError('network failure'),
+      deleteError: const ApiBusinessException('Wrong password'),
+      profile: User(email: 'user@example.com', createdAt: 0, hasPassword: true),
     );
-    await pumpSettings(tester, accountService);
+    await pumpSettings(tester, accountService, authenticated: true);
 
-    await confirmSettingsDeletion(tester);
+    await tester.tap(find.widgetWithText(ListTile, 'Delete Account'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'wrong-password');
+    await tester.pump();
+    expect(
+      tester
+          .widget<ElevatedButton>(
+            find.widgetWithText(ElevatedButton, 'Delete Account'),
+          )
+          .onPressed,
+      isNotNull,
+    );
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Delete Account'));
     await tester.pumpAndSettle();
 
+    expect(accountService.deleteCalls, 1);
     expect(
-      find.text('Account deletion failed: Bad state: network failure'),
+      find.text('Account deletion failed: Wrong password'),
       findsOneWidget,
     );
     expect(accountService.logoutCalls, 0);
   });
 
-  testWidgets('Settings deletion forwards a Google re-authentication token', (
+  testWidgets('Settings deletion requires and forwards a password', (
     tester,
   ) async {
-    final googleAuthService = _FakeGoogleAuthService('google-id-token');
-    GetIt.I.registerSingleton<GoogleAuthService>(googleAuthService);
-    final accountService = _FakeAccountService();
-    await pumpSettings(tester, accountService, authenticated: true);
-
-    await tester.tap(find.text('Delete Account').first);
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.widgetWithText(OutlinedButton, 'Sign in with Google again'),
+    final accountService = _FakeAccountService(
+      profile: User(email: 'user@example.com', createdAt: 0, hasPassword: true),
+      deleteCompleter: Completer<void>(),
     );
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Delete Account'));
+    await pumpSettings(tester, accountService, authenticated: true);
+
+    await tester.tap(find.widgetWithText(ListTile, 'Delete Account'));
     await tester.pumpAndSettle();
 
-    expect(googleAuthService.signInCalls, 1);
-    expect(accountService.lastDeleteIdToken, 'google-id-token');
-  });
+    final deleteButton = find.widgetWithText(ElevatedButton, 'Delete Account');
+    expect(tester.widget<ElevatedButton>(deleteButton).onPressed, isNull);
+    await tester.enterText(find.byType(TextField), 'Correct123!');
+    await tester.pump();
+    expect(tester.widget<ElevatedButton>(deleteButton).onPressed, isNotNull);
 
-  testWidgets('Settings deletion forwards only the Apple identity token', (
-    tester,
-  ) async {
-    final appleAuthService = _FakeAppleAuthService(
-      const AppleAuthCredential(
-        identityToken: 'apple-id-token',
-        authorizationCode: 'apple-authorization-code',
-      ),
+    await tester.tap(deleteButton);
+    await tester.pump();
+    expect(accountService.lastDeletePassword, 'Correct123!');
+    expect(tester.widget<TextField>(find.byType(TextField)).enabled, isFalse);
+    expect(
+      tester
+          .widgetList<ElevatedButton>(find.byType(ElevatedButton))
+          .single
+          .onPressed,
+      isNull,
     );
-    GetIt.I.registerSingleton<AppleAuthService>(appleAuthService);
-    final accountService = _FakeAccountService();
-    await pumpSettings(tester, accountService, authenticated: true);
 
-    await tester.tap(find.text('Delete Account').first);
+    accountService.deleteCompleter!.complete();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Sign in with Apple again'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Delete Account'));
-    await tester.pumpAndSettle();
-
-    expect(appleAuthService.signInCalls, 1);
-    expect(accountService.lastDeleteIdToken, 'apple-id-token');
+    expect(accountService.logoutCalls, 1);
   });
 
-  testWidgets('Settings Apple cancellation does not forward a token', (
+  testWidgets('Deletion profile failure offers retry and blocks Delete', (
     tester,
   ) async {
-    final appleAuthService = _FakeAppleAuthService(null);
-    GetIt.I.registerSingleton<AppleAuthService>(appleAuthService);
-    final accountService = _FakeAccountService();
-    await pumpSettings(tester, accountService, authenticated: true);
-
-    await tester.tap(find.text('Delete Account').first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Sign in with Apple again'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Apple sign-in was canceled.'), findsOneWidget);
-    expect(accountService.deleteCalls, 0);
-
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Delete Account'));
-    await tester.pumpAndSettle();
-
-    expect(accountService.deleteCalls, 1);
-    expect(accountService.lastDeleteIdToken, isNull);
-  });
-
-  testWidgets('Settings Apple failure does not forward a token', (
-    tester,
-  ) async {
-    final appleAuthService = _FakeAppleAuthService(
-      null,
-      error: StateError('Apple unavailable'),
+    final accountService = _FakeAccountService(
+      profileError: StateError('profile unavailable'),
     );
-    GetIt.I.registerSingleton<AppleAuthService>(appleAuthService);
-    final accountService = _FakeAccountService();
     await pumpSettings(tester, accountService, authenticated: true);
 
-    await tester.tap(find.text('Delete Account').first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Sign in with Apple again'));
+    await tester.tap(find.widgetWithText(ListTile, 'Delete Account'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Apple sign-in failed.'), findsOneWidget);
-    expect(accountService.deleteCalls, 0);
+    expect(
+      find.textContaining('Could not load your account details'),
+      findsOneWidget,
+    );
+    expect(find.widgetWithText(OutlinedButton, 'Retry'), findsOneWidget);
+    final deleteButton = find.widgetWithText(ElevatedButton, 'Delete Account');
+    expect(tester.widget<ElevatedButton>(deleteButton).onPressed, isNull);
 
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Delete Account'));
+    accountService.profileError = null;
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Retry'));
     await tester.pumpAndSettle();
-
-    expect(accountService.deleteCalls, 1);
-    expect(accountService.lastDeleteIdToken, isNull);
+    expect(tester.widget<ElevatedButton>(deleteButton).onPressed, isNotNull);
   });
 
-  testWidgets('Delete page requires authentication before showing the gate', (
+  testWidgets('Delete page requires authentication before showing the form', (
     tester,
   ) async {
     await pumpDeleteAccount(
@@ -609,175 +579,61 @@ void main() {
     expect(find.text('login destination'), findsOneWidget);
   });
 
-  testWidgets('Delete page accepts exact text and completes successfully', (
+  testWidgets('Delete page confirms a passwordless account once', (
     tester,
   ) async {
-    final accountService = _FakeAccountService();
+    final accountService = _FakeAccountService(
+      profile: User(
+        email: 'user@example.com',
+        createdAt: 0,
+        hasPassword: false,
+      ),
+    );
     await pumpDeleteAccount(tester, accountService, authenticated: true);
 
-    final gateButton = find.widgetWithText(
-      ElevatedButton,
-      'Type "I AGREE" to enable deletion',
+    expect(find.byType(TextField), findsNothing);
+    expect(find.textContaining('I AGREE'), findsNothing);
+    expect(find.textContaining('Sign in with Google'), findsNothing);
+    expect(find.textContaining('Sign in with Apple'), findsNothing);
+    expect(
+      find.text(
+        'Deleting your account does not cancel an App Store or Google Play subscription. Cancel it in the store.',
+      ),
+      findsOneWidget,
     );
-    expect(tester.widget<ElevatedButton>(gateButton).onPressed, isNull);
-
-    await tester.enterText(find.byType(TextField), 'I AGREE ');
-    await tester.pump();
-    expect(tester.widget<ElevatedButton>(gateButton).onPressed, isNull);
-
-    await tester.enterText(find.byType(TextField), 'I AGREE');
-    await tester.pump();
-    final deleteButton = find.widgetWithText(
-      ElevatedButton,
-      'DELETE ACCOUNT PERMANENTLY',
-    );
+    final deleteButton = find.widgetWithText(ElevatedButton, 'Delete Account');
     expect(tester.widget<ElevatedButton>(deleteButton).onPressed, isNotNull);
-    expect(find.byIcon(Icons.check_circle), findsOneWidget);
 
     await tester.tap(deleteButton);
     await tester.pumpAndSettle();
-    expect(find.text('DELETE PERMANENTLY'), findsOneWidget);
-
-    await tester.tap(find.widgetWithText(ElevatedButton, 'DELETE PERMANENTLY'));
-    await tester.pumpAndSettle();
-
     expect(accountService.deleteCalls, 1);
+    expect(accountService.lastDeletePassword, isNull);
     expect(accountService.logoutCalls, 1);
     expect(find.text('login destination'), findsOneWidget);
   });
 
-  testWidgets('Delete page reports a failed deletion without navigating', (
+  testWidgets('Delete page reports a wrong password without navigating', (
     tester,
   ) async {
     final accountService = _FakeAccountService(
-      deleteError: StateError('server failure'),
+      deleteError: const ApiBusinessException('Wrong password'),
+      profile: User(email: 'user@example.com', createdAt: 0, hasPassword: true),
     );
     await pumpDeleteAccount(tester, accountService, authenticated: true);
 
-    await tester.enterText(find.byType(TextField), 'I AGREE');
+    final deleteButton = find.widgetWithText(ElevatedButton, 'Delete Account');
+    expect(tester.widget<ElevatedButton>(deleteButton).onPressed, isNull);
+    await tester.enterText(find.byType(TextField), 'wrong-password');
     await tester.pump();
-    await tester.tap(
-      find.widgetWithText(ElevatedButton, 'DELETE ACCOUNT PERMANENTLY'),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ElevatedButton, 'DELETE PERMANENTLY'));
+    expect(tester.widget<ElevatedButton>(deleteButton).onPressed, isNotNull);
+    await tester.tap(deleteButton);
     await tester.pumpAndSettle();
 
     expect(
-      find.text('Account deletion failed: Bad state: server failure'),
+      find.text('Account deletion failed: Wrong password'),
       findsOneWidget,
     );
     expect(find.text('login destination'), findsNothing);
     expect(accountService.logoutCalls, 0);
-  });
-
-  testWidgets('Delete page forwards a Google re-authentication token', (
-    tester,
-  ) async {
-    final googleAuthService = _FakeGoogleAuthService('google-id-token');
-    GetIt.I.registerSingleton<GoogleAuthService>(googleAuthService);
-    final accountService = _FakeAccountService();
-    await pumpDeleteAccount(tester, accountService, authenticated: true);
-
-    await tester.enterText(find.byType(TextField), 'I AGREE');
-    await tester.pump();
-    await tester.tap(
-      find.widgetWithText(ElevatedButton, 'DELETE ACCOUNT PERMANENTLY'),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.widgetWithText(OutlinedButton, 'Sign in with Google again'),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ElevatedButton, 'DELETE PERMANENTLY'));
-    await tester.pumpAndSettle();
-
-    expect(googleAuthService.signInCalls, 1);
-    expect(accountService.lastDeleteIdToken, 'google-id-token');
-  });
-
-  testWidgets('Delete page forwards only the Apple identity token', (
-    tester,
-  ) async {
-    final appleAuthService = _FakeAppleAuthService(
-      const AppleAuthCredential(
-        identityToken: 'apple-id-token',
-        authorizationCode: 'apple-authorization-code',
-      ),
-    );
-    GetIt.I.registerSingleton<AppleAuthService>(appleAuthService);
-    final accountService = _FakeAccountService();
-    await pumpDeleteAccount(tester, accountService, authenticated: true);
-
-    await tester.enterText(find.byType(TextField), 'I AGREE');
-    await tester.pump();
-    await tester.tap(
-      find.widgetWithText(ElevatedButton, 'DELETE ACCOUNT PERMANENTLY'),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Sign in with Apple again'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ElevatedButton, 'DELETE PERMANENTLY'));
-    await tester.pumpAndSettle();
-
-    expect(appleAuthService.signInCalls, 1);
-    expect(accountService.lastDeleteIdToken, 'apple-id-token');
-  });
-
-  testWidgets('Delete page Apple cancellation does not forward a token', (
-    tester,
-  ) async {
-    final appleAuthService = _FakeAppleAuthService(null);
-    GetIt.I.registerSingleton<AppleAuthService>(appleAuthService);
-    final accountService = _FakeAccountService();
-    await pumpDeleteAccount(tester, accountService, authenticated: true);
-
-    await tester.enterText(find.byType(TextField), 'I AGREE');
-    await tester.pump();
-    await tester.tap(
-      find.widgetWithText(ElevatedButton, 'DELETE ACCOUNT PERMANENTLY'),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Sign in with Apple again'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Apple sign-in was canceled.'), findsOneWidget);
-    expect(accountService.deleteCalls, 0);
-
-    await tester.tap(find.widgetWithText(ElevatedButton, 'DELETE PERMANENTLY'));
-    await tester.pumpAndSettle();
-
-    expect(accountService.deleteCalls, 1);
-    expect(accountService.lastDeleteIdToken, isNull);
-  });
-
-  testWidgets('Delete page Apple failure does not forward a token', (
-    tester,
-  ) async {
-    final appleAuthService = _FakeAppleAuthService(
-      null,
-      error: StateError('Apple unavailable'),
-    );
-    GetIt.I.registerSingleton<AppleAuthService>(appleAuthService);
-    final accountService = _FakeAccountService();
-    await pumpDeleteAccount(tester, accountService, authenticated: true);
-
-    await tester.enterText(find.byType(TextField), 'I AGREE');
-    await tester.pump();
-    await tester.tap(
-      find.widgetWithText(ElevatedButton, 'DELETE ACCOUNT PERMANENTLY'),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Sign in with Apple again'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Apple sign-in failed.'), findsOneWidget);
-    expect(accountService.deleteCalls, 0);
-
-    await tester.tap(find.widgetWithText(ElevatedButton, 'DELETE PERMANENTLY'));
-    await tester.pumpAndSettle();
-
-    expect(accountService.deleteCalls, 1);
-    expect(accountService.lastDeleteIdToken, isNull);
   });
 }

@@ -160,15 +160,9 @@
   "deletingAccount": "Konto wird gelöscht...",
   "accountDeletedSuccessfully": "Konto erfolgreich gelöscht",
   "accountDeletionFailed": "Kontolöschung fehlgeschlagen",
-  "typeToConfirm": "Zur Bestätigung der Löschung geben Sie \"I AGREE\" unten ein:",
-  "typeIAgreeHere": "Geben Sie I AGREE hier ein",
-  "pleaseTypeExactText": "Bitte geben Sie den genauen Text oben ein",
-  "confirmationTextMatches": "Bestätigungstext stimmt überein ✓",
-  "textMustMatchExactly": "Text muss genau übereinstimmen (groß-/kleinschreibungssensitiv)",
-  "finalWarningTitle": "Dies ist Ihre letzte Warnung!",
-  "deleteAccountPermanently": "KONTO DAUERHAFT LÖSCHEN",
-  "typeIAgreeToEnable": "Geben Sie \"I AGREE\" ein, um die Löschung zu aktivieren",
-  "finalConfirmationQuestion": "Sind Sie absolut sicher, dass Sie Ihr Konto dauerhaft löschen möchten?",
+  "deleteAccountPasswordPrompt": "Geben Sie Ihr Passwort ein, um die Löschung zu bestätigen.",
+  "deleteAccountSubscriptionWarning": "Durch das Löschen Ihres Kontos wird ein Abonnement im App Store oder bei Google Play nicht gekündigt. Kündigen Sie es im jeweiligen Store.",
+  "deleteAccountProfileLoadFailed": "Kontodaten konnten nicht geladen werden. Bitte versuchen Sie es erneut.",
   "privacyPolicy": "Datenschutzerklärung",
   "privacyPolicySubtitle": "Erfahren Sie, wie wir Ihre Informationen sammeln, verwenden und schützen",
   "lastUpdated": "Zuletzt aktualisiert",
@@ -408,13 +402,6 @@
       "version": { "type": "String" }
     }
   },
-  "pleaseTypeConfirmation": "Gib \"{text}\" ein, um das Löschen zu bestätigen",
-  "@pleaseTypeConfirmation": {
-    "placeholders": {
-      "text": { "type": "String" }
-    }
-  },
-  "deletePermanentlyButton": "DAUERHAFT LÖSCHEN",
   "loginRequired": "Anmeldung erforderlich",
   "loginRequiredMessage": "Du musst angemeldet sein, um dein Konto zu löschen. Bitte melde dich zuerst an.",
   "reportContent": "Melden",
@@ -437,15 +424,9 @@
   "verifyEmailSubtitle": "Sende einen Bestätigungslink an deine E-Mail-Adresse.",
   "verificationEmailSent": "Bestätigungs-E-Mail gesendet.",
   "verificationEmailSendFailed": "Bestätigungs-E-Mail konnte nicht gesendet werden.",
-  "googleReauthOptional": "Optional: Google-only-Konten können sich erneut mit Google authentifizieren.",
-  "signInWithGoogleAgain": "Erneut mit Google anmelden",
-  "googleSignInComplete": "Google-Anmeldung abgeschlossen.",
   "signInWithApple": "Mit Apple anmelden",
   "appleSignInFailed": "Apple-Anmeldung fehlgeschlagen.",
   "appleSignInUnavailable": "Apple-Anmeldung ist in diesem Build nicht verfügbar.",
   "appleSignInCanceled": "Apple-Anmeldung abgebrochen.",
-  "appleReauthOptional": "Optional: Apple-only-Konten können sich erneut mit Apple authentifizieren.",
-  "signInWithAppleAgain": "Erneut mit Apple anmelden",
-  "appleSignInComplete": "Apple-Anmeldung abgeschlossen.",
   "websiteLabel": "Website:"
 }

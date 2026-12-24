@@ -422,6 +422,7 @@ void main() {
             'nativeLanguage': 'en',
             'currentLearningLanguage': 'zh',
             'languageSetupCompleted': true,
+            'hasPassword': true,
           },
         };
 
@@ -445,6 +446,7 @@ void main() {
         expect(result.data!.email, equals('user@example.com'));
         expect(result.data!.nativeLanguage, equals('en'));
         expect(result.data!.languageSetupCompleted, isTrue);
+        expect(result.data!.hasPassword, isTrue);
 
         verify(
           mockDio.get(
@@ -598,7 +600,7 @@ void main() {
     });
 
     group('deleteAccount', () {
-      test('sends the optional Google re-authentication token', () async {
+      test('sends a password body when supplied', () async {
         when(
           mockDio.delete(
             any,
@@ -613,18 +615,18 @@ void main() {
           ),
         );
 
-        await api.deleteAccount(idToken: 'google-id-token');
+        await api.deleteAccount(password: 'correct-password');
 
         verify(
           mockDio.delete(
             ApiConstants.accountDelete,
-            data: {'idToken': 'google-id-token'},
+            data: {'password': 'correct-password'},
             options: anyNamed('options'),
           ),
         ).called(1);
       });
 
-      test('keeps the password-account request body empty', () async {
+      test('keeps the passwordless request body empty', () async {
         when(
           mockDio.delete(
             any,
@@ -640,6 +642,31 @@ void main() {
         );
 
         await api.deleteAccount();
+
+        verify(
+          mockDio.delete(
+            ApiConstants.accountDelete,
+            options: anyNamed('options'),
+          ),
+        ).called(1);
+      });
+
+      test('treats an empty password like a passwordless request', () async {
+        when(
+          mockDio.delete(
+            any,
+            data: anyNamed('data'),
+            options: anyNamed('options'),
+          ),
+        ).thenAnswer(
+          (_) async => Response(
+            requestOptions: RequestOptions(path: '/test'),
+            data: {'successful': true},
+            statusCode: 200,
+          ),
+        );
+
+        await api.deleteAccount(password: '');
 
         verify(
           mockDio.delete(

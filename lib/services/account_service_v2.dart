@@ -219,7 +219,7 @@ class AccountServiceV2 extends BaseService {
     }
   }
 
-  /// Delete user account and all associated data
+  /// Delete user account and all associated data.
   ///
   /// This will permanently delete:
   /// - User account information (email, password, profile)
@@ -228,12 +228,13 @@ class AccountServiceV2 extends BaseService {
   /// - User's stories and favorites
   ///
   /// Shared data like explanations and word collections will be preserved.
-  /// After successful deletion, the user will be logged out automatically.
-  Future<void> deleteAccount({String? idToken}) async {
+  /// [password] is required by the API only for accounts that have one.
+  /// After successful deletion, local session data is cleared automatically.
+  Future<void> deleteAccount({String? password}) async {
     logOperation('deleteAccount');
 
     try {
-      final response = await _accountApi.deleteAccount(idToken: idToken);
+      final response = await _accountApi.deleteAccount(password: password);
       processVoidResponse(response);
 
       // Clear local data after successful deletion

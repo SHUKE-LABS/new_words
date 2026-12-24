@@ -7,6 +7,7 @@ class User {
   String? currentLearningLanguage; // Added
   bool? languageSetupCompleted;
   bool emailVerified;
+  bool hasPassword;
 
   User({
     required this.email,
@@ -17,6 +18,7 @@ class User {
     this.currentLearningLanguage, // Added
     this.languageSetupCompleted,
     this.emailVerified = true,
+    this.hasPassword = false,
   });
 
   factory User.fromJson(Map<String, dynamic> json) {
@@ -32,6 +34,7 @@ class User {
           json['currentLearningLanguage'] as String?, // Added
       languageSetupCompleted: json['languageSetupCompleted'] as bool?,
       emailVerified: _parseEmailVerified(json['emailVerified']),
+      hasPassword: json['hasPassword'] as bool? ?? false,
     );
   }
 
@@ -67,6 +70,7 @@ class User {
     data['currentLearningLanguage'] = currentLearningLanguage; // Added
     data['languageSetupCompleted'] = languageSetupCompleted;
     data['emailVerified'] = emailVerified;
+    data['hasPassword'] = hasPassword;
     return data;
   }
 }

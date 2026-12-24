@@ -533,15 +533,15 @@ API_BASE_URL=https://test.example.com
     });
 
     group('deleteAccount', () {
-      test('passes a Google re-authentication token to the API', () async {
+      test('passes the deletion password to the API', () async {
         UserSession().token = 'session-token';
-        when(mockApi.deleteAccount(idToken: 'google-id-token')).thenAnswer(
+        when(mockApi.deleteAccount(password: 'correct-password')).thenAnswer(
           (_) async => ApiResponseV2<void>.success(null, statusCode: 200),
         );
 
-        await service.deleteAccount(idToken: 'google-id-token');
+        await service.deleteAccount(password: 'correct-password');
 
-        verify(mockApi.deleteAccount(idToken: 'google-id-token')).called(1);
+        verify(mockApi.deleteAccount(password: 'correct-password')).called(1);
         expect(UserSession().token, isNull);
       });
     });

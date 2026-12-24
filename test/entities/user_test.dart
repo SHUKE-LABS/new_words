@@ -11,6 +11,7 @@ void main() {
       'nativeLanguage': 'en',
       'currentLearningLanguage': 'zh',
       'languageSetupCompleted': false,
+      'hasPassword': true,
     });
 
     expect(user.userId, 42);
@@ -21,6 +22,7 @@ void main() {
     expect(user.currentLearningLanguage, 'zh');
     expect(user.languageSetupCompleted, isFalse);
     expect(user.emailVerified, isFalse);
+    expect(user.hasPassword, isTrue);
   });
 
   test('accepts the supported emailVerified representations', () {
@@ -38,6 +40,8 @@ void main() {
     expect(user.createdAt, 0);
     expect(user.emailVerified, isTrue);
     expect(user.languageSetupCompleted, isNull);
+    expect(user.hasPassword, isFalse);
     expect(user.toJson()['emailVerified'], isTrue);
+    expect(user.toJson()['hasPassword'], isFalse);
   });
 }

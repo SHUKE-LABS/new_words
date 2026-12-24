@@ -271,7 +271,7 @@ class AccountApiV2 extends BaseApi {
     );
   }
 
-  /// Delete user account and all associated data
+  /// Delete user account and all associated data.
   ///
   /// This will permanently delete:
   /// - User account information (email, password, profile)
@@ -280,14 +280,13 @@ class AccountApiV2 extends BaseApi {
   /// - User's stories and favorites
   ///
   /// Shared data like explanations and word collections will be preserved.
-  Future<ApiResponseV2<void>> deleteAccount({String? idToken}) async {
-    final token = idToken?.trim();
-    if (token == null || token.isEmpty) {
+  Future<ApiResponseV2<void>> deleteAccount({String? password}) async {
+    if (password == null || password.isEmpty) {
       return await delete<void>(ApiConstants.accountDelete);
     }
     return await delete<void>(
       ApiConstants.accountDelete,
-      data: {ApiConstants.paramIdToken: token},
+      data: {ApiConstants.paramPassword: password},
     );
   }
 }

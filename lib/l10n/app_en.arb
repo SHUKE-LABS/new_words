@@ -187,15 +187,9 @@
   "deletingAccount": "Deleting account...",
   "accountDeletedSuccessfully": "Account deleted successfully",
   "accountDeletionFailed": "Account deletion failed",
-  "typeToConfirm": "To confirm deletion, type \"I AGREE\" below:",
-  "typeIAgreeHere": "Type I AGREE here",
-  "pleaseTypeExactText": "Please type the exact text above",
-  "confirmationTextMatches": "Confirmation text matches ✓",
-  "textMustMatchExactly": "Text must match exactly (case-sensitive)",
-  "finalWarningTitle": "This is your final warning!",
-  "deleteAccountPermanently": "DELETE ACCOUNT PERMANENTLY",
-  "typeIAgreeToEnable": "Type \"I AGREE\" to enable deletion",
-  "finalConfirmationQuestion": "Are you absolutely sure you want to delete your account permanently?",
+  "deleteAccountPasswordPrompt": "Enter your password to confirm deletion.",
+  "deleteAccountSubscriptionWarning": "Deleting your account does not cancel an App Store or Google Play subscription. Cancel it in the store.",
+  "deleteAccountProfileLoadFailed": "Could not load your account details. Please try again.",
   "privacyPolicy": "Privacy Policy",
   "privacyPolicySubtitle": "Learn how we collect, use, and protect your information",
   "lastUpdated": "Last Updated",
@@ -448,13 +442,6 @@
       "version": { "type": "String" }
     }
   },
-  "pleaseTypeConfirmation": "Please type \"{text}\" to confirm deletion",
-  "@pleaseTypeConfirmation": {
-    "placeholders": {
-      "text": { "type": "String" }
-    }
-  },
-  "deletePermanentlyButton": "DELETE PERMANENTLY",
   "loginRequired": "Login Required",
   "loginRequiredMessage": "You must be logged in to delete your account. Please log in first.",
   "reportContent": "Report",
@@ -477,15 +464,9 @@
   "verifyEmailSubtitle": "Send a verification link to your email address.",
   "verificationEmailSent": "Verification email sent.",
   "verificationEmailSendFailed": "Could not send verification email.",
-  "googleReauthOptional": "Optional: re-authenticate with Google for Google-only accounts.",
-  "signInWithGoogleAgain": "Sign in with Google again",
-  "googleSignInComplete": "Google sign-in complete.",
   "signInWithApple": "Sign in with Apple",
   "appleSignInFailed": "Apple sign-in failed.",
   "appleSignInUnavailable": "Apple sign-in is not available in this build.",
   "appleSignInCanceled": "Apple sign-in was canceled.",
-  "appleReauthOptional": "Optional: re-authenticate with Apple for Apple-only accounts.",
-  "signInWithAppleAgain": "Sign in with Apple again",
-  "appleSignInComplete": "Apple sign-in complete.",
   "websiteLabel": "Website:"
 }

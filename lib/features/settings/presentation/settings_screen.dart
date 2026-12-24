@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:new_words/app_config.dart';
 import 'package:new_words/common/foundation/service_exceptions.dart';
@@ -12,17 +11,15 @@ import 'package:new_words/services/settings_service_v2.dart';
 import 'package:new_words/entities/language.dart';
 import 'package:new_words/common/constants/language_constants.dart';
 import 'package:new_words/dependency_injection.dart';
+import 'package:new_words/features/settings/presentation/delete_account_confirmation.dart';
 import 'package:new_words/features/settings/presentation/language_selection_dialog.dart';
 import 'package:new_words/features/settings/presentation/tts_voice_selection_dialog.dart';
 import 'package:new_words/services/tts_service.dart';
-import 'package:new_words/services/apple_auth_service.dart';
-import 'package:new_words/services/google_auth_service.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/providers/subscription_provider.dart';
 import 'package:new_words/common/constants/routes.dart';
 import 'package:new_words/theme/new_words_theme.dart';
 import 'package:provider/provider.dart';
-import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -36,23 +33,11 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   final SettingsServiceV2 _settingsService = locator<SettingsServiceV2>();
   final TtsService _ttsService = locator<TtsService>();
-  late final GoogleAuthService _googleAuthService =
-      locator.isRegistered<GoogleAuthService>()
-      ? locator<GoogleAuthService>()
-      : GoogleAuthService();
-  late final AppleAuthService _appleAuthService =
-      locator.isRegistered<AppleAuthService>()
-      ? locator<AppleAuthService>()
-      : AppleAuthService();
   List<Language> _availableLanguages = [];
   bool _isLoadingLanguages = true;
   User? _currentUser;
   bool _profileLoadStarted = false;
   bool _isSendingVerificationEmail = false;
-  String? _googleIdToken;
-  bool _isGoogleSigningIn = false;
-  AppleAuthCredential? _appleCredential;
-  bool _isAppleSigningIn = false;
 
   /// The voices installed for the learning language, and which one is in use.
   /// A null [_selectedVoice] with voices present means automatic.
@@ -122,74 +107,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       );
     } finally {
       if (mounted) setState(() => _isSendingVerificationEmail = false);
-    }
-  }
-
-  Future<void> _signInWithGoogle() async {
-    if (_isGoogleSigningIn) return;
-    final localizations = AppLocalizations.of(context)!;
-    if (!_googleAuthService.isAvailable) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(localizations.googleSignInUnavailable)),
-      );
-      return;
-    }
-    setState(() => _isGoogleSigningIn = true);
-    try {
-      final idToken = await _googleAuthService.signInWithButton();
-      if (!mounted) return;
-      if (idToken == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(localizations.googleSignInCanceled)),
-        );
-        return;
-      }
-      setState(() {
-        _googleIdToken = idToken;
-        _appleCredential = null;
-      });
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(localizations.googleSignInFailed)),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _isGoogleSigningIn = false);
-    }
-  }
-
-  Future<void> _signInWithApple() async {
-    if (_isAppleSigningIn) return;
-    final localizations = AppLocalizations.of(context)!;
-    if (!_appleAuthService.isAvailable) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(localizations.appleSignInUnavailable)),
-      );
-      return;
-    }
-    setState(() => _isAppleSigningIn = true);
-    try {
-      final credential = await _appleAuthService.signInWithButton();
-      if (!mounted) return;
-      if (credential == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(localizations.appleSignInCanceled)),
-        );
-      } else {
-        setState(() {
-          _appleCredential = credential;
-          _googleIdToken = null;
-        });
-      }
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(localizations.appleSignInFailed)),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _isAppleSigningIn = false);
     }
   }
 
@@ -377,29 +294,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         borderRadius: radii.pill,
         side: BorderSide(color: buttonColor, width: 2),
       ),
-    );
-  }
-
-  ButtonStyle _dialogFilledButtonStyle(
-    BuildContext context, {
-    Color? backgroundColor,
-  }) {
-    final colors = context.newWordsPalette;
-    final radii = context.newWordsRadii;
-    final background = backgroundColor ?? colors.accent;
-    final textTheme = Theme.of(context).textTheme;
-
-    return ElevatedButton.styleFrom(
-      backgroundColor: background,
-      foregroundColor: colors.surface,
-      disabledBackgroundColor: background.withValues(alpha: 0.45),
-      disabledForegroundColor: colors.surface,
-      textStyle: textTheme.labelLarge?.copyWith(
-        fontFamily: 'Nunito',
-        fontWeight: FontWeight.w800,
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-      shape: RoundedRectangleBorder(borderRadius: radii.pill),
     );
   }
 
@@ -621,209 +515,43 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final localizations = AppLocalizations.of(context)!;
     final colors = context.newWordsPalette;
     final radii = context.newWordsRadii;
-    final theme = Theme.of(context);
-    _googleIdToken = null;
-    _appleCredential = null;
 
-    final confirmed = await showDialog<bool>(
+    await showDialog<void>(
       context: context,
       barrierDismissible: false,
       barrierColor: colors.ink.withValues(alpha: 0.28),
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         backgroundColor: colors.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 18,
         shape: RoundedRectangleBorder(borderRadius: radii.dialog),
         titlePadding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
         title: _dialogTitle(
-          context,
-          title: localizations.deleteAccount,
-          icon: Icons.delete_forever,
-          iconColor: colors.danger,
-        ),
-        contentPadding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-        content: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 440),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                localizations.deleteAccountWarning,
-                style: theme.textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                localizations.deleteAccountDataList,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colors.ink,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text('• ${localizations.deleteAccountData}'),
-              Text('• ${localizations.deleteSettingsData}'),
-              Text('• ${localizations.deleteVocabularyData}'),
-              Text('• ${localizations.deleteStoriesData}'),
-              Text('• ${localizations.deleteLearningProgressData}'),
-              const SizedBox(height: 16),
-              Text(
-                localizations.deleteAccountFinalWarning,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colors.danger,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              if (_googleAuthService.isAvailable) ...[
-                const SizedBox(height: 16),
-                Text(
-                  localizations.googleReauthOptional,
-                  style: theme.textTheme.bodySmall,
-                ),
-                const SizedBox(height: 8),
-                if (kIsWeb)
-                  _googleAuthService.buildWebSignInButton(
-                    onIdToken: (idToken) {
-                      if (mounted) setState(() => _googleIdToken = idToken);
-                    },
-                  )
-                else
-                  OutlinedButton(
-                    onPressed: _signInWithGoogle,
-                    child: Text(localizations.signInWithGoogleAgain),
-                  ),
-                if (_googleIdToken != null) ...[
-                  const SizedBox(height: 6),
-                  Text(localizations.googleSignInComplete),
-                ],
-              ],
-              if (_appleAuthService.isAvailable) ...[
-                if (_googleAuthService.isAvailable) const SizedBox(height: 16),
-                Text(
-                  localizations.appleReauthOptional,
-                  style: theme.textTheme.bodySmall,
-                ),
-                const SizedBox(height: 8),
-                SizedBox(
-                  width: double.infinity,
-                  child: SignInWithAppleButton(
-                    onPressed: _isAppleSigningIn ? null : _signInWithApple,
-                    text: localizations.signInWithAppleAgain,
-                    iconAlignment: SignInWithAppleIconAlignment.left,
-                  ),
-                ),
-                if (_appleCredential != null) ...[
-                  const SizedBox(height: 6),
-                  Text(localizations.appleSignInComplete),
-                ],
-              ],
-            ],
-          ),
-        ),
-        actionsPadding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
-        actions: [
-          Row(
-            children: [
-              Expanded(
-                child: TextButton(
-                  onPressed: () => Navigator.of(context).pop(false),
-                  style: _dialogGhostButtonStyle(context),
-                  child: Text(localizations.cancelButton),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: () => Navigator.of(context).pop(true),
-                  style: _dialogFilledButtonStyle(
-                    context,
-                    backgroundColor: colors.danger,
-                  ),
-                  child: Text(localizations.deleteAccountConfirm),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed == true && context.mounted) {
-      await _deleteAccount(context);
-    }
-  }
-
-  Future<void> _deleteAccount(BuildContext context) async {
-    final localizations = AppLocalizations.of(context)!;
-    final colors = context.newWordsPalette;
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final accountService = locator<AccountServiceV2>();
-
-    // Show loading dialog
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      barrierColor: colors.ink.withValues(alpha: 0.28),
-      builder: (context) => AlertDialog(
-        backgroundColor: colors.surface,
-        surfaceTintColor: Colors.transparent,
-        elevation: 18,
-        shape: RoundedRectangleBorder(
-          borderRadius: context.newWordsRadii.dialog,
-        ),
-        titlePadding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-        title: _dialogTitle(
-          context,
+          dialogContext,
           title: localizations.deleteAccount,
           icon: Icons.delete_forever,
           iconColor: colors.danger,
         ),
         contentPadding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-        content: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            CircularProgressIndicator(color: colors.accent, strokeWidth: 2.5),
-            const SizedBox(width: 16),
-            Text(localizations.deletingAccount),
-          ],
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: DeleteAccountConfirmation(
+            onCancel: () => Navigator.of(dialogContext).pop(),
+            onDeleted: () async {
+              await Provider.of<AuthProvider>(context, listen: false).logout();
+              if (!context.mounted) return;
+              Navigator.of(dialogContext).pop();
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(localizations.accountDeletedSuccessfully),
+                  backgroundColor: colors.accent,
+                ),
+              );
+            },
+          ),
         ),
       ),
     );
-
-    try {
-      await accountService.deleteAccount(
-        idToken: _appleCredential?.identityToken ?? _googleIdToken,
-      );
-
-      if (context.mounted) {
-        Navigator.of(context).pop(); // Close loading dialog
-
-        // Clear local data and logout
-        await authProvider.logout();
-
-        if (!context.mounted) return;
-
-        // Show success message
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(localizations.accountDeletedSuccessfully),
-            backgroundColor: colors.accent,
-          ),
-        );
-      }
-    } catch (e) {
-      if (context.mounted) {
-        Navigator.of(context).pop(); // Close loading dialog
-
-        final message = e is ServiceException ? e.message : e.toString();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('${localizations.accountDeletionFailed}: $message'),
-            backgroundColor: colors.danger,
-          ),
-        );
-      }
-    }
   }
 
   Future<void> _showLanguageSelectionDialog(BuildContext context) async {
@@ -986,15 +714,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   _SettingsTile(
                     icon: Icons.exit_to_app,
                     title: localizations.logoutButton,
-                    dangerous: true,
                     onTap: () => _logout(context),
-                  ),
-                  _SettingsTile(
-                    icon: Icons.delete_forever,
-                    title: localizations.deleteAccount,
-                    subtitle: localizations.deleteAccountSubtitle,
-                    dangerous: true,
-                    onTap: () => _showDeleteAccountConfirmation(context),
                   ),
                 ],
               ),
@@ -1020,6 +740,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   ),
                 ),
+              ),
+              _SettingsCard(
+                children: [
+                  _SettingsTile(
+                    icon: Icons.delete_forever,
+                    title: localizations.deleteAccount,
+                    subtitle: localizations.deleteAccountSubtitle,
+                    dangerous: true,
+                    onTap: () => _showDeleteAccountConfirmation(context),
+                  ),
+                ],
               ),
             ],
           );
