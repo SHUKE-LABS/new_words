@@ -114,6 +114,7 @@
   "defaultExplanationUpdated": "デフォルトの説明を更新しました",
   "failedToUpdateDefault": "デフォルトの更新に失敗しました",
   "newExplanationGenerated": "新しい説明の生成に成功しました",
+  "allModelsExplainedWord": "利用可能なすべてのモデルが、この単語をすでに説明しています。",
   "preferred": "優先",
   "setAsPreferred": "優先に設定",
   "resetToAutoDetect": "自動検出にリセット",

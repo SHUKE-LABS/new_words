@@ -141,6 +141,7 @@
   "defaultExplanationUpdated": "Default explanation updated",
   "failedToUpdateDefault": "Failed to update default",
   "newExplanationGenerated": "New explanation generated successfully",
+  "allModelsExplainedWord": "Every available model has already explained this word.",
   "preferred": "Preferred",
   "setAsPreferred": "Set as Preferred",
   "resetToAutoDetect": "Reset to Auto-Detect",

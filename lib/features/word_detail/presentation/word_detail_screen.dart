@@ -16,6 +16,7 @@ import 'package:new_words/services/content_report_service.dart';
 import 'package:new_words/services/legal_link_launcher.dart';
 import 'package:new_words/features/word_detail/widgets/tts_markdown_builder.dart';
 import 'package:new_words/features/word_lookup/widgets/word_lookup_sheet.dart';
+import 'package:new_words/common/constants/api_constants.dart';
 import 'package:new_words/common/constants/language_constants.dart';
 import 'package:new_words/dependency_injection.dart';
 import 'package:new_words/theme/new_words_theme.dart';
@@ -208,16 +209,25 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
           ),
         );
       } else {
+        final modelsExhausted =
+            result.errorCode ==
+            ApiConstants.explanationModelsExhaustedErrorCode;
+        if (modelsExhausted) {
+          setState(() => _allModelsExhausted = true);
+        }
+
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(result.message), backgroundColor: colors.warn),
+          SnackBar(
+            content: Text(
+              modelsExhausted
+                  ? AppLocalizations.of(context)!.allModelsExplainedWord
+                  : result.message,
+            ),
+            backgroundColor: colors.warn,
+          ),
         );
       }
     } else {
-      // Check for models exhausted error
-      if (result.message.contains('All available models')) {
-        setState(() => _allModelsExhausted = true);
-      }
-
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(result.message), backgroundColor: colors.warn),
       );
