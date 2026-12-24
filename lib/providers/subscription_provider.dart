@@ -78,7 +78,6 @@ class SubscriptionProvider extends AuthAwareProvider {
   }
 
   int get currentWordCount => _subscriptionStatus.savedWordCount;
-  SubscriptionTier get currentTier => _subscriptionStatus.tier;
 
   /// Initializes the store listener and product list once per app lifetime.
   /// Backend status loading is handled separately so an unavailable store

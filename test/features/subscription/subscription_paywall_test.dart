@@ -105,7 +105,42 @@ void main() {
       (_) async => EntitlementStatus.premium(
         savedWordCount: 0,
         wordCap: 0,
+        premiumPeriod: null,
         premiumExpiresAt: DateTime.utc(2025, 1, 2),
+      ),
+    );
+    when(mockStore.getAvailableProducts()).thenAnswer(
+      (_) async => [
+        _product(SubscriptionTier.monthly.productId, '\$4.99'),
+        _product(SubscriptionTier.yearly.productId, '\$39.99'),
+      ],
+    );
+    await subscription.loadSubscriptionStatus();
+    await subscription.initialize();
+
+    await tester.pumpWidget(
+      wrap(
+        ChangeNotifierProvider.value(
+          value: subscription,
+          child: const SubscriptionPaywallScreen(platform: PlatformInfo.ios),
+        ),
+      ),
+    );
+
+    expect(find.text('Premium'), findsOneWidget);
+    expect(find.text('Unlimited vocabulary'), findsOneWidget);
+    expect(find.textContaining('Expires on'), findsOneWidget);
+    expect(find.text('Current plan'), findsNothing);
+    expect(find.text('Subscribe'), findsNWidgets(2));
+  });
+
+  testWidgets('renders the yearly premium period', (tester) async {
+    final subscription = provider();
+    when(mockEntitlement.getStatus()).thenAnswer(
+      (_) async => const EntitlementStatus.premium(
+        savedWordCount: 0,
+        wordCap: 0,
+        premiumPeriod: SubscriptionTier.yearly,
       ),
     );
     await subscription.loadSubscriptionStatus();
@@ -119,9 +154,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Premium plan'), findsOneWidget);
-    expect(find.text('Unlimited vocabulary'), findsOneWidget);
-    expect(find.textContaining('Expires on'), findsOneWidget);
+    expect(find.text('Premium · Yearly'), findsOneWidget);
   });
 
   testWidgets('renders the backend cap for a free user below the cap', (
@@ -171,7 +204,44 @@ void main() {
     expect(find.textContaining('\$4.99'), findsOneWidget);
     expect(find.textContaining('\$39.99'), findsOneWidget);
     expect(find.textContaining('lifetime'), findsNothing);
-    expect(find.text('Restore purchases'), findsOneWidget);
+    expect(find.text('Subscribe'), findsNWidgets(2));
+    expect(find.text('Already subscribed? Restore purchases'), findsOneWidget);
+  });
+
+  testWidgets('marks the matching premium product as the current plan', (
+    tester,
+  ) async {
+    final subscription = provider();
+    when(mockEntitlement.getStatus()).thenAnswer(
+      (_) async => const EntitlementStatus.premium(
+        savedWordCount: 0,
+        wordCap: 0,
+        premiumPeriod: SubscriptionTier.monthly,
+      ),
+    );
+    when(mockStore.getAvailableProducts()).thenAnswer(
+      (_) async => [
+        _product(SubscriptionTier.monthly.productId, '\$4.99'),
+        _product(SubscriptionTier.yearly.productId, '\$39.99'),
+      ],
+    );
+    await subscription.loadSubscriptionStatus();
+    await subscription.initialize();
+
+    await tester.pumpWidget(
+      wrap(
+        ChangeNotifierProvider.value(
+          value: subscription,
+          child: const SubscriptionPaywallScreen(platform: PlatformInfo.ios),
+        ),
+      ),
+    );
+
+    expect(find.text('Premium · Monthly'), findsOneWidget);
+    expect(find.text('Current plan'), findsOneWidget);
+    expect(find.text('Subscribe'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Subscribe'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Current plan'), findsNothing);
   });
 
   testWidgets('disables Subscribe while a purchase is in flight', (
@@ -226,13 +296,90 @@ void main() {
     );
     await tester.pump();
 
-    expect(
-      tester.widget<OutlinedButton>(find.byType(OutlinedButton)).onPressed,
-      isNull,
+    final restore = find.widgetWithText(
+      TextButton,
+      'Already subscribed? Restore purchases',
     );
+    expect(tester.widget<TextButton>(restore).onPressed, isNull);
 
     productsCompleter.complete([]);
     await initialization;
+  });
+
+  testWidgets('restores purchases from the footer for a free account', (
+    tester,
+  ) async {
+    final subscription = provider();
+    const status = EntitlementStatus.free(savedWordCount: 0, wordCap: 500);
+    when(mockEntitlement.getStatus()).thenAnswer((_) async => status);
+    when(mockStore.currentAppleEntitlements()).thenAnswer((_) async => []);
+    when(mockStore.getAvailableProducts()).thenAnswer(
+      (_) async => [_product(SubscriptionTier.monthly.productId, '\$4.99')],
+    );
+    await subscription.loadSubscriptionStatus();
+    await subscription.initialize();
+
+    await tester.pumpWidget(
+      wrap(
+        ChangeNotifierProvider.value(
+          value: subscription,
+          child: const SubscriptionPaywallScreen(platform: PlatformInfo.ios),
+        ),
+      ),
+    );
+
+    final restore = find.widgetWithText(
+      TextButton,
+      'Already subscribed? Restore purchases',
+    );
+    expect(restore, findsOneWidget);
+    expect(tester.widget<TextButton>(restore).onPressed, isNotNull);
+    expect(
+      tester.getTopLeft(restore).dy,
+      greaterThan(tester.getBottomRight(find.text('premium_monthly')).dy),
+    );
+    clearInteractions(mockEntitlement);
+
+    await tester.tap(restore);
+    await tester.pumpAndSettle();
+
+    verify(mockEntitlement.getStatus()).called(1);
+  });
+
+  testWidgets('restores purchases from the footer for a premium account', (
+    tester,
+  ) async {
+    final subscription = provider();
+    const status = EntitlementStatus.premium(
+      savedWordCount: 0,
+      wordCap: 0,
+      premiumPeriod: SubscriptionTier.monthly,
+    );
+    when(mockEntitlement.getStatus()).thenAnswer((_) async => status);
+    when(mockStore.currentAppleEntitlements()).thenAnswer((_) async => []);
+    await subscription.loadSubscriptionStatus();
+    await subscription.initialize();
+
+    await tester.pumpWidget(
+      wrap(
+        ChangeNotifierProvider.value(
+          value: subscription,
+          child: const SubscriptionPaywallScreen(platform: PlatformInfo.ios),
+        ),
+      ),
+    );
+
+    final restore = find.widgetWithText(
+      TextButton,
+      'Already subscribed? Restore purchases',
+    );
+    expect(restore, findsOneWidget);
+    clearInteractions(mockEntitlement);
+
+    await tester.tap(restore);
+    await tester.pumpAndSettle();
+
+    verify(mockEntitlement.getStatus()).called(1);
   });
 
   testWidgets('shows unavailable products when no Apple products load', (
@@ -305,7 +452,7 @@ void main() {
       find.text('Subscriptions are not available on this platform yet.'),
       findsOneWidget,
     );
-    expect(find.text('Restore purchases'), findsNothing);
+    expect(find.text('Already subscribed? Restore purchases'), findsNothing);
     expect(find.text('Subscribe'), findsNothing);
   });
 

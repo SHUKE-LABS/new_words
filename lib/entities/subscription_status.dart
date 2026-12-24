@@ -13,6 +13,7 @@ enum SubscriptionPlan {
 /// response is the only source that can update this state.
 class EntitlementStatus {
   final SubscriptionPlan plan;
+  final SubscriptionTier? premiumPeriod;
   final DateTime? premiumExpiresAt;
   final int savedWordCount;
   final int wordCap;
@@ -21,6 +22,7 @@ class EntitlementStatus {
     required this.plan,
     required this.savedWordCount,
     required this.wordCap,
+    this.premiumPeriod,
     this.premiumExpiresAt,
   });
 
@@ -28,17 +30,20 @@ class EntitlementStatus {
     required this.savedWordCount,
     required this.wordCap,
   })  : plan = SubscriptionPlan.free,
+        premiumPeriod = null,
         premiumExpiresAt = null;
 
   const EntitlementStatus.premium({
     required this.savedWordCount,
     required this.wordCap,
+    this.premiumPeriod,
     this.premiumExpiresAt,
   }) : plan = SubscriptionPlan.premium;
 
   /// A zero-cap placeholder used before the first backend response.
   const EntitlementStatus.empty()
       : plan = SubscriptionPlan.free,
+        premiumPeriod = null,
         premiumExpiresAt = null,
         savedWordCount = 0,
         wordCap = 0;
@@ -51,12 +56,19 @@ class EntitlementStatus {
       _ => throw FormatException('Unknown entitlement plan: $rawPlan'),
     };
 
-    final savedWordCount = _readNonNegativeInt(json['savedWordCount'], 'savedWordCount');
+    final savedWordCount = _readNonNegativeInt(
+      json['savedWordCount'],
+      'savedWordCount',
+    );
     final wordCap = _readNonNegativeInt(json['wordCap'], 'wordCap');
     final expiresAt = _readUnixSeconds(json['premiumExpiresAt']);
+    final premiumPeriod = plan == SubscriptionPlan.premium
+        ? _readPremiumPeriod(json['premiumPeriod'])
+        : null;
 
     return EntitlementStatus(
       plan: plan,
+      premiumPeriod: premiumPeriod,
       premiumExpiresAt: expiresAt,
       savedWordCount: savedWordCount,
       wordCap: wordCap,
@@ -81,6 +93,14 @@ class EntitlementStatus {
     );
   }
 
+  static SubscriptionTier? _readPremiumPeriod(dynamic value) {
+    return switch (value?.toString().toLowerCase()) {
+      'monthly' => SubscriptionTier.monthly,
+      'yearly' => SubscriptionTier.yearly,
+      _ => null,
+    };
+  }
+
   bool get isPremium => plan == SubscriptionPlan.premium;
   bool get hasPremiumFeatures => isPremium;
   bool get isGrandfatheredFree => !isPremium && savedWordCount > wordCap;
@@ -90,12 +110,11 @@ class EntitlementStatus {
   int get currentWordCount => savedWordCount;
   DateTime? get expiresAt => premiumExpiresAt;
   bool get isActive => true;
-  SubscriptionTier get tier =>
-      isPremium ? SubscriptionTier.monthly : SubscriptionTier.free;
 
   Map<String, dynamic> toJson() {
     return {
       'plan': plan.name,
+      'premiumPeriod': premiumPeriod?.name,
       'premiumExpiresAt': premiumExpiresAt == null
           ? null
           : premiumExpiresAt!.millisecondsSinceEpoch ~/ 1000,
@@ -107,6 +126,7 @@ class EntitlementStatus {
   @override
   String toString() {
     return 'EntitlementStatus(plan: ${plan.name}, '
+        'premiumPeriod: ${premiumPeriod?.name}, '
         'savedWordCount: $savedWordCount, wordCap: $wordCap, '
         'premiumExpiresAt: $premiumExpiresAt)';
   }
@@ -116,6 +136,7 @@ class EntitlementStatus {
     return identical(this, other) ||
         other is EntitlementStatus &&
             other.plan == plan &&
+            other.premiumPeriod == premiumPeriod &&
             other.premiumExpiresAt == premiumExpiresAt &&
             other.savedWordCount == savedWordCount &&
             other.wordCap == wordCap;
@@ -124,6 +145,7 @@ class EntitlementStatus {
   @override
   int get hashCode => Object.hash(
         plan,
+        premiumPeriod,
         premiumExpiresAt,
         savedWordCount,
         wordCap,

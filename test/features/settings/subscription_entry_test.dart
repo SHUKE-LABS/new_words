@@ -11,6 +11,8 @@ import 'package:new_words/apis/settings_api_v2.dart';
 import 'package:new_words/apis/user_settings_api_v2.dart';
 import 'package:new_words/common/constants/routes.dart';
 import 'package:new_words/entities/language.dart';
+import 'package:new_words/entities/subscription_status.dart';
+import 'package:new_words/entities/subscription_tier.dart';
 import 'package:new_words/features/settings/presentation/settings_screen.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/providers/auth_provider.dart';
@@ -126,6 +128,39 @@ void main() {
     await tester.tap(find.text('Premium subscription'));
     await tester.pumpAndSettle();
     expect(find.text('subscription destination'), findsOneWidget);
+  });
+
+  testWidgets('Settings shows the returned monthly and yearly premium period', (
+    tester,
+  ) async {
+    await pumpSettings(tester);
+    final subscription = Provider.of<SubscriptionProvider>(
+      tester.element(find.byType(SettingsScreen)),
+      listen: false,
+    );
+
+    when(mockEntitlement.getStatus()).thenAnswer(
+      (_) async => const EntitlementStatus.premium(
+        savedWordCount: 0,
+        wordCap: 0,
+        premiumPeriod: SubscriptionTier.monthly,
+      ),
+    );
+    await subscription.loadSubscriptionStatus();
+    await tester.pump();
+    expect(find.text('Premium · Monthly'), findsOneWidget);
+
+    when(mockEntitlement.getStatus()).thenAnswer(
+      (_) async => const EntitlementStatus.premium(
+        savedWordCount: 0,
+        wordCap: 0,
+        premiumPeriod: SubscriptionTier.yearly,
+      ),
+    );
+    await subscription.loadSubscriptionStatus();
+    await tester.pump();
+    expect(find.text('Premium · Monthly'), findsNothing);
+    expect(find.text('Premium · Yearly'), findsOneWidget);
   });
 
   testWidgets('UI language radio tracks the current locale and closes on tap', (

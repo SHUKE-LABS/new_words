@@ -42,7 +42,7 @@ class SubscriptionPaywallScreen extends StatelessWidget {
               const SizedBox(height: 20),
               _buildDisclosure(context, localizations),
               const SizedBox(height: 12),
-              _buildLegalLinks(context, localizations),
+              _buildLegalLinks(context, localizations, provider),
             ],
           );
         },
@@ -61,7 +61,7 @@ class SubscriptionPaywallScreen extends StatelessWidget {
     final children = <Widget>[
       Text(
         status.isPremium
-            ? localizations.subscriptionPremiumPlan
+            ? _premiumLabel(localizations, status.premiumPeriod)
             : localizations.subscriptionFreePlan,
         style: theme.textTheme.titleLarge?.copyWith(color: colors.ink),
       ),
@@ -134,10 +134,28 @@ class SubscriptionPaywallScreen extends StatelessWidget {
     AppLocalizations localizations,
   ) {
     final tiers = [SubscriptionTier.monthly, SubscriptionTier.yearly];
+    final colors = context.newWordsPalette;
     final cards = <Widget>[];
     for (final tier in tiers) {
       final product = provider.getProductDetails(tier);
       if (product == null) continue;
+      final isCurrentPlan =
+          provider.subscriptionStatus.isPremium &&
+          provider.subscriptionStatus.premiumPeriod == tier;
+      final action = isCurrentPlan
+          ? Text(
+              localizations.subscriptionCurrentPlan,
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                color: colors.accent,
+                fontWeight: FontWeight.w800,
+              ),
+            )
+          : FilledButton(
+              onPressed: provider.isPurchasing
+                  ? null
+                  : () => provider.purchaseSubscription(tier),
+              child: Text(localizations.subscribeButton),
+            );
       cards.add(
         _buildNoteCard(
           context,
@@ -160,13 +178,7 @@ class SubscriptionPaywallScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              FilledButton(
-                onPressed:
-                    provider.isPurchasing
-                        ? null
-                        : () => provider.purchaseSubscription(tier),
-                child: Text(localizations.subscribeButton),
-              ),
+              action,
             ],
           ),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -184,25 +196,6 @@ class SubscriptionPaywallScreen extends StatelessWidget {
       );
     }
 
-    cards.add(const SizedBox(height: 8));
-    final colors = context.newWordsPalette;
-    final radii = context.newWordsRadii;
-    cards.add(
-      Align(
-        alignment: Alignment.center,
-        child: OutlinedButton.icon(
-          onPressed:
-              provider.isLoading ? null : () => provider.restorePurchases(),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: colors.accent,
-            side: BorderSide(color: colors.accent, width: 2),
-            shape: RoundedRectangleBorder(borderRadius: radii.pill),
-          ),
-          icon: const Icon(Icons.restore),
-          label: Text(localizations.restorePurchases),
-        ),
-      ),
-    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: cards,
@@ -233,11 +226,19 @@ class SubscriptionPaywallScreen extends StatelessWidget {
   Widget _buildLegalLinks(
     BuildContext context,
     AppLocalizations localizations,
+    SubscriptionProvider provider,
   ) {
     return Wrap(
       alignment: WrapAlignment.center,
       spacing: 8,
       children: [
+        if (_isApplePlatform)
+          TextButton(
+            onPressed: provider.isLoading
+                ? null
+                : () => provider.restorePurchases(),
+            child: Text(localizations.restorePurchases),
+          ),
         TextButton(
           onPressed: () async {
             final opened = await legalLinkLauncher.open(
@@ -258,6 +259,17 @@ class SubscriptionPaywallScreen extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  String _premiumLabel(
+    AppLocalizations localizations,
+    SubscriptionTier? premiumPeriod,
+  ) {
+    return switch (premiumPeriod) {
+      SubscriptionTier.monthly => localizations.subscriptionPremiumMonthly,
+      SubscriptionTier.yearly => localizations.subscriptionPremiumYearly,
+      _ => localizations.subscriptionPremiumPlan,
+    };
   }
 
   String? _localizedError(
