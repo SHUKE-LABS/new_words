@@ -2,6 +2,14 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
+## v1.40.1 (2026-12-25)
+
+### Fixes
+- fix(vocabulary): accept any word that contains a letter (#282)
+
+### Other Changes
+- release: v1.40.1
+
 ## v1.40.0 … v1.35.0 (2026-12-24)
 
 ### Features
