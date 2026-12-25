@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:new_words/app_config.dart';
+import 'package:new_words/common/navigation/app_navigator.dart';
 import 'package:new_words/entities/user.dart';
 import 'package:new_words/entities/subscription_tier.dart';
 import 'package:new_words/providers/auth_provider.dart';
@@ -7,6 +8,7 @@ import 'package:new_words/providers/locale_provider.dart';
 import 'package:new_words/providers/theme_mode_provider.dart';
 import 'package:new_words/user_session.dart'; // Import UserSession
 import 'package:new_words/services/account_service_v2.dart';
+import 'package:new_words/services/session_expiry_notifier.dart';
 import 'package:new_words/services/settings_service_v2.dart';
 import 'package:new_words/entities/language.dart';
 import 'package:new_words/common/constants/language_constants.dart';
@@ -40,6 +42,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String? _profileLoadToken;
   bool _profileLoadStarted = false;
   bool _isSendingVerificationEmail = false;
+  bool _isSigningOutEverywhere = false;
 
   /// The voices installed for the learning language, and which one is in use.
   /// A null [_selectedVoice] with voices present means automatic.
@@ -543,6 +546,87 @@ class _SettingsScreenState extends State<SettingsScreen> {
     // 2. AuthWrapper handling navigation based on auth state
   }
 
+  Future<void> _signOutEverywhere(BuildContext context) async {
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    final confirmed = await _confirmSignOutEverywhere(context);
+    if (confirmed != true || !mounted || _isSigningOutEverywhere) return;
+
+    // Identifies this session: AuthProvider keeps the token through a refresh.
+    // A late answer must not touch a session that started after it.
+    final token = auth.token;
+    setState(() => _isSigningOutEverywhere = true);
+    try {
+      await locator<AccountServiceV2>().signOutEverywhere();
+      if (auth.token != token) return;
+      await auth.logout();
+      AppNavigator.popToRoot();
+    } catch (error) {
+      // On a 401, SessionExpiryInterceptor has already started the sign-out.
+      if (!mounted ||
+          auth.token != token ||
+          locator<SessionExpiryNotifier>().isHandling) {
+        return;
+      }
+      final localizations = AppLocalizations.of(this.context)!;
+      ScaffoldMessenger.of(this.context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '${localizations.signOutEverywhereFailed} '
+            '${errorText(localizations, error)}',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isSigningOutEverywhere = false);
+    }
+  }
+
+  Future<bool?> _confirmSignOutEverywhere(BuildContext context) {
+    final localizations = AppLocalizations.of(context)!;
+    final colors = context.newWordsPalette;
+    final radii = context.newWordsRadii;
+
+    return showDialog<bool>(
+      context: context,
+      barrierColor: colors.ink.withValues(alpha: 0.28),
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: colors.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 18,
+        shape: RoundedRectangleBorder(borderRadius: radii.dialog),
+        titlePadding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+        title: _dialogTitle(
+          dialogContext,
+          title: localizations.signOutEverywhere,
+          icon: Icons.devices,
+        ),
+        contentPadding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+        content: Text(
+          localizations.signOutEverywhereMessage,
+          style: Theme.of(dialogContext).textTheme.bodyMedium,
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            style: _dialogGhostButtonStyle(dialogContext),
+            child: Text(localizations.cancelButton),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: colors.accent,
+              foregroundColor: colors.surface,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+              shape: RoundedRectangleBorder(borderRadius: radii.pill),
+            ),
+            child: Text(localizations.logoutButton),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _showDeleteAccountConfirmation(BuildContext context) async {
     final localizations = AppLocalizations.of(context)!;
     final colors = context.newWordsPalette;
@@ -757,6 +841,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     title: localizations.logoutButton,
                     onTap: () => _logout(context),
                   ),
+                  if (auth.isAuthenticated)
+                    _SettingsTile(
+                      icon: Icons.devices,
+                      title: localizations.signOutEverywhere,
+                      onTap: _isSigningOutEverywhere
+                          ? null
+                          : () => _signOutEverywhere(context),
+                    ),
                 ],
               ),
               _SettingsCard(

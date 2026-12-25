@@ -254,6 +254,19 @@ class MockAccountApiV2 extends _i1.Mock implements _i5.AccountApiV2 {
           as _i4.Future<_i2.ApiResponseV2<void>>);
 
   @override
+  _i4.Future<_i2.ApiResponseV2<void>> signOutEverywhere() =>
+      (super.noSuchMethod(
+            Invocation.method(#signOutEverywhere, []),
+            returnValue: _i4.Future<_i2.ApiResponseV2<void>>.value(
+              _FakeApiResponseV2_0<void>(
+                this,
+                Invocation.method(#signOutEverywhere, []),
+              ),
+            ),
+          )
+          as _i4.Future<_i2.ApiResponseV2<void>>);
+
+  @override
   _i4.Future<_i2.ApiResponseV2<void>> deleteAccount({String? password}) =>
       (super.noSuchMethod(
             Invocation.method(#deleteAccount, [], {#password: password}),
