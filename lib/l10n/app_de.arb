@@ -171,6 +171,12 @@
   "errorLoadingStories": "Fehler beim Laden der Geschichten",
   "failedToGenerateStories": "Fehler beim Generieren von Geschichten:",
   "pleaseEnterAtLeastOneWord": "Bitte geben Sie mindestens ein Wort ein",
+  "tooManyCustomWords": "Bitte geben Sie höchstens {max} Wörter ein",
+  "@tooManyCustomWords": {
+    "placeholders": {
+      "max": { "type": "int" }
+    }
+  },
   "regenerateStoryDescription": "Dies wird neue Geschichten mit denselben Vokabelwörtern generieren:",
   "regenerateStoryWarning": "Dies kann einige Minuten dauern. Fortfahren?",
   "failedToRegenerateStories": "Fehler beim Regenerieren von Geschichten:",

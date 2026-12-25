@@ -8,6 +8,7 @@ void main() {
         expect(AppConstants.maxWordLength, equals(100));
         expect(AppConstants.minWordLength, equals(1));
         expect(AppConstants.maxWordsPerPage, equals(50));
+        expect(AppConstants.maxCustomStoryWords, equals(30));
       });
 
       test('word limits are logically ordered', () {

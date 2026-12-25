@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -24,10 +25,12 @@ class _DialogStoriesService extends StoriesServiceV2 {
   final Object? error;
   Completer<List<Story>>? generationGate;
   int generateCalls = 0;
+  List<String>? sentWords;
 
   @override
   Future<List<Story>> generateStories({List<String>? customWords}) async {
     generateCalls++;
+    sentWords = customWords;
     final gate = generationGate;
     if (gate != null) return gate.future;
     if (error != null) throw error!;
@@ -70,6 +73,13 @@ Finder customWordsRadio() => find.byWidgetPredicate(
 Future<void> selectCustomWords(WidgetTester tester) async {
   await tester.tap(customWordsRadio());
   await tester.pump();
+}
+
+Future<void> submitCustomWords(WidgetTester tester, String input) async {
+  await selectCustomWords(tester);
+  await tester.enterText(find.byType(TextField), input);
+  await tester.tap(find.byType(FilledButton));
+  await tester.pumpAndSettle();
 }
 
 void useTallTestView(WidgetTester tester) {
@@ -139,7 +149,7 @@ void main() {
     'empty custom input shows warning without requesting generation',
     (tester) async {
       useTallTestView(tester);
-      for (final input in ['', ' , ,']) {
+      for (final input in ['', ' , ,', '，、،\n , ']) {
         final service = _DialogStoriesService();
         final provider = StoriesProvider(service);
         await tester.pumpWidget(dialogApp(provider));
@@ -154,6 +164,79 @@ void main() {
       }
     },
   );
+
+  for (final (input, words) in [
+    ('冒険、山、発見', ['冒険', '山', '発見']),
+    ('冒险，山峰，发现', ['冒险', '山峰', '发现']),
+    ('a, b,c', ['a', 'b', 'c']),
+    ('مغامرة، جبل', ['مغامرة', 'جبل']),
+    ('ice cream\nmountain', ['ice cream', 'mountain']),
+  ]) {
+    testWidgets('custom input ${jsonEncode(input)} sends $words', (
+      tester,
+    ) async {
+      useTallTestView(tester);
+      final service = _DialogStoriesService();
+      await tester.pumpWidget(dialogApp(StoriesProvider(service)));
+      await tester.pumpAndSettle();
+      await submitCustomWords(tester, input);
+
+      expect(service.sentWords, words);
+    });
+  }
+
+  for (final locale in AppLocalizations.supportedLocales) {
+    testWidgets('the $locale hint is an input of three words', (tester) async {
+      useTallTestView(tester);
+      final service = _DialogStoriesService();
+      await tester.pumpWidget(
+        dialogApp(StoriesProvider(service), locale: locale),
+      );
+      await tester.pumpAndSettle();
+      await submitCustomWords(
+        tester,
+        lookupAppLocalizations(locale).wordsHintText,
+      );
+
+      expect(service.sentWords, hasLength(3));
+    });
+  }
+
+  testWidgets('30 custom words are sent', (tester) async {
+    useTallTestView(tester);
+    final service = _DialogStoriesService();
+    await tester.pumpWidget(dialogApp(StoriesProvider(service)));
+    await tester.pumpAndSettle();
+    final words = List.generate(30, (i) => 'word$i');
+    await submitCustomWords(tester, words.join(','));
+
+    expect(service.generateCalls, 1);
+    expect(service.sentWords, words);
+  });
+
+  testWidgets('31 custom words show the limit and send nothing', (
+    tester,
+  ) async {
+    useTallTestView(tester);
+    final service = _DialogStoriesService();
+    await tester.pumpWidget(dialogApp(StoriesProvider(service)));
+    await tester.pumpAndSettle();
+    // The server counts duplicates too.
+    final input = List.filled(31, 'word').join(',');
+    await submitCustomWords(tester, input);
+
+    const message = 'Please enter at most 30 words';
+    expect(find.text(message), findsOneWidget);
+    expect(service.generateCalls, 0);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      input,
+    );
+
+    await tester.enterText(find.byType(TextField), 'word');
+    await tester.pumpAndSettle();
+    expect(find.text(message), findsNothing);
+  });
 
   testWidgets('generating state disables actions and custom input', (
     tester,

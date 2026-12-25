@@ -171,6 +171,12 @@
   "errorLoadingStories": "ストーリーの読み込みエラー",
   "failedToGenerateStories": "ストーリーの生成に失敗しました：",
   "pleaseEnterAtLeastOneWord": "少なくとも1つの単語を入力してください",
+  "tooManyCustomWords": "単語は{max}個以内で入力してください",
+  "@tooManyCustomWords": {
+    "placeholders": {
+      "max": { "type": "int" }
+    }
+  },
   "regenerateStoryDescription": "同じ語彙単語を使用して新しいストーリーを生成します：",
   "regenerateStoryWarning": "これには数分かかる場合があります。続行しますか？",
   "failedToRegenerateStories": "ストーリーの再生成に失敗しました：",
