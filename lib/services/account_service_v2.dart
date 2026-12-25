@@ -21,7 +21,9 @@ class AccountServiceV2 extends BaseService {
   final UserSettingsServiceV2 _userSettingsService;
   final TokenUtils _tokenUtils;
   final AppLoggerInterface _logger;
+  final DateTime Function() _clock;
   Future<void>? _tokenRefreshInFlight;
+  DateTime? _lastBackgroundRefresh;
 
   // Token Payload Keys
   final String _payloadUserIdKey =
@@ -34,10 +36,12 @@ class AccountServiceV2 extends BaseService {
     required UserSettingsServiceV2 userSettingsService,
     required TokenUtils tokenUtils,
     AppLoggerInterface? logger,
+    DateTime Function()? clock,
   }) : _accountApi = accountApi,
        _userSettingsService = userSettingsService,
        _tokenUtils = tokenUtils,
-       _logger = logger ?? AppLogger.instance;
+       _logger = logger ?? AppLogger.instance,
+       _clock = clock ?? DateTime.now;
 
   /// Login user with email and password
   Future<void> login(String email, String password) async {
@@ -267,6 +271,9 @@ class AccountServiceV2 extends BaseService {
 
   /// Get stored authentication token.
   ///
+  /// With less than [AppConstants.tokenBackgroundRefreshThreshold] left, this
+  /// also starts a renewal that the caller neither waits for nor fails with.
+  ///
   /// Throws [AuthenticationException] when the stored token is inside the
   /// refresh window and the refresh fails: the old token is only minutes from
   /// expiry and may well be rejected mid-flight, so callers get an actionable
@@ -300,6 +307,9 @@ class AccountServiceV2 extends BaseService {
             cause: e,
           );
         }
+      } else if (remainingTime > Duration.zero &&
+          remainingTime < AppConstants.tokenBackgroundRefreshThreshold) {
+        _refreshTokenInBackground(token);
       }
     }
     return token;
@@ -490,6 +500,30 @@ class AccountServiceV2 extends BaseService {
     UserSession().languageSetupCompleted = completed;
   }
 
+  /// Renew [token] without making the caller wait.
+  ///
+  /// The interval counts from the start of an attempt, whatever its result, so
+  /// that an offline app does not send a renewal with every request.
+  void _refreshTokenInBackground(String token) {
+    if (_tokenRefreshInFlight != null) return;
+    final now = _clock();
+    final last = _lastBackgroundRefresh;
+    if (last != null &&
+        now.difference(last) < AppConstants.tokenBackgroundRefreshInterval) {
+      return;
+    }
+    _lastBackgroundRefresh = now;
+
+    final refresh = _tokenRefreshInFlight = _runTokenRefresh(token);
+    unawaited(() async {
+      try {
+        await refresh;
+      } catch (e) {
+        _logger.e("Background token refresh failed: $e");
+      }
+    }());
+  }
+
   /// Refresh authentication token
   ///
   /// [currentToken] is the token just read from storage; it is forwarded so the
@@ -510,8 +544,14 @@ class AccountServiceV2 extends BaseService {
     final newToken = sessionData['token'] as String?;
     if (newToken != null && newToken.isNotEmpty) {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(StorageKeys.accessToken, newToken);
+      // The user may have signed out or switched accounts in the meantime. No
+      // await between this check and both writes, or that could happen there.
+      if (prefs.getString(StorageKeys.accessToken) != currentToken) {
+        _logger.i("Refreshed token discarded: the session has changed.");
+        return;
+      }
       UserSession().token = newToken;
+      await prefs.setString(StorageKeys.accessToken, newToken);
       _logger.i("Token refreshed and resaved successfully.");
     } else {
       throw DataException("No new token in refresh response");

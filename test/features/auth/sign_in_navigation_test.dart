@@ -394,7 +394,7 @@ void main() {
           return Completer<ResponseBody>().future;
         }
         return apiSuccess({
-          'token': tokenExpiringIn(const Duration(days: 1)),
+          'token': tokenExpiringIn(const Duration(days: 180)),
           'userId': 123,
           'email': 'person@example.com',
           'languageSetupCompleted': true,
@@ -436,7 +436,7 @@ void main() {
 
     testWidgets('a stored token opens the signed-in screen', (tester) async {
       SharedPreferences.setMockInitialValues({
-        StorageKeys.accessToken: tokenExpiringIn(const Duration(days: 1)),
+        StorageKeys.accessToken: tokenExpiringIn(const Duration(days: 180)),
       });
 
       await pumpApp(tester);
