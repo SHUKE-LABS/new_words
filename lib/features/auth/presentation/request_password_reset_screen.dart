@@ -22,8 +22,6 @@ class RequestPasswordResetScreen extends StatefulWidget {
 
 class _RequestPasswordResetScreenState
     extends State<RequestPasswordResetScreen> {
-  static final RegExp _emailPattern = RegExp(AppConstants.emailRegex);
-
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   late final TextEditingController _emailController = TextEditingController(
     text: widget.initialEmail,
@@ -40,8 +38,7 @@ class _RequestPasswordResetScreenState
   String? _validateEmail(String? value, AppLocalizations localizations) {
     final email = value?.trim() ?? '';
     if (email.isEmpty) return localizations.pleaseEnterEmail;
-    if (email.length > AppConstants.maxEmailLength ||
-        !_emailPattern.hasMatch(email)) {
+    if (!AppConstants.isValidEmail(email)) {
       return localizations.pleaseEnterValidEmail;
     }
     return null;

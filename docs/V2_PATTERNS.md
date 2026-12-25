@@ -299,23 +299,16 @@ void validateUserInput(String email, String password) {
   validateStringField(
     email,
     'email',
-    minLength: 1,
-    maxLength: 254,
-    pattern: RegExp(r'^[^@]+@[^@]+\.[^@]+$'),
-    patternErrorMessage: 'Invalid email format',
+    maxLength: AppConstants.maxEmailLength,
+    pattern: AppConstants.emailPattern,
+    patternDescription: 'Valid email address required',
   );
 
   validateStringField(
     password,
     'password',
-    minLength: 8,
-    maxLength: 128,
-    customValidator: (value) {
-      if (!RegExp(r'^(?=.*[A-Za-z])(?=.*\d)').hasMatch(value)) {
-        return 'Password must contain at least one letter and one number';
-      }
-      return null;
-    },
+    minLength: AppConstants.minPasswordLength,
+    maxLength: AppConstants.maxPasswordLength,
   );
 }
 

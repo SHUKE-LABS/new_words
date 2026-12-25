@@ -40,33 +40,41 @@ void main() {
     });
 
     group('Regex Patterns', () {
-      test('email regex pattern is valid', () {
-        final emailRegex = RegExp(AppConstants.emailRegex);
-
-        // Valid emails
-        expect(emailRegex.hasMatch('test@example.com'), isTrue);
-        expect(emailRegex.hasMatch('user.name@domain.co.uk'), isTrue);
-        expect(emailRegex.hasMatch('user+tag@example.org'), isTrue);
-
-        // Invalid emails
-        expect(emailRegex.hasMatch('invalid-email'), isFalse);
-        expect(emailRegex.hasMatch('test@'), isFalse);
-        expect(emailRegex.hasMatch('@example.com'), isFalse);
-        expect(emailRegex.hasMatch(''), isFalse);
+      test('isValidEmail accepts something@domain.tld', () {
+        for (final email in [
+          'test@example.com',
+          'user.name@domain.co.uk',
+          'user+tag@example.org',
+          'a@example.online',
+          'a@foo.photography',
+          "o'neil@foo.com",
+        ]) {
+          expect(AppConstants.isValidEmail(email), isTrue, reason: email);
+        }
       });
 
-      test('password regex pattern is valid', () {
-        final passwordRegex = RegExp(AppConstants.passwordRegex);
+      test('isValidEmail rejects anything else', () {
+        for (final email in [
+          '',
+          'invalid-email',
+          'test@',
+          '@example.com',
+          'a@b',
+          'a b@foo.com',
+          'a@@foo.com',
+          'a@foo.com ',
+          'a@foo.com\n',
+        ]) {
+          expect(AppConstants.isValidEmail(email), isFalse, reason: '"$email"');
+        }
+      });
 
-        // Valid passwords: lower + upper + digit, at least 6 chars
-        expect(passwordRegex.hasMatch('Passw0rd'), isTrue);
-        expect(passwordRegex.hasMatch('aB3\$xy'), isTrue);
-
-        // Invalid passwords
-        expect(passwordRegex.hasMatch('password'), isFalse); // no upper/digit
-        expect(passwordRegex.hasMatch('PASSW0RD'), isFalse); // no lowercase
-        expect(passwordRegex.hasMatch('Pass0'), isFalse); // too short
-        expect(passwordRegex.hasMatch(''), isFalse);
+      test('isValidEmail enforces the maximum length', () {
+        const domain = '@foo.com';
+        final longest =
+            'a' * (AppConstants.maxEmailLength - domain.length) + domain;
+        expect(AppConstants.isValidEmail(longest), isTrue);
+        expect(AppConstants.isValidEmail('a$longest'), isFalse);
       });
     });
   });

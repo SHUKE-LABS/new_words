@@ -277,6 +277,49 @@ void main() {
     verifyNever(accountService.register(any, any, any, any));
   });
 
+  testWidgets('trims the email but not the password', (tester) async {
+    useTallView(tester);
+    when(accountService.register(any, any, any, any)).thenAnswer((_) async {});
+    when(accountService.getToken()).thenAnswer((_) async => 'test-token');
+    await pumpRegister(tester);
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), ' a@foo.com ');
+    await tester.enterText(fields.at(1), ' secret ');
+    await tester.enterText(fields.at(2), ' secret ');
+    await selectLanguages(tester);
+
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Register'));
+    await tester.pumpAndSettle();
+
+    verify(
+      accountService.register('a@foo.com', ' secret ', 'en', 'es'),
+    ).called(1);
+  });
+
+  for (final (email, message) in [
+    ('   ', 'Please enter your email'),
+    ('a@b', 'Please enter a valid email'),
+    ('a b@foo.com', 'Please enter a valid email'),
+    ('a@@foo.com', 'Please enter a valid email'),
+  ]) {
+    testWidgets('the email "$email" shows a message and sends nothing', (
+      tester,
+    ) async {
+      useTallView(tester);
+      await pumpRegister(tester);
+      await fillRegistration(tester);
+      // Only the email may stop this form.
+      await selectLanguages(tester);
+      await tester.enterText(find.byType(TextFormField).at(0), email);
+
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Register'));
+      await tester.pump();
+
+      expect(find.text(message), findsOneWidget);
+      verifyNever(accountService.register(any, any, any, any));
+    });
+  }
+
   testWidgets('keeps the login destination and registration snackbar error', (
     tester,
   ) async {
