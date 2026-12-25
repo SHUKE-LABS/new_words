@@ -2,7 +2,7 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v1.41.1 … v1.40.1 (2026-12-25)
+## v1.41.2 … v1.40.1 (2026-12-25)
 
 ### Features
 - feat: show request errors in the app language (#280) (#285)
@@ -12,6 +12,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - fix(auth): accept every email and password the server accepts (#278) (#283)
 - fix(stories): load each tab when it becomes current (#279) (#284)
 - fix(stories): split custom words at every comma and line break, and name the limit of 30 (#281) (#286)
+- fix(auth): load user settings in the background at start and sign-in (#288) (#289)
 
 ### Other Changes
 - release: v1.40.1
@@ -19,6 +20,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - release: v1.40.3
 - release: v1.41.0
 - release: v1.41.1
+- release: v1.41.2
 
 ## v1.40.0 … v1.35.0 (2026-12-24)
 
