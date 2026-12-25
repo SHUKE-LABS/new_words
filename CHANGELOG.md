@@ -2,7 +2,10 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v1.40.3 … v1.40.1 (2026-12-25)
+## v1.41.0 … v1.40.1 (2026-12-25)
+
+### Features
+- feat: show request errors in the app language (#280) (#285)
 
 ### Fixes
 - fix(vocabulary): accept any word that contains a letter (#282)
@@ -13,6 +16,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - release: v1.40.1
 - release: v1.40.2
 - release: v1.40.3
+- release: v1.41.0
 
 ## v1.40.0 … v1.35.0 (2026-12-24)
 
