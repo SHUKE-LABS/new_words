@@ -222,6 +222,8 @@
   "personalInformation": "Informations Personnelles",
   "emailAddress": "Adresse e-mail (pour la création de compte et l'authentification)",
   "passwordEncrypted": "Mot de passe (chiffré et stocké en toute sécurité)",
+  "externalSignInData": "Connexion avec Google ou Apple (facultative) : si vous l’utilisez, le fournisseur nous communique son identifiant pour votre compte, votre adresse e-mail (pour Apple, il peut s’agir d’une adresse de relais privée) et si cette adresse est vérifiée. Nous utilisons ces données pour créer ou associer votre compte New Words.",
+  "appleRefreshToken": "Pour la connexion avec Apple, nous conservons également un jeton d’actualisation fourni par Apple. Nous l’utilisons pour révoquer l’accès de l’app lorsque vous supprimez votre compte.",
   "languagePreferences": "Préférences de langue maternelle et d'apprentissage",
   "learningData": "Données d'Apprentissage",
   "vocabularyWords": "Mots de vocabulaire que vous ajoutez pour apprendre",

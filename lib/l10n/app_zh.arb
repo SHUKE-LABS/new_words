@@ -222,6 +222,8 @@
   "personalInformation": "个人信息",
   "emailAddress": "电子邮件地址（用于账户创建和身份验证）",
   "passwordEncrypted": "密码（加密并安全存储）",
+  "externalSignInData": "Google 或 Apple 登录（可选）：如果您使用，登录服务商会向我们提供其为您账户分配的标识符、您的电子邮件地址（Apple 可能提供私密中转地址），以及该地址是否已验证。我们用这些信息创建或关联您的 New Words 账户。",
+  "appleRefreshToken": "对于 Apple 登录，我们还会存储 Apple 提供的刷新令牌，用于在您删除账户时撤销本应用的访问权限。",
   "languagePreferences": "母语和学习语言偏好",
   "learningData": "学习数据",
   "vocabularyWords": "您添加学习的词汇单词",
