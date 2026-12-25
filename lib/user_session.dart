@@ -23,6 +23,13 @@ class UserSession {
   }
 
   UserSession._internal();
+
+  /// Whether the user with this [userId] is still the signed-in one.
+  ///
+  /// For work that finishes in the background. The id is compared, not the
+  /// token, because a refresh replaces the token of the same user.
+  bool isSignedInAs(int? userId) => token != null && id == userId;
+
   String? settings(String key) {
     if (userSettings != null) {
       try {

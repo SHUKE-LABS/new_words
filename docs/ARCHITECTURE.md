@@ -207,7 +207,7 @@ UI Layer (errorText → localized text)
 - **Auth-Aware Providers**: Extend `AuthAwareProvider` for automatic lifecycle management
 - **Session Management**: Centralized in `UserSession` singleton
 - **Token Management**: Automatic refresh and validation
-- **Offline Startup**: A stored, unexpired token keeps the user signed in when user settings cannot be loaded; settings fall back to defaults, and a 401 still signs the user out
+- **Startup and Sign-In**: The token alone decides whether the user is signed in. User settings load in the background: until they arrive, or if they cannot be loaded, defaults apply. Their arrival does not notify `AuthProvider` listeners, and a 401 still signs the user out
 
 ### Data State
 - **Local State**: Provider-managed with loading/error/success states
