@@ -2,7 +2,7 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v1.42.0 … v1.40.1 (2026-12-25)
+## v1.42.1 … v1.40.1 (2026-12-25)
 
 ### Features
 - feat: show request errors in the app language (#280) (#285)
@@ -16,6 +16,9 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - fix(auth): load user settings in the background at start and sign-in (#288) (#289)
 - fix(auth): renew the session in the background before it expires (#287) (#290)
 
+### Docs
+- docs: disclose Google and Apple sign-in data in the privacy policy (#294) (#295)
+
 ### Other Changes
 - release: v1.40.1
 - release: v1.40.2
@@ -25,6 +28,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - release: v1.41.2
 - release: v1.41.3
 - release: v1.42.0
+- release: v1.42.1
 
 ## v1.40.0 … v1.35.0 (2026-12-24)
 
