@@ -277,6 +277,8 @@
   "personalInformation": "Personal Information",
   "emailAddress": "Email address (for account creation and authentication)",
   "passwordEncrypted": "Password (encrypted and securely stored)",
+  "externalSignInData": "Google or Apple sign-in (optional): if you use it, the provider gives us its identifier for your account, your email address (for Apple, this may be a private relay address), and whether that address is verified. We use these to create or link your New Words account.",
+  "appleRefreshToken": "For Sign in with Apple, we also store a refresh token from Apple. We use it to revoke the app's access when you delete your account.",
   "languagePreferences": "Native and learning language preferences",
   "learningData": "Learning Data",
   "vocabularyWords": "Vocabulary words you add for learning",

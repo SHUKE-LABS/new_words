@@ -222,6 +222,8 @@
   "personalInformation": "個人情報",
   "emailAddress": "メールアドレス（アカウント作成と認証用）",
   "passwordEncrypted": "パスワード（暗号化され安全に保存）",
+  "externalSignInData": "GoogleまたはAppleでのログイン（任意）：利用した場合、提供元から、お客様のアカウントに対する提供元の識別子、メールアドレス（Appleの場合は非公開の転送用アドレスのことがあります）、そのアドレスが確認済みかどうかを受け取ります。これらは、New Wordsアカウントの作成または連携に使用します。",
+  "appleRefreshToken": "Appleでのログインでは、Appleのリフレッシュトークンも保存します。アカウントを削除したときに、アプリのアクセス権を取り消すために使用します。",
   "languagePreferences": "母国語と学習言語の設定",
   "learningData": "学習データ",
   "vocabularyWords": "学習のために追加した語彙単語",

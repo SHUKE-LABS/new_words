@@ -8,7 +8,9 @@ This is a source-backed draft for the current client. It describes what the app 
 
 The app collects an email address to create and authenticate an account. A password is entered for registration or sign-in and sent to the account API; the client stores an access token and the account email locally for the active session. Account language choices are sent with registration/account updates.
 
-Evidence: `lib/apis/account_api_v2.dart` (`/auth/login`, `/auth/register`, `/account/myInformation`), `lib/services/account_service_v2.dart`, `lib/entities/user.dart`, and `lib/common/constants/storage_keys.dart`.
+Google sign-in (Android, iOS, web) and Apple sign-in (iOS) are optional. The client sends the provider's ID token to the account API, and for Apple also an authorization code. From the token the API takes the provider's account identifier, the email address (for Apple, possibly a private relay address) and whether it is verified, and uses them to create or link the account. For Apple, the API also stores a refresh token, which it uses to revoke the app's access when the account is deleted.
+
+Evidence: `lib/apis/account_api_v2.dart` (`/auth/login`, `/auth/register`, `/account/myInformation`, `ApiConstants.authGoogleLogin`, `ApiConstants.authAppleLogin`), `lib/services/google_auth_service.dart`, `lib/services/apple_auth_service.dart`, `lib/services/account_service_v2.dart`, `lib/entities/user.dart`, and `lib/common/constants/storage_keys.dart`. In `NewWords.Api`: `src/NewWords.Api/Entities/UserExternalLogin.cs` and, under `src/NewWords.Api/Services/`, `GoogleAuthService.cs`, `AppleAuthService.cs`, `ExternalLoginAuthService.cs`, and `AppleExternalLoginTokenRevocationHook.cs`.
 
 ### Vocabulary, explanations, stories, and progress
 
@@ -38,6 +40,8 @@ Evidence: `lib/common/constants/storage_keys.dart`, `lib/providers/auth_provider
 
 An authenticated user can permanently request account deletion from the in-app account-deletion flow. The request uses the account deletion endpoint; the app also exposes the deletion route for the public web/deep-link flow. The account, word list, progress, favorites and settings are deleted. AI-written stories and explanations stay, with nothing that links them to the person.
 
+Public deletion page: <https://shukelabs.com/delete-account/>
+
 Evidence: `lib/features/settings/presentation/delete_account_screen.dart`, `lib/common/constants/routes.dart` (`/account/delete`), and `lib/apis/account_api_v2.dart` (`/account/delete`).
 
 ### Purchases and entitlement verification
@@ -57,6 +61,7 @@ Evidence: `pubspec.yaml`, `lib/features/legal/presentation/privacy_policy_screen
 | Data category | Collected or processed | Linked to account | Purpose | Evidence |
 | --- | --- | --- | --- | --- |
 | Email and account credentials | Yes; email is account data, password is submitted for authentication | Yes | Account creation and sign-in | `lib/apis/account_api_v2.dart`, `/auth/login`, `/auth/register` |
+| User IDs: provider account identifier | Yes, if the person signs in with Google or Apple | Yes | Account creation, linking, and sign-in | `lib/services/google_auth_service.dart`, `lib/services/apple_auth_service.dart`, `NewWords.Api` `UserExternalLogin.ProviderSubject` |
 | User-generated vocabulary and stories | Yes | Yes | Core learning features, review, and story generation | `lib/apis/vocabulary_api_v2.dart`, `lib/apis/stories_api_v2.dart` |
 | AI-content reports | Optional; only if the learner sends the pre-filled email | Not by this client endpoint | Report offensive or incorrect generated content | `lib/services/content_report_service.dart`, `lib/features/reporting/presentation/report_content_dialog.dart` |
 | Learning activity | Yes; review/read/favourite state | Yes | Learning progress and personalisation | `lib/common/constants/api_constants.dart`, `lib/providers/memories_provider.dart`, `lib/providers/stories_provider.dart` |
