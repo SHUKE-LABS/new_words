@@ -14,11 +14,13 @@ import '../../mocks/mock_app_logger.dart';
 /// entry point must not do is fetch twice, or fetch at all when the list is
 /// already loaded.
 class _FakeStoriesService extends StoriesServiceV2 {
-  _FakeStoriesService({this.remote = const []})
+  _FakeStoriesService({this.remote = const [], this.generated = const []})
     : super(storiesApi: StoriesApiV2(Dio()), logger: MockAppLogger());
 
   /// What the server would return for the first page of My Stories.
   final List<Story> remote;
+
+  final List<Story> generated;
 
   int fetchCount = 0;
 
@@ -32,6 +34,10 @@ class _FakeStoriesService extends StoriesServiceV2 {
       pageSize: pageSize,
     );
   }
+
+  @override
+  Future<List<Story>> generateStories({List<String>? customWords}) async =>
+      generated;
 }
 
 void main() {
@@ -109,6 +115,21 @@ void main() {
         expect(service.fetchCount, 1, reason: 'the list is already loaded');
       },
     );
+
+    test('finds an older story when only a generated one is loaded', () async {
+      final service = _FakeStoriesService(
+        remote: [storyWith(2, 'river'), storyWith(1, 'calm')],
+        generated: [storyWith(2, 'river')],
+      );
+      final provider = StoriesProvider(service);
+      await provider.generateStories();
+      expect(provider.myStories.single.id, 2);
+
+      final story = await PracticeEntry.resolveStory(provider, 'calm');
+
+      expect(story?.id, 1);
+      expect(service.fetchCount, 1);
+    });
 
     test('allowFetch false never reaches the network', () async {
       final service = _FakeStoriesService(remote: [storyWith(1, 'calm')]);

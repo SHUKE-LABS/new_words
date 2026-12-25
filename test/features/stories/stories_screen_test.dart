@@ -8,6 +8,7 @@ import 'package:new_words/apis/stories_api_v2.dart';
 import 'package:new_words/entities/page_data.dart';
 import 'package:new_words/entities/story.dart';
 import 'package:new_words/features/stories/presentation/stories_screen.dart';
+import 'package:new_words/features/stories/presentation/widgets/story_card.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/providers/stories_provider.dart';
 import 'package:new_words/services/stories_service_v2.dart';
@@ -20,12 +21,15 @@ class _ScreenStoriesService extends StoriesServiceV2 {
   _ScreenStoriesService({
     this.myStories = const [],
     this.storySquare = const [],
+    this.favoriteStories = const [],
     this.generatedStories = const [],
   }) : super(storiesApi: StoriesApiV2(Dio()), logger: MockAppLogger());
 
   List<Story> myStories;
   List<Story> storySquare;
+  List<Story> favoriteStories;
   List<Story> generatedStories;
+  bool failNextMyStories = false;
   final List<Completer<PageData<Story>>?> deferredMyStories = [];
   final List<Completer<PageData<Story>>?> deferredStorySquare = [];
 
@@ -45,6 +49,10 @@ class _ScreenStoriesService extends StoriesServiceV2 {
   @override
   Future<PageData<Story>> getMyStories(int pageNumber, int pageSize) async {
     final call = myStoriesCalls++;
+    if (failNextMyStories) {
+      failNextMyStories = false;
+      throw Exception('offline');
+    }
     if (call < deferredMyStories.length && deferredMyStories[call] != null) {
       return deferredMyStories[call]!.future;
     }
@@ -67,12 +75,29 @@ class _ScreenStoriesService extends StoriesServiceV2 {
     int pageSize,
   ) async {
     favoriteStoriesCalls++;
-    return page(const [], pageNumber, pageSize);
+    return PageData<Story>(
+      dataList: favoriteStories
+          .skip((pageNumber - 1) * pageSize)
+          .take(pageSize)
+          .toList(),
+      totalCount: favoriteStories.length,
+      pageIndex: pageNumber,
+      pageSize: pageSize,
+    );
+  }
+
+  @override
+  Future<void> toggleFavorite(int storyId) async {
+    favoriteStories = [
+      story(storyId).copyWith(isFavorited: true),
+      ...favoriteStories,
+    ];
   }
 
   @override
   Future<List<Story>> generateStories({List<String>? customWords}) async {
     generateStoriesCalls++;
+    myStories = [...generatedStories.reversed, ...myStories];
     return generatedStories;
   }
 }
@@ -98,6 +123,13 @@ Widget app(StoriesProvider provider, {String? learningLanguage}) {
       home: StoriesScreen(learningLanguage: learningLanguage),
     ),
   );
+}
+
+List<int> ids(List<Story> stories) => stories.map((s) => s.id).toList();
+
+Future<void> swipeToNextTab(WidgetTester tester) async {
+  await tester.drag(find.byType(TabBarView), const Offset(-600, 0));
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -291,6 +323,143 @@ void main() {
     );
     expect(service.favoriteStoriesCalls, 1);
   });
+
+  testWidgets('swiping to a tab loads it once and shows its stories', (
+    tester,
+  ) async {
+    final service = _ScreenStoriesService(
+      myStories: [story(1)],
+      storySquare: [story(2)],
+      favoriteStories: [story(3)],
+    );
+    final provider = StoriesProvider(service);
+    Finder card(int id) =>
+        find.byWidgetPredicate((w) => w is StoryCard && w.story.id == id);
+
+    await tester.pumpWidget(app(provider));
+    await tester.pumpAndSettle();
+    expect(card(1), findsOneWidget);
+
+    await swipeToNextTab(tester);
+    expect(card(2), findsOneWidget);
+    expect(service.storySquareCalls, 1);
+    expect(service.favoriteStoriesCalls, 0);
+
+    await swipeToNextTab(tester);
+    expect(card(3), findsOneWidget);
+    expect(service.myStoriesCalls, 1);
+    expect(service.storySquareCalls, 1);
+    expect(service.favoriteStoriesCalls, 1);
+  });
+
+  testWidgets('tapping the current tab again retries an empty list', (
+    tester,
+  ) async {
+    final service = _ScreenStoriesService(myStories: [story(1)]);
+    final provider = StoriesProvider(service);
+
+    await tester.pumpWidget(app(provider));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.favorite));
+    await tester.pumpAndSettle();
+    expect(service.favoriteStoriesCalls, 1);
+
+    service.favoriteStories = [story(3)];
+    await tester.tap(find.byIcon(Icons.favorite));
+    await tester.pumpAndSettle();
+    expect(service.favoriteStoriesCalls, 2);
+    expect(ids(provider.favoriteStories), [3]);
+  });
+
+  testWidgets('a favorite added before Favorites was opened hides no others', (
+    tester,
+  ) async {
+    final service = _ScreenStoriesService(
+      myStories: [story(1)],
+      storySquare: [story(2)],
+      favoriteStories: [for (var id = 101; id <= 125; id++) story(id)],
+    );
+    final provider = StoriesProvider(service);
+
+    await tester.pumpWidget(app(provider));
+    await tester.pumpAndSettle();
+    await swipeToNextTab(tester);
+
+    await provider.toggleFavorite(provider.storySquare.single);
+    await tester.pumpAndSettle();
+    expect(ids(provider.favoriteStories), [2]);
+    expect(service.favoriteStoriesCalls, 0);
+
+    await swipeToNextTab(tester);
+    expect(service.favoriteStoriesCalls, 1);
+    expect(ids(provider.favoriteStories), [
+      2,
+      for (var id = 101; id <= 119; id++) id,
+    ]);
+    expect(provider.canLoadMoreFavorites, isTrue);
+  });
+
+  testWidgets('a favorite added to a loaded list shows without a request', (
+    tester,
+  ) async {
+    final service = _ScreenStoriesService(
+      myStories: [story(1)],
+      storySquare: [story(2)],
+      favoriteStories: [story(3)],
+    );
+    final provider = StoriesProvider(service);
+
+    await tester.pumpWidget(app(provider));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.favorite));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.explore));
+    await tester.pumpAndSettle();
+    expect(service.favoriteStoriesCalls, 1);
+
+    await provider.toggleFavorite(provider.storySquare.single);
+    expect(ids(provider.favoriteStories), [2, 3]);
+
+    await swipeToNextTab(tester);
+    expect(ids(provider.favoriteStories), [2, 3]);
+    expect(provider.canLoadMoreFavorites, isFalse);
+    expect(service.favoriteStoriesCalls, 1);
+  });
+
+  for (final (tab, square) in [
+    ('My Stories', <Story>[]),
+    ('Discover', [story(2)]),
+  ]) {
+    testWidgets(
+      'generating on $tab after My Stories failed loads the older stories',
+      (tester) async {
+        final service = _ScreenStoriesService(
+          myStories: [story(1)],
+          storySquare: square,
+          generatedStories: [story(3)],
+        )..failNextMyStories = true;
+        final provider = StoriesProvider(service);
+
+        await tester.pumpWidget(app(provider));
+        await tester.pumpAndSettle();
+        expect(provider.myStoriesError, isNotNull);
+        expect(
+          tester.widget<TabBar>(find.byType(TabBar)).controller!.index,
+          square.isEmpty ? 0 : 1,
+        );
+
+        await tester.tap(find.byIcon(Icons.add));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Generate'));
+        await tester.pumpAndSettle();
+
+        expect(tester.widget<TabBar>(find.byType(TabBar)).controller!.index, 0);
+        expect(service.myStoriesCalls, 2);
+        expect(ids(provider.myStories), [3, 1]);
+        expect(provider.canLoadMoreMyStories, isFalse);
+      },
+    );
+  }
 
   testWidgets('successful generation from another tab returns to My Stories', (
     tester,
