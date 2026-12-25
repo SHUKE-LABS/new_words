@@ -2,10 +2,11 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v1.41.3 … v1.40.1 (2026-12-25)
+## v1.42.0 … v1.40.1 (2026-12-25)
 
 ### Features
 - feat: show request errors in the app language (#280) (#285)
+- feat(settings): add "Sign out on all devices" (#291) (#292)
 
 ### Fixes
 - fix(vocabulary): accept any word that contains a letter (#282)
@@ -23,6 +24,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - release: v1.41.1
 - release: v1.41.2
 - release: v1.41.3
+- release: v1.42.0
 
 ## v1.40.0 … v1.35.0 (2026-12-24)
 
