@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:new_words/apis/account_api_v2.dart';
 import 'package:new_words/common/foundation/foundation.dart';
@@ -373,15 +375,7 @@ class AccountServiceV2 extends BaseService {
         StorageKeys.userLanguageSetupCompleted,
       );
 
-      // The token decides whether the user is signed in, not this request:
-      // being offline must not end the session. A 401 still signs out through
-      // SessionExpiryInterceptor.
-      try {
-        UserSession().userSettings = await _userSettingsService.getAll();
-      } catch (e) {
-        _logger.e("Failed to load user settings during init: $e");
-        UserSession().userSettings = null;
-      }
+      _loadUserSettingsInBackground();
     } catch (e) {
       _logger.e("Failed to set user session during init: $e");
       await _clearUserSessionAndStorage();
@@ -438,12 +432,27 @@ class AccountServiceV2 extends BaseService {
     UserSession().nativeLanguage = nativeLanguage;
     UserSession().currentLearningLanguage = currentLearningLanguage;
 
-    try {
-      UserSession().userSettings = await _userSettingsService.getAll();
-    } catch (e) {
-      _logger.e("Failed to load user settings during login/register: $e");
-      UserSession().userSettings = null;
-    }
+    _loadUserSettingsInBackground();
+  }
+
+  /// Load the settings of the user in [UserSession] without waiting for them.
+  ///
+  /// The token decides whether the user is signed in, not this request: a slow
+  /// or missing connection must neither delay nor end the session. A 401 still
+  /// signs out through SessionExpiryInterceptor.
+  void _loadUserSettingsInBackground() {
+    final session = UserSession();
+    final userId = session.id;
+    session.userSettings = null;
+
+    unawaited(() async {
+      try {
+        final settings = await _userSettingsService.getAll();
+        if (session.isSignedInAs(userId)) session.userSettings = settings;
+      } catch (e) {
+        _logger.e("Failed to load user settings: $e");
+      }
+    }());
   }
 
   /// Clear user session and storage

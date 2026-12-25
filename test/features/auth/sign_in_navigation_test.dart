@@ -1,13 +1,19 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:mockito/mockito.dart';
+import 'package:new_words/apis/account_api_v2.dart';
 import 'package:new_words/apis/settings_api_v2.dart';
+import 'package:new_words/apis/user_settings_api_v2.dart';
 import 'package:new_words/common/constants/constants.dart';
 import 'package:new_words/common/foundation/service_exceptions.dart';
 import 'package:new_words/common/navigation/app_navigator.dart';
+import 'package:new_words/dio_client.dart';
 import 'package:new_words/entities/language.dart';
 import 'package:new_words/entities/user.dart';
 import 'package:new_words/features/auth/presentation/language_setup_screen.dart';
@@ -21,11 +27,15 @@ import 'package:new_words/services/account_service_v2.dart';
 import 'package:new_words/services/apple_auth_service.dart';
 import 'package:new_words/services/google_auth_service.dart';
 import 'package:new_words/services/settings_service_v2.dart';
+import 'package:new_words/services/user_settings_service_v2.dart';
 import 'package:new_words/theme/new_words_theme.dart';
 import 'package:new_words/user_session.dart';
+import 'package:new_words/utils/app_logger_interface.dart';
+import 'package:new_words/utils/token_utils.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../helpers/stub_network.dart';
 import '../../mocks/mock_app_logger.dart';
 import 'session_expiry_navigation_test.mocks.dart';
 
@@ -369,5 +379,112 @@ void main() {
 
     await submitLogin(tester);
     expectSignedIn();
+  });
+
+  group('with a settings request that never completes', () {
+    late StubAdapter network;
+
+    // The real service, so that the settings request is really sent.
+    setUp(() {
+      dotenv.testLoad(fileInput: 'API_BASE_URL=https://test.example.com');
+      httpLogGateOverride = false;
+      DioClient.resetForTest();
+      network = stubNetwork((options) {
+        if (options.path.endsWith('/settings/getAll')) {
+          return Completer<ResponseBody>().future;
+        }
+        return apiSuccess({
+          'token': tokenExpiringIn(const Duration(days: 1)),
+          'userId': 123,
+          'email': 'person@example.com',
+          'languageSetupCompleted': true,
+        });
+      });
+
+      final logger = MockAppLogger();
+      GetIt.I.unregister<AccountServiceV2>();
+      GetIt.I.registerSingleton<AppLoggerInterface>(logger);
+      GetIt.I.registerSingleton<AccountServiceV2>(
+        AccountServiceV2(
+          accountApi: AccountApiV2(),
+          userSettingsService: UserSettingsServiceV2(
+            userSettingsApi: UserSettingsApiV2(),
+            logger: logger,
+          ),
+          tokenUtils: TokenUtils(),
+          logger: logger,
+        ),
+      );
+    });
+
+    tearDown(() {
+      httpLogGateOverride = null;
+      DioClient.resetForTest();
+      UserSession()
+        ..id = null
+        ..email = null;
+    });
+
+    /// [authPath] is the sign-in request, if the test makes one.
+    void expectSignedInWhileSettingsHang({String? authPath}) {
+      expect(network.requestedPaths, [
+        if (authPath != null) endsWith(authPath),
+        endsWith('/settings/getAll'),
+      ]);
+      expectSignedIn();
+    }
+
+    testWidgets('a stored token opens the signed-in screen', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        StorageKeys.accessToken: tokenExpiringIn(const Duration(days: 1)),
+      });
+
+      await pumpApp(tester);
+
+      expectSignedInWhileSettingsHang();
+    });
+
+    testWidgets('password sign-in completes', (tester) async {
+      await pumpApp(tester);
+
+      await submitLogin(tester);
+
+      expectSignedInWhileSettingsHang(authPath: ApiConstants.authLogin);
+    });
+
+    testWidgets('sign-up completes', (tester) async {
+      await pumpApp(tester);
+      await openRegister(tester);
+      await fillRegistration(tester);
+
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Register'));
+      await tester.pumpAndSettle();
+
+      expectSignedInWhileSettingsHang(authPath: ApiConstants.authRegister);
+    });
+
+    testWidgets('Google sign-in completes', (tester) async {
+      await pumpApp(tester);
+
+      await tester.tap(find.text('Continue with Google'));
+      await tester.pumpAndSettle();
+
+      expectSignedInWhileSettingsHang(authPath: ApiConstants.authGoogleLogin);
+    });
+
+    testWidgets('Apple sign-in completes', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      try {
+        await pumpApp(tester);
+
+        await tester.tap(find.text('Sign in with Apple'));
+        await tester.pumpAndSettle();
+
+        expectSignedInWhileSettingsHang(authPath: ApiConstants.authAppleLogin);
+      } finally {
+        // The binding checks this before tearDown runs.
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
   });
 }

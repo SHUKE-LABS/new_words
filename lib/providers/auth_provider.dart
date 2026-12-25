@@ -235,13 +235,13 @@ class AuthProvider with ChangeNotifier {
   }
 
   void _reconcilePendingLanguageSetup() {
-    final expectedToken = UserSession().token;
-    if (expectedToken == null || expectedToken.isEmpty) return;
+    final userId = UserSession().id;
+    if (!UserSession().isSignedInAs(userId)) return;
 
     unawaited(() async {
       try {
         final profile = await _accountService.getMyProfile();
-        if (UserSession().token != expectedToken) return;
+        if (!UserSession().isSignedInAs(userId)) return;
 
         final completed = profile.languageSetupCompleted;
         if (completed != true) return;
