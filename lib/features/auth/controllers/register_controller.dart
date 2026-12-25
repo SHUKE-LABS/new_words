@@ -8,6 +8,7 @@ import 'package:new_words/providers/auth_provider.dart';
 import 'package:new_words/services/apple_auth_service.dart';
 import 'package:new_words/services/settings_service_v2.dart';
 import 'package:new_words/services/google_auth_service.dart';
+import 'package:new_words/utils/error_text.dart';
 import 'package:new_words/utils/util.dart';
 import 'package:provider/provider.dart';
 
@@ -138,16 +139,16 @@ class RegisterController {
           );
         } else {
           if (authProvider.error != null) {
-            Util.showError(scaffoldMessenger, authProvider.error!);
+            Util.showError(
+              scaffoldMessenger,
+              errorText(localizations, authProvider.error),
+            );
           } else {
             Util.showError(scaffoldMessenger, localizations.registrationFailed);
           }
         }
       } catch (e) {
-        Util.showError(
-          scaffoldMessenger,
-          '${localizations.unexpectedError} ${e.toString()}',
-        );
+        Util.showError(scaffoldMessenger, errorText(localizations, e));
       } finally {
         _isSubmitting = false;
         onSubmittingStateChanged?.call(false);
@@ -251,7 +252,9 @@ class RegisterController {
     if (!success && context.mounted) {
       Util.showError(
         scaffoldMessenger,
-        authProvider.error ?? localizations.googleSignInFailed,
+        authProvider.error == null
+            ? localizations.googleSignInFailed
+            : errorText(localizations, authProvider.error),
       );
     }
   }
@@ -270,7 +273,9 @@ class RegisterController {
     if (!success && context.mounted) {
       Util.showError(
         scaffoldMessenger,
-        authProvider.error ?? localizations.appleSignInFailed,
+        authProvider.error == null
+            ? localizations.appleSignInFailed
+            : errorText(localizations, authProvider.error),
       );
     }
   }

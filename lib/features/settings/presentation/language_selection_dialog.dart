@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:new_words/common/constants/language_constants.dart';
-import 'package:new_words/common/foundation/service_exceptions.dart';
 import 'package:new_words/entities/language.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/services/settings_service_v2.dart';
 import 'package:new_words/dependency_injection.dart';
 import 'package:new_words/theme/new_words_theme.dart';
+import 'package:new_words/utils/error_text.dart';
 
 class LanguageSelectionDialog extends StatefulWidget {
   final String? currentNativeLanguage;
@@ -275,14 +275,11 @@ class _LanguageSelectionDialogState extends State<LanguageSelectionDialog> {
                           }
                         } catch (e) {
                           if (context.mounted) {
-                            final message = e is ServiceException
-                                ? e.message
-                                : e.toString();
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
                                   '${localizations.failedToUpdateLanguages} '
-                                  '$message',
+                                  '${errorText(localizations, e)}',
                                 ),
                                 backgroundColor: colors.danger,
                               ),

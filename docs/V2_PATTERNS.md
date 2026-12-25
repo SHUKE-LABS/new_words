@@ -143,8 +143,9 @@ class MyFeatureProvider extends AuthAwareProvider {
   bool _isLoading = false;
   bool get isLoading => _isLoading;
 
-  String? _error;
-  String? get error => _error;
+  // Holds the error object; widgets show errorText(l10n, provider.error)
+  Object? _error;
+  Object? get error => _error;
 
   // Pagination state
   int _totalCount = 0;
@@ -169,7 +170,6 @@ class MyFeatureProvider extends AuthAwareProvider {
       ),
       setLoading: (loading) => _isLoading = loading,
       setError: (error) => _error = error,
-      operationName: 'load entities',
     );
 
     if (next != null) {
@@ -184,7 +184,6 @@ class MyFeatureProvider extends AuthAwareProvider {
       operation: () => _service.createEntity(request),
       setLoading: (loading) => _isLoading = loading,
       setError: (error) => _error = error,
-      operationName: 'create entity',
     );
 
     if (result != null) {
@@ -201,7 +200,6 @@ class MyFeatureProvider extends AuthAwareProvider {
       operation: () => _service.deleteEntity(entityId),
       setLoading: (loading) => _isLoading = loading,
       setError: (error) => _error = error,
-      operationName: 'delete entity',
     );
 
     if (result != null) {
@@ -260,13 +258,17 @@ throw const DataException(
 
 ### Provider Error Handling
 
+Providers keep the error object. Widgets and controllers turn it into text in the
+app language with `errorText(l10n, error)` from `lib/utils/error_text.dart`.
+Exception messages are for logs, except the message of an `ApiBusinessException`
+without a listed code, which the server wrote for the user.
+
 ```dart
 // ✅ Correct: Use executeWithErrorHandling
 final result = await executeWithErrorHandling<MyData>(
   operation: () => _service.getData(),
   setLoading: (loading) => _isLoading = loading,
   setError: (error) => _error = error,
-  operationName: 'load data',
 );
 
 // ❌ Incorrect: Manual try-catch (avoid unless special handling needed)
@@ -277,7 +279,7 @@ try {
   final data = await _service.getData();
   _data = data;
 } catch (e) {
-  _error = e.toString();
+  _error = e;
 } finally {
   _isLoading = false;
   notifyListeners();
@@ -516,7 +518,7 @@ void main() {
       // Assert
       expect(provider.entities, isEmpty);
       expect(provider.isLoading, isFalse);
-      expect(provider.error, equals('Server error'));
+      expect(provider.error, isA<ApiBusinessException>());
     });
   });
 }
@@ -617,7 +619,7 @@ Future<void> manualErrorHandling() async {
     final data = await _service.getData();
     _data = data;
   } catch (e) {
-    _error = e.toString(); // Inconsistent error formatting
+    _error = e;
   } finally {
     _isLoading = false;
     notifyListeners(); // Easy to forget

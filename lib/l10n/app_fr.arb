@@ -163,7 +163,6 @@
   "pleaseEnterValidEmail": "Veuillez saisir un email valide",
   "pleaseEnterPassword": "Veuillez saisir votre mot de passe",
   "loginFailed": "Échec de la connexion. Veuillez réessayer.",
-  "unexpectedError": "Une erreur inattendue s'est produite :",
   "couldNotLoadLanguages": "Impossible de charger les langues. Utilisation d'une liste par défaut.",
   "passwordMinLength": "Le mot de passe doit contenir au moins 6 caractères",
   "passwordsDoNotMatch": "Les mots de passe ne correspondent pas",
@@ -474,5 +473,13 @@
   "appleSignInFailed": "Échec de la connexion avec Apple.",
   "appleSignInUnavailable": "La connexion avec Apple n’est pas disponible dans cette version.",
   "appleSignInCanceled": "Connexion avec Apple annulée.",
-  "websiteLabel": "Site web :"
+  "websiteLabel": "Site web :",
+  "requestErrorTimeout": "Le serveur a mis trop de temps à répondre. Veuillez réessayer.",
+  "requestErrorNoConnection": "Pas de connexion. Vérifiez votre connexion Internet.",
+  "requestErrorServer": "Le serveur rencontre un problème. Veuillez réessayer plus tard.",
+  "requestErrorSignIn": "Veuillez vous reconnecter.",
+  "requestErrorFreeWordLimit": "Vous avez atteint la limite de mots enregistrés de la formule gratuite.",
+  "requestErrorTooManyRequests": "Trop de demandes. Veuillez réessayer plus tard.",
+  "requestErrorTooManySignIns": "Trop de tentatives de connexion échouées. Veuillez réessayer plus tard.",
+  "requestErrorGeneral": "Une erreur s’est produite. Veuillez réessayer."
 }

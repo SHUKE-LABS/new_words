@@ -34,7 +34,6 @@ final result = await executeWithErrorHandling<List<Word>>(
   operation: () => _service.getWords(),
   setLoading: (loading) => _isLoading = loading,
   setError: (error) => _error = error,
-  operationName: 'load words',
 );
 ```
 
@@ -111,7 +110,6 @@ class MyFeatureProvider extends AuthAwareProvider {
       operation: () => _service.getData(id),
       setLoading: (loading) => _isLoading = loading,
       setError: (error) => _error = error,
-      operationName: 'load data',
     );
     
     if (result != null) {

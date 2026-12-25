@@ -24,6 +24,7 @@ import 'package:new_words/services/legal_link_launcher.dart';
 import 'package:new_words/services/stt_service.dart';
 import 'package:new_words/services/tts_service.dart';
 import 'package:new_words/theme/new_words_theme.dart';
+import 'package:new_words/utils/error_text.dart';
 import 'package:new_words/utils/platform_info.dart';
 import 'package:new_words/utils/learning_word_tokenizer.dart';
 import 'package:new_words/utils/util.dart';
@@ -389,39 +390,34 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
     );
 
     if (confirmed == true && mounted) {
-      try {
-        final newStories = await provider.regenerateStoriesFromExisting(story);
+      final newStories = await provider.regenerateStoriesFromExisting(story);
+      if (!mounted) return;
 
-        if (newStories != null && newStories.isNotEmpty && mounted) {
-          // Navigate to the first newly generated story
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(
-              builder: (context) => StoryDetailScreen(story: newStories.first),
-            ),
-          );
+      if (newStories != null && newStories.isNotEmpty) {
+        // Navigate to the first newly generated story
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (context) => StoryDetailScreen(story: newStories.first),
+          ),
+        );
 
-          // Show success message without View action since we're already viewing
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                localizations.newStoriesGenerated(newStories.length),
-              ),
-              backgroundColor: colors.accent,
+        // Show success message without View action since we're already viewing
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(localizations.newStoriesGenerated(newStories.length)),
+            backgroundColor: colors.accent,
+          ),
+        );
+      } else if (provider.generateError != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              '${localizations.failedToRegenerateStories} '
+              '${errorText(localizations, provider.generateError)}',
             ),
-          );
-        }
-      } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                '${localizations.failedToRegenerateStories} '
-                '${provider.generateError ?? e.toString()}',
-              ),
-              backgroundColor: colors.danger,
-            ),
-          );
-        }
+            backgroundColor: colors.danger,
+          ),
+        );
       }
     }
   }

@@ -202,9 +202,12 @@ void main() {
     await tester.tap(find.text('Generate'));
     await tester.pumpAndSettle();
 
-    expect(find.text('backend unavailable'), findsOneWidget);
+    expect(find.text('The server has a problem. Please try again later.'), findsOneWidget);
     expect(
-      find.text('Failed to generate stories: backend unavailable'),
+      find.text(
+        'Failed to generate stories: '
+        'The server has a problem. Please try again later.',
+      ),
       findsOneWidget,
     );
   });

@@ -27,7 +27,10 @@ class _FailingSwitchService extends Fake implements VocabularyServiceV2 {
   Future<void> switchDefaultExplanation(
     int wordCollectionId,
     int explanationId,
-  ) async => throw const NetworkException('Connection error.');
+  ) async => throw const NetworkException(
+    'Connection error.',
+    kind: NetworkFailureKind.noConnection,
+  );
 }
 
 class _SilentTtsService extends TtsService {
@@ -94,7 +97,7 @@ void main() {
       of: find.byType(SnackBar),
       matching: find.textContaining(text),
     );
-    expect(inSnackBar('Connection error.'), findsOneWidget);
+    expect(inSnackBar('Please check your internet connection.'), findsOneWidget);
     expect(inSnackBar('NetworkException'), findsNothing);
     expect(inSnackBar('Status:'), findsNothing);
   });

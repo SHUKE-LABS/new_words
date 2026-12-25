@@ -319,7 +319,7 @@ void main() {
         // Assert
         expect(provider.memoryWords, isEmpty);
         expect(provider.isLoadingMemories, isFalse);
-        expect(provider.memoriesError, equals('Failed to load memories'));
+        expect(provider.memoriesError, same(error));
         verify(mockService.getSpacedRepetitionWords()).called(1);
       });
 
@@ -334,10 +334,7 @@ void main() {
         // Assert
         expect(provider.memoryWords, isEmpty);
         expect(provider.isLoadingMemories, isFalse);
-        expect(
-          provider.memoriesError,
-          equals('Failed to load memories: Network error'),
-        );
+        expect(provider.memoriesError, same(error));
         verify(mockService.getSpacedRepetitionWords()).called(1);
       });
 
@@ -430,7 +427,7 @@ void main() {
         expect(provider.dateWords, isEmpty);
         expect(provider.selectedDate, equals(testDate));
         expect(provider.isLoadingDate, isFalse);
-        expect(provider.dateError, equals('No words found for date'));
+        expect(provider.dateError, same(error));
         verify(mockService.getWordsFromDate(testDate)).called(1);
       });
 
@@ -447,10 +444,7 @@ void main() {
         expect(provider.dateWords, isEmpty);
         expect(provider.selectedDate, equals(testDate));
         expect(provider.isLoadingDate, isFalse);
-        expect(
-          provider.dateError,
-          equals('Failed to load words for date: Database error'),
-        );
+        expect(provider.dateError, same(error));
         verify(mockService.getWordsFromDate(testDate)).called(1);
       });
     });

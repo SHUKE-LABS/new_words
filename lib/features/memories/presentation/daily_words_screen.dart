@@ -11,6 +11,7 @@ import 'package:new_words/providers/memories_provider.dart';
 import 'package:new_words/theme/new_words_theme.dart';
 import 'package:new_words/services/content_report_service.dart';
 import 'package:new_words/services/legal_link_launcher.dart';
+import 'package:new_words/utils/error_text.dart';
 
 class DailyWordsScreen extends StatefulWidget {
   final WordExplanation referenceWord;
@@ -70,7 +71,7 @@ class _DailyWordsScreenState extends State<DailyWordsScreen> {
           if (provider.dateError != null) {
             return StateMessage(
               title: localizations.failedToLoadWords,
-              subtitle: provider.dateError,
+              subtitle: errorText(localizations, provider.dateError),
               variant: StateMessageVariant.error,
               action: ElevatedButton(
                 onPressed: _refreshWords,

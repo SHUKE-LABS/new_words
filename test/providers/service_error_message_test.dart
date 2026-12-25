@@ -74,7 +74,7 @@ final _story = Story(
 void main() {
   setUpAll(() => dotenv.testLoad(mergeWith: {'PAGE_SIZE': '20'}));
 
-  group('a network failure shows only its message', () {
+  group('a network failure is exposed as thrown', () {
     const failure = NetworkException('Connection error.');
     late VocabularyProvider vocabulary;
     late StoriesProvider stories;
@@ -86,60 +86,62 @@ void main() {
 
     test('in the word list', () async {
       await vocabulary.fetchWords();
-      expect(vocabulary.listError, 'Connection error.');
+      expect(vocabulary.listError, same(failure));
     });
 
     test('when refreshing an explanation', () async {
       final result = await vocabulary.refreshExplanation(_word);
       expect(result.isSuccess, isFalse);
-      expect(result.message, 'Connection error.');
+      expect(result.error, same(failure));
     });
 
     test('in My Stories', () async {
       await stories.fetchMyStories();
-      expect(stories.myStoriesError, 'Connection error.');
+      expect(stories.myStoriesError, same(failure));
     });
 
     test('in the story square', () async {
       await stories.fetchStorySquare();
-      expect(stories.storySquareError, 'Connection error.');
+      expect(stories.storySquareError, same(failure));
     });
 
     test('in favorites', () async {
       await stories.fetchFavoriteStories();
-      expect(stories.favoritesError, 'Connection error.');
+      expect(stories.favoritesError, same(failure));
     });
 
     test('when generating stories', () async {
       expect(await stories.generateStories(), isNull);
-      expect(stories.generateError, 'Connection error.');
+      expect(stories.generateError, same(failure));
     });
 
     test('when regenerating stories', () async {
       expect(await stories.regenerateStoriesFromExisting(_story), isNull);
-      expect(stories.generateError, 'Connection error.');
+      expect(stories.generateError, same(failure));
     });
   });
 
-  group('a refused generation shows only the server message', () {
+  group('a refused generation is exposed as thrown', () {
+    const refusal = ApiBusinessException(
+      'Limit reached',
+      backendErrorCode: 42901,
+    );
     late StoriesProvider stories;
 
     setUp(() {
       stories = StoriesProvider(
-        _FailingStoriesService(
-          const ApiBusinessException('Limit reached', backendErrorCode: 42901),
-        ),
+        _FailingStoriesService(refusal),
       );
     });
 
     test('when generating stories', () async {
       await stories.generateStories();
-      expect(stories.generateError, 'Limit reached');
+      expect(stories.generateError, same(refusal));
     });
 
     test('when regenerating stories', () async {
       await stories.regenerateStoriesFromExisting(_story);
-      expect(stories.generateError, 'Limit reached');
+      expect(stories.generateError, same(refusal));
     });
   });
 }

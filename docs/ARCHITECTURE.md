@@ -64,7 +64,7 @@ This Flutter vocabulary learning application follows a modern, layered architect
 ### 3. **Error Handling Strategy**
 - Standardized exception hierarchy (`ServiceException`, `NetworkException`, `ApiBusinessException`)
 - Consistent error propagation from API → Service → Provider → UI
-- User-friendly error messages with proper context
+- Error text in the app language, chosen by the UI with `errorText()`
 
 ### 4. **Type Safety**
 - Generic type support throughout the stack (`ApiResponseV2<T>`, `PageData<T>`)
@@ -195,9 +195,9 @@ Service Layer (Exception Handling)
     │ ServiceException
     ▼
 Provider Layer (Error State)
-    │ User-friendly Message
+    │ Error object
     ▼
-UI Layer (Error Display)
+UI Layer (errorText → localized text)
 ```
 
 ## State Management Strategy
@@ -216,7 +216,7 @@ UI Layer (Error Display)
 
 ### Error State
 - **Consistent Error Handling**: Standardized across all providers
-- **User-Friendly Messages**: Context-aware error formatting
+- **Localized Messages**: Providers keep the error object; widgets and controllers show it with `errorText()` (`lib/utils/error_text.dart`), which maps timeouts, lost connections, server errors and known backend codes to ARB texts. Exception messages are for logs, except the server's own message for a business error without a listed code
 - **Error Recovery**: Retry mechanisms and graceful degradation
 
 ## Testing Strategy
@@ -278,7 +278,7 @@ UI Layer (Error Display)
 ### Error Handling Best Practices
 
 1. **Use typed exceptions** from the ServiceException hierarchy
-2. **Provide context** with operation names in error messages
+2. **Show errors with `errorText()`**, never with `toString()` or `message`
 3. **Handle errors at the right level** - don't catch and re-throw unnecessarily
 4. **Use `executeWithErrorHandling()`** in providers for consistency
 

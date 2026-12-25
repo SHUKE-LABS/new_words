@@ -333,7 +333,7 @@ void main() {
 
     await tester.tap(find.widgetWithText(ElevatedButton, 'Register'));
     await tester.pumpAndSettle();
-    expect(find.text('Exception: registration failed'), findsOneWidget);
+    expect(find.text('Something went wrong. Please try again.'), findsOneWidget);
 
     await tester.tap(find.text('Already have an account? Login'));
     await tester.pumpAndSettle();

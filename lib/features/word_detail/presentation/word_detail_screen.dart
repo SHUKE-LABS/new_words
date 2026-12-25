@@ -23,6 +23,7 @@ import 'package:new_words/common/constants/language_constants.dart';
 import 'package:new_words/common/foundation/service_exceptions.dart';
 import 'package:new_words/dependency_injection.dart';
 import 'package:new_words/theme/new_words_theme.dart';
+import 'package:new_words/utils/error_text.dart';
 import 'package:new_words/utils/platform_info.dart';
 import 'package:new_words/utils/util.dart';
 import 'package:new_words/utils/markdown_parser.dart';
@@ -188,11 +189,12 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
       );
     } catch (e) {
       if (!mounted) return;
-      final message = e is ServiceException ? e.message : e.toString();
+      final localizations = AppLocalizations.of(context)!;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            '${AppLocalizations.of(context)!.failedToUpdateDefault}: $message',
+            '${localizations.failedToUpdateDefault}: '
+            '${errorText(localizations, e)}',
           ),
           backgroundColor: colors.danger,
         ),
@@ -246,9 +248,12 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
           ),
         );
       } else {
+        final localizations = AppLocalizations.of(context)!;
+        final reason = result.error;
         final modelsExhausted =
-            result.errorCode ==
-            ApiConstants.explanationModelsExhaustedErrorCode;
+            reason is ServiceException &&
+            reason.errorCode ==
+                ApiConstants.explanationModelsExhaustedErrorCode;
         if (modelsExhausted) {
           setState(() => _allModelsExhausted = true);
         }
@@ -257,8 +262,8 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
           SnackBar(
             content: Text(
               modelsExhausted
-                  ? AppLocalizations.of(context)!.allModelsExplainedWord
-                  : result.message,
+                  ? localizations.allModelsExplainedWord
+                  : errorText(localizations, reason),
             ),
             backgroundColor: colors.warn,
           ),
@@ -266,7 +271,12 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
       }
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result.message), backgroundColor: colors.warn),
+        SnackBar(
+          content: Text(
+            errorText(AppLocalizations.of(context)!, result.error),
+          ),
+          backgroundColor: colors.warn,
+        ),
       );
     }
   }
@@ -447,7 +457,9 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            stories.generateError ?? l10n.practiceWordGenerateFailed,
+            stories.generateError == null
+                ? l10n.practiceWordGenerateFailed
+                : errorText(l10n, stories.generateError),
           ),
         ),
       );

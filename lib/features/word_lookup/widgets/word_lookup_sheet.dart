@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:provider/provider.dart';
 
-import 'package:new_words/common/foundation/foundation.dart';
 import 'package:new_words/dependency_injection.dart';
 import 'package:new_words/entities/lookup_word_response.dart';
 import 'package:new_words/features/word_detail/widgets/tts_markdown_builder.dart';
@@ -10,6 +9,7 @@ import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/providers/vocabulary_provider.dart';
 import 'package:new_words/services/tts_service.dart';
 import 'package:new_words/theme/new_words_theme.dart';
+import 'package:new_words/utils/error_text.dart';
 
 enum _LookupSheetState { loading, loaded, added, error }
 
@@ -46,7 +46,7 @@ class _WordLookupSheetState extends State<WordLookupSheet> {
   late final TtsService _ttsService;
   _LookupSheetState _state = _LookupSheetState.loading;
   LookupWordResponse? _lookup;
-  String? _error;
+  Object? _error;
   bool _adding = false;
 
   @override
@@ -70,7 +70,7 @@ class _WordLookupSheetState extends State<WordLookupSheet> {
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        _error = _messageFor(error);
+        _error = error;
         _state = _LookupSheetState.error;
       });
     }
@@ -93,14 +93,9 @@ class _WordLookupSheetState extends State<WordLookupSheet> {
 
     setState(() {
       _adding = false;
-      _error = widget.vocabularyProvider.addError ?? 'Could not add word.';
+      _error = widget.vocabularyProvider.addError;
       _state = _LookupSheetState.error;
     });
-  }
-
-  static String _messageFor(Object error) {
-    if (error is ServiceException) return error.message;
-    return error.toString();
   }
 
   Future<void> _speakSentence(String sentence) async {
@@ -182,7 +177,7 @@ class _WordLookupSheetState extends State<WordLookupSheet> {
                 )
               else if (_state == _LookupSheetState.error)
                 Text(
-                  _error ?? '',
+                  errorText(l10n, _error),
                   key: const Key('word_lookup_error'),
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: colors.danger,

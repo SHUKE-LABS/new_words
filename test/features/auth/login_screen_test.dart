@@ -228,7 +228,7 @@ void main() {
     await tester.tap(find.widgetWithText(ElevatedButton, 'Login'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Exception: bad credentials'), findsOneWidget);
+    expect(find.text('Something went wrong. Please try again.'), findsOneWidget);
   });
 
   testWidgets('renders the login surface in Chinese', (tester) async {

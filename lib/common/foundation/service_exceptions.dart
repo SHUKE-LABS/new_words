@@ -20,8 +20,13 @@ abstract class ServiceException implements Exception {
   String toString() => 'ServiceException: $message';
 }
 
+/// What a [NetworkException] tells the user to do about it.
+enum NetworkFailureKind { timeout, noConnection, other }
+
 /// Network-related errors (connection, timeout, etc.)
 class NetworkException extends ServiceException {
+  final NetworkFailureKind kind;
+
   /// HTTP status code if available
   final int? statusCode;
 
@@ -29,6 +34,7 @@ class NetworkException extends ServiceException {
     super.message, {
     super.cause,
     this.statusCode,
+    this.kind = NetworkFailureKind.other,
   });
 
   factory NetworkException.fromDioException(DioException dioException) {
@@ -65,6 +71,13 @@ class NetworkException extends ServiceException {
       message,
       cause: dioException,
       statusCode: statusCode,
+      kind: switch (dioException.type) {
+        DioExceptionType.connectionTimeout ||
+        DioExceptionType.sendTimeout ||
+        DioExceptionType.receiveTimeout => NetworkFailureKind.timeout,
+        DioExceptionType.connectionError => NetworkFailureKind.noConnection,
+        _ => NetworkFailureKind.other,
+      },
     );
   }
 

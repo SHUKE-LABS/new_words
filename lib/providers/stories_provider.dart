@@ -16,8 +16,8 @@ class StoriesProvider extends AuthAwareProvider {
   List<Story> get myStories => _myStories;
   bool _isLoadingMyStories = false;
   bool get isLoadingMyStories => _isLoadingMyStories;
-  String? _myStoriesError;
-  String? get myStoriesError => _myStoriesError;
+  Object? _myStoriesError;
+  Object? get myStoriesError => _myStoriesError;
   int _myStoriesTotalCount = 0;
   final int _pageSize = AppConfig.pageSize;
 
@@ -26,8 +26,8 @@ class StoriesProvider extends AuthAwareProvider {
   List<Story> get storySquare => _storySquare;
   bool _isLoadingStorySquare = false;
   bool get isLoadingStorySquare => _isLoadingStorySquare;
-  String? _storySquareError;
-  String? get storySquareError => _storySquareError;
+  Object? _storySquareError;
+  Object? get storySquareError => _storySquareError;
   int _storySquareCurrentPage = 1;
   int _storySquareTotalCount = 0;
 
@@ -36,15 +36,15 @@ class StoriesProvider extends AuthAwareProvider {
   List<Story> get favoriteStories => _favoriteStories;
   bool _isLoadingFavorites = false;
   bool get isLoadingFavorites => _isLoadingFavorites;
-  String? _favoritesError;
-  String? get favoritesError => _favoritesError;
+  Object? _favoritesError;
+  Object? get favoritesError => _favoritesError;
   int _favoritesTotalCount = 0;
 
   // Story Generation state
   bool _isGenerating = false;
   bool get isGenerating => _isGenerating;
-  String? _generateError;
-  String? get generateError => _generateError;
+  Object? _generateError;
+  Object? get generateError => _generateError;
   int? _generatingDataGeneration;
 
   // Each story-list request captures this generation. Invalidating the story
@@ -119,13 +119,9 @@ class StoriesProvider extends AuthAwareProvider {
         _myStoriesTotalCount = pageData.totalCount;
         _myStoriesLoaded = true;
       }
-    } on ServiceException catch (e) {
-      if (requestGeneration == _storyDataGeneration) {
-        _myStoriesError = e.message;
-      }
     } catch (e) {
       if (requestGeneration == _storyDataGeneration) {
-        _myStoriesError = e.toString();
+        _myStoriesError = e;
       }
     } finally {
       if (requestGeneration == _storyDataGeneration) {
@@ -167,13 +163,9 @@ class StoriesProvider extends AuthAwareProvider {
       if (pageData.dataList.isNotEmpty) {
         _storySquareCurrentPage++;
       }
-    } on ServiceException catch (e) {
-      if (requestGeneration == _storyDataGeneration) {
-        _storySquareError = e.message;
-      }
     } catch (e) {
       if (requestGeneration == _storyDataGeneration) {
-        _storySquareError = e.toString();
+        _storySquareError = e;
       }
     } finally {
       if (requestGeneration == _storyDataGeneration) {
@@ -220,13 +212,9 @@ class StoriesProvider extends AuthAwareProvider {
         _favoritesTotalCount = pageData.totalCount;
         _favoritesLoaded = true;
       }
-    } on ServiceException catch (e) {
-      if (requestGeneration == _storyDataGeneration) {
-        _favoritesError = e.message;
-      }
     } catch (e) {
       if (requestGeneration == _storyDataGeneration) {
-        _favoritesError = e.toString();
+        _favoritesError = e;
       }
     } finally {
       if (requestGeneration == _storyDataGeneration) {
@@ -256,13 +244,9 @@ class StoriesProvider extends AuthAwareProvider {
       _insertGenerated(newStories);
 
       return newStories;
-    } on ServiceException catch (e) {
-      if (requestGeneration == _storyDataGeneration) {
-        _generateError = e.message;
-      }
     } catch (e) {
       if (requestGeneration == _storyDataGeneration) {
-        _generateError = e.toString();
+        _generateError = e;
       }
     } finally {
       if (_generatingDataGeneration == requestGeneration) {
@@ -296,13 +280,9 @@ class StoriesProvider extends AuthAwareProvider {
       _insertGenerated(newStories);
 
       return newStories;
-    } on ServiceException catch (e) {
-      if (requestGeneration == _storyDataGeneration) {
-        _generateError = e.message;
-      }
     } catch (e) {
       if (requestGeneration == _storyDataGeneration) {
-        _generateError = e.toString();
+        _generateError = e;
       }
     } finally {
       if (_generatingDataGeneration == requestGeneration) {

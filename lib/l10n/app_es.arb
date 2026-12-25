@@ -163,7 +163,6 @@
   "pleaseEnterValidEmail": "Por favor ingresa un correo válido",
   "pleaseEnterPassword": "Por favor ingresa tu contraseña",
   "loginFailed": "Error al iniciar sesión. Por favor intenta de nuevo.",
-  "unexpectedError": "Ocurrió un error inesperado:",
   "couldNotLoadLanguages": "No se pudieron cargar los idiomas. Usando una lista predeterminada.",
   "passwordMinLength": "La contraseña debe tener al menos 6 caracteres",
   "passwordsDoNotMatch": "Las contraseñas no coinciden",
@@ -474,5 +473,13 @@
   "appleSignInFailed": "No se pudo iniciar sesión con Apple.",
   "appleSignInUnavailable": "El inicio de sesión con Apple no está disponible en esta versión.",
   "appleSignInCanceled": "Se canceló el inicio de sesión con Apple.",
-  "websiteLabel": "Sitio web:"
+  "websiteLabel": "Sitio web:",
+  "requestErrorTimeout": "El servidor tardó demasiado en responder. Inténtalo de nuevo.",
+  "requestErrorNoConnection": "Sin conexión. Comprueba tu conexión a internet.",
+  "requestErrorServer": "El servidor tiene un problema. Inténtalo más tarde.",
+  "requestErrorSignIn": "Vuelve a iniciar sesión.",
+  "requestErrorFreeWordLimit": "Has alcanzado el límite de palabras guardadas del plan gratuito.",
+  "requestErrorTooManyRequests": "Demasiadas solicitudes. Inténtalo más tarde.",
+  "requestErrorTooManySignIns": "Demasiados intentos fallidos de inicio de sesión. Inténtalo más tarde.",
+  "requestErrorGeneral": "Algo salió mal. Inténtalo de nuevo."
 }

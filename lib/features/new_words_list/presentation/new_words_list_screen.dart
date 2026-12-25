@@ -6,6 +6,7 @@ import 'package:new_words/features/word_detail/presentation/word_detail_screen.d
 import 'package:new_words/features/new_words_list/presentation/widgets/word_list.dart';
 import 'package:new_words/features/review/presentation/due_review_card.dart';
 import 'package:new_words/common/widgets/state_message.dart';
+import 'package:new_words/utils/error_text.dart';
 import 'package:new_words/utils/util.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/providers/memories_provider.dart';
@@ -152,7 +153,10 @@ class _NewWordsListScreenState extends State<NewWordsListScreen> {
               vocabularyProvider.words.isEmpty) {
             return StateMessage(
               title: AppLocalizations.of(context)!.errorPrefix,
-              subtitle: vocabularyProvider.listError,
+              subtitle: errorText(
+                AppLocalizations.of(context)!,
+                vocabularyProvider.listError,
+              ),
               variant: StateMessageVariant.error,
               action: ElevatedButton(
                 onPressed: () => _refreshWords(context),
