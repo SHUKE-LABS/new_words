@@ -35,5 +35,7 @@ class AppConstants {
   static const String emailRegex = r'^[\w+\-\.]+@([\w-]+\.)+[\w-]{2,4}$';
   static const String passwordRegex =
       r'^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)[a-zA-Z\d@$!%*?&]{6,}$';
-  static const String wordRegex = r"^[\p{L}\s\-'’]+$";
+
+  /// A word or phrase must contain a match: at least one letter, any script.
+  static final RegExp letterPattern = RegExp(r'\p{L}', unicode: true);
 }

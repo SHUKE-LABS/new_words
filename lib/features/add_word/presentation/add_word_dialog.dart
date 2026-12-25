@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../common/widgets/common_input_dialog.dart';
 import '../../../common/constants/api_constants.dart';
+import '../../../common/constants/app_constants.dart';
 import '../../../common/constants/routes.dart';
 import '../../../entities/word_explanation.dart';
 import '../../../generated/app_localizations.dart';
@@ -24,7 +25,10 @@ class AddWordDialog {
       confirmButtonText: localizations.addWordConfirmButton,
       validators: [
         InputValidators.required(localizations.enterWordOrPhrase),
-        InputValidators.maxLength(100, localizations.tooLongMaxCharacters),
+        InputValidators.maxLength(
+          AppConstants.maxWordLength,
+          localizations.tooLongMaxCharacters,
+        ),
         InputValidators.containsLetter(localizations.needsAtLeastOneLetter),
       ],
       nullResultMessage:

@@ -50,9 +50,9 @@ void main() {
     verify(api.lookupWord(request)).called(1);
   });
 
-  test('rejects invalid lookup words before calling the API', () async {
+  test('rejects letterless lookup words before calling the API', () async {
     final request = AddWordRequest(
-      wordText: 'calm!',
+      wordText: '123',
       learningLanguage: 'en',
       explanationLanguage: 'zh',
     );

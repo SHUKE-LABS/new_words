@@ -112,6 +112,36 @@ void main() {
     'updatedAt': 1700000000,
   };
 
+  MockDio dioAnsweringAddWith(Map<String, dynamic> payload) {
+    final dio = MockDio();
+    when(
+      dio.post(any, data: anyNamed('data'), options: anyNamed('options')),
+    ).thenAnswer(
+      (_) async => Response(
+        requestOptions: RequestOptions(path: '/test'),
+        statusCode: 200,
+        data: {'successful': true, 'data': payload},
+      ),
+    );
+    when(
+      dio.get(
+        any,
+        queryParameters: anyNamed('queryParameters'),
+        options: anyNamed('options'),
+      ),
+    ).thenAnswer(
+      (_) async => Response(
+        requestOptions: RequestOptions(path: '/test'),
+        statusCode: 200,
+        data: {
+          'successful': true,
+          'data': {'dataList': <dynamic>[], 'totalCount': 0},
+        },
+      ),
+    );
+    return dio;
+  }
+
   testWidgets(
     'ignores a second field submission and opens detail after the first completes',
     (tester) async {
@@ -151,32 +181,7 @@ void main() {
   testWidgets('posts the configured timezone with the new word', (
     tester,
   ) async {
-    final dio = MockDio();
-    when(
-      dio.post(any, data: anyNamed('data'), options: anyNamed('options')),
-    ).thenAnswer(
-      (_) async => Response(
-        requestOptions: RequestOptions(path: '/test'),
-        statusCode: 200,
-        data: {'successful': true, 'data': readyPayload()},
-      ),
-    );
-    when(
-      dio.get(
-        any,
-        queryParameters: anyNamed('queryParameters'),
-        options: anyNamed('options'),
-      ),
-    ).thenAnswer(
-      (_) async => Response(
-        requestOptions: RequestOptions(path: '/test'),
-        statusCode: 200,
-        data: {
-          'successful': true,
-          'data': {'dataList': <dynamic>[], 'totalCount': 0},
-        },
-      ),
-    );
+    final dio = dioAnsweringAddWith(readyPayload());
     final provider = VocabularyProvider(
       VocabularyServiceV2(VocabularyApiV2(dio)),
     );
@@ -200,6 +205,40 @@ void main() {
         options: anyNamed('options'),
       ),
     ).called(1);
+  });
+
+  testWidgets('adds a word written with combining marks', (tester) async {
+    const word = 'नमस्ते';
+    final dio = dioAnsweringAddWith({...readyPayload(), 'wordText': word});
+    final provider = VocabularyProvider(
+      VocabularyServiceV2(VocabularyApiV2(dio)),
+    );
+
+    await tester.pumpWidget(wrap(provider));
+    await tester.tap(find.text('open add dialog'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), word);
+    await tester.tap(find.text('Add'));
+    await tester.pumpAndSettle();
+
+    final posted =
+        verify(
+              dio.post(
+                ApiConstants.vocabularyAdd,
+                data: captureAnyNamed('data'),
+                options: anyNamed('options'),
+              ),
+            ).captured.single
+            as Map<String, dynamic>;
+    expect(posted['wordText'], word);
+    expect(find.byType(CommonInputDialog), findsNothing);
+    expect(
+      tester
+          .widget<WordDetailScreen>(find.byType(WordDetailScreen))
+          .wordExplanation
+          .wordText,
+      word,
+    );
   });
 
   testWidgets('does not dismiss while the add request is pending', (
