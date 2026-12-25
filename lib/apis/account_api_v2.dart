@@ -22,7 +22,7 @@ class AccountApiV2 extends BaseApi {
       'email',
       minLength: 3,
       maxLength: AppConstants.maxEmailLength,
-      pattern: RegExp(AppConstants.emailRegex),
+      pattern: AppConstants.emailPattern,
       patternDescription: 'Valid email address required',
     );
 
@@ -60,7 +60,7 @@ class AccountApiV2 extends BaseApi {
       'email',
       minLength: 3,
       maxLength: AppConstants.maxEmailLength,
-      pattern: RegExp(AppConstants.emailRegex),
+      pattern: AppConstants.emailPattern,
       patternDescription: 'Valid email address required',
     );
 
@@ -69,9 +69,6 @@ class AccountApiV2 extends BaseApi {
       'password',
       minLength: AppConstants.minPasswordLength,
       maxLength: AppConstants.maxPasswordLength,
-      pattern: RegExp(AppConstants.passwordRegex),
-      patternDescription:
-          'Password must contain at least one uppercase letter, one lowercase letter, and one number',
     );
 
     validateStringField(
@@ -214,7 +211,7 @@ class AccountApiV2 extends BaseApi {
       'email',
       minLength: 3,
       maxLength: AppConstants.maxEmailLength,
-      pattern: RegExp(AppConstants.emailRegex),
+      pattern: AppConstants.emailPattern,
       patternDescription: 'Valid email address required',
     );
 
@@ -248,9 +245,6 @@ class AccountApiV2 extends BaseApi {
       'newPassword',
       minLength: AppConstants.minPasswordLength,
       maxLength: AppConstants.maxPasswordLength,
-      pattern: RegExp(AppConstants.passwordRegex),
-      patternDescription:
-          'Password must contain at least one uppercase letter, one lowercase letter, and one number',
     );
 
     return await post<void>(

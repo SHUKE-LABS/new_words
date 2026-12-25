@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:new_words/dependency_injection.dart';
 import 'package:new_words/entities/language.dart';
 import 'package:new_words/generated/app_localizations.dart';
+import 'package:new_words/common/constants/app_constants.dart';
 import 'package:new_words/common/constants/language_constants.dart';
 import 'package:new_words/providers/auth_provider.dart';
 import 'package:new_words/services/apple_auth_service.dart';
@@ -73,10 +74,11 @@ class RegisterController {
   }
 
   String? validateEmail(String? value, AppLocalizations localizations) {
-    if (value == null || value.isEmpty) {
+    final email = value?.trim() ?? '';
+    if (email.isEmpty) {
       return localizations.pleaseEnterEmail;
     }
-    if (!value.contains('@')) {
+    if (!AppConstants.isValidEmail(email)) {
       return localizations.pleaseEnterValidEmail;
     }
     return null;
@@ -115,7 +117,7 @@ class RegisterController {
       _isSubmitting = true;
       onSubmittingStateChanged?.call(true);
 
-      final email = emailController.text;
+      final email = emailController.text.trim();
       final password = passwordController.text;
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
 

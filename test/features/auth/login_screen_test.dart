@@ -165,6 +165,43 @@ void main() {
     verifyNever(accountService.login(any, any));
   });
 
+  testWidgets('trims the email but not the password', (tester) async {
+    useTallView(tester);
+    when(accountService.login(any, any)).thenAnswer((_) async {});
+    when(accountService.getToken()).thenAnswer((_) async => 'test-token');
+    await pumpLogin(tester);
+
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), ' a@foo.com ');
+    await tester.enterText(fields.at(1), ' secret ');
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Login'));
+    await tester.pumpAndSettle();
+
+    verify(accountService.login('a@foo.com', ' secret ')).called(1);
+  });
+
+  for (final (email, message) in [
+    ('   ', 'Please enter your email or username'),
+    ('a@b', 'Please enter a valid email'),
+    ('a b@foo.com', 'Please enter a valid email'),
+    ('a@@foo.com', 'Please enter a valid email'),
+  ]) {
+    testWidgets('the email "$email" shows a message and sends nothing', (
+      tester,
+    ) async {
+      useTallView(tester);
+      await pumpLogin(tester);
+      await fillLogin(tester);
+      await tester.enterText(find.byType(TextFormField).at(0), email);
+
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Login'));
+      await tester.pump();
+
+      expect(find.text(message), findsOneWidget);
+      verifyNever(accountService.login(any, any));
+    });
+  }
+
   testWidgets('keeps register and privacy destinations', (tester) async {
     useTallView(tester);
     await pumpLogin(tester);

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:new_words/common/constants/app_constants.dart';
 import 'package:new_words/dependency_injection.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/utils/util.dart';
@@ -30,11 +31,11 @@ class LoginController {
   bool get appleSignInAvailable => appleAuthService.isAvailable;
 
   String? validateUsername(String? value, AppLocalizations localizations) {
-    if (value == null || value.isEmpty) {
+    final email = value?.trim() ?? '';
+    if (email.isEmpty) {
       return localizations.pleaseEnterEmailOrUsername;
     }
-    if (!value.contains('@')) {
-      // Basic email validation
+    if (!AppConstants.isValidEmail(email)) {
       return localizations.pleaseEnterValidEmail;
     }
     return null;
@@ -54,7 +55,7 @@ class LoginController {
       _isSubmitting = true;
       onSubmittingStateChanged?.call(true);
 
-      final email = emailController.text;
+      final email = emailController.text.trim();
       final password = passwordController.text;
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
 

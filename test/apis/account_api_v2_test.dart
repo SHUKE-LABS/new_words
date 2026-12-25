@@ -19,6 +19,58 @@ void main() {
       api = TestAccountApiV2(mockDio);
     });
 
+    void stubPost() {
+      when(
+        mockDio.post(
+          any,
+          data: anyNamed('data'),
+          options: anyNamed('options'),
+        ),
+      ).thenAnswer(
+        (_) async => Response(
+          requestOptions: RequestOptions(path: '/test'),
+          data: {'successful': true, 'data': <String, dynamic>{}},
+          statusCode: 200,
+        ),
+      );
+    }
+
+    void verifyPosted(String path, Map<String, dynamic> data) {
+      verify(
+        mockDio.post(path, data: data, options: anyNamed('options')),
+      ).called(1);
+    }
+
+    for (final email in [
+      'a@example.online',
+      'a@foo.cloud',
+      'a@foo.photography',
+      "o'neil@foo.com",
+    ]) {
+      test('login, register and requestPasswordReset send $email', () async {
+        stubPost();
+
+        await api.login(email, 'secret');
+        verifyPosted(ApiConstants.authLogin, {
+          'email': email,
+          'password': 'secret',
+        });
+
+        await api.register(email, 'secret', 'en', 'zh');
+        verifyPosted(ApiConstants.authRegister, {
+          'email': email,
+          'password': 'secret',
+          'nativeLanguage': 'en',
+          'learningLanguage': 'zh',
+        });
+
+        await api.requestPasswordReset(email);
+        verifyPosted(ApiConstants.accountRequestPasswordReset, {
+          'email': email,
+        });
+      });
+    }
+
     group('login', () {
       test('successfully logs in user', () async {
         final email = 'test@example.com';
@@ -162,11 +214,32 @@ void main() {
         );
       });
 
-      test('throws DataException for weak password', () async {
-        expect(
-          () => api.register('test@example.com', 'weak', 'en', 'zh'),
+      for (final password in [
+        'hedgehog1',
+        'Hedgehog1#',
+        'Hedgehog_1',
+        'cuvpYz-9mixce-rofbyt',
+      ]) {
+        test('sends the exact password $password', () async {
+          stubPost();
+
+          await api.register('test@example.com', password, 'en', 'zh');
+
+          verifyPosted(ApiConstants.authRegister, {
+            'email': 'test@example.com',
+            'password': password,
+            'nativeLanguage': 'en',
+            'learningLanguage': 'zh',
+          });
+        });
+      }
+
+      test('a 5-character password fails without a request', () async {
+        await expectLater(
+          api.register('test@example.com', 'Abc1!', 'en', 'zh'),
           throwsA(isA<DataException>()),
         );
+        verifyZeroInteractions(mockDio);
       });
 
       test('throws DataException for empty native language', () async {
@@ -571,7 +644,7 @@ void main() {
         );
       });
 
-      test('throws DataException for weak new password', () async {
+      test('throws DataException for short new password', () async {
         expect(
           () => api.changePassword('currentPass123!', 'weak'),
           throwsA(isA<DataException>()),
@@ -737,7 +810,7 @@ void main() {
           () => api.validateStringField(
             'test@example.com',
             'email',
-            pattern: RegExp(AppConstants.emailRegex),
+            pattern: AppConstants.emailPattern,
           ),
           returnsNormally,
         );
@@ -748,29 +821,7 @@ void main() {
           () => api.validateStringField(
             'invalid-email',
             'email',
-            pattern: RegExp(AppConstants.emailRegex),
-          ),
-          throwsA(isA<DataException>()),
-        );
-      });
-
-      test('validateStringField succeeds for valid password', () {
-        expect(
-          () => api.validateStringField(
-            'ValidPass123!',
-            'password',
-            pattern: RegExp(AppConstants.passwordRegex),
-          ),
-          returnsNormally,
-        );
-      });
-
-      test('validateStringField throws for weak password', () {
-        expect(
-          () => api.validateStringField(
-            'weak',
-            'password',
-            pattern: RegExp(AppConstants.passwordRegex),
+            pattern: AppConstants.emailPattern,
           ),
           throwsA(isA<DataException>()),
         );

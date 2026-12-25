@@ -32,10 +32,14 @@ class AppConstants {
   // REGEX PATTERNS
   // ======================
 
-  static const String emailRegex = r'^[\w+\-\.]+@([\w-]+\.)+[\w-]{2,4}$';
-  static const String passwordRegex =
-      r'^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)[a-zA-Z\d@$!%*?&]{6,}$';
+  /// `something@domain.tld`: one `@`, no whitespace. Deliberately loose, since
+  /// the server decides which addresses are valid.
+  static final RegExp emailPattern = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
 
   /// A word or phrase must contain a match: at least one letter, any script.
   static final RegExp letterPattern = RegExp(r'\p{L}', unicode: true);
+
+  /// The email rule for forms. Expects [email] without surrounding whitespace.
+  static bool isValidEmail(String email) =>
+      email.length <= maxEmailLength && emailPattern.hasMatch(email);
 }
