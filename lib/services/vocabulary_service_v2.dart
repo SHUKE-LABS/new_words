@@ -29,36 +29,7 @@ class VocabularyServiceV2 extends BaseService {
     );
 
     try {
-      // Validate input using BaseService validation
-      validateInput({
-        'wordText': request.wordText,
-        'learningLanguage': request.learningLanguage,
-        'explanationLanguage': request.explanationLanguage,
-      });
-
-      validateStringField(
-        request.wordText,
-        'wordText',
-        minLength: AppConstants.minWordLength,
-        maxLength: AppConstants.maxWordLength,
-        pattern: RegExp(AppConstants.wordRegex, unicode: true),
-        patternDescription:
-            'Word must contain only letters, spaces, hyphens, and apostrophes',
-      );
-
-      validateStringField(
-        request.learningLanguage,
-        'learningLanguage',
-        minLength: 2,
-        maxLength: 10,
-      );
-
-      validateStringField(
-        request.explanationLanguage,
-        'explanationLanguage',
-        minLength: 2,
-        maxLength: 10,
-      );
+      _validateWordRequest(request);
 
       final response = await _vocabularyApi.addWord(request);
       return processResponse(response);
@@ -82,35 +53,7 @@ class VocabularyServiceV2 extends BaseService {
     );
 
     try {
-      validateInput({
-        'wordText': request.wordText,
-        'learningLanguage': request.learningLanguage,
-        'explanationLanguage': request.explanationLanguage,
-      });
-
-      validateStringField(
-        request.wordText,
-        'wordText',
-        minLength: AppConstants.minWordLength,
-        maxLength: AppConstants.maxWordLength,
-        pattern: RegExp(AppConstants.wordRegex, unicode: true),
-        patternDescription:
-            'Word must contain only letters, spaces, hyphens, and apostrophes',
-      );
-
-      validateStringField(
-        request.learningLanguage,
-        'learningLanguage',
-        minLength: 2,
-        maxLength: 10,
-      );
-
-      validateStringField(
-        request.explanationLanguage,
-        'explanationLanguage',
-        minLength: 2,
-        maxLength: 10,
-      );
+      _validateWordRequest(request);
 
       final response = await _vocabularyApi.lookupWord(request);
       return processResponse(response);
@@ -134,35 +77,7 @@ class VocabularyServiceV2 extends BaseService {
     );
 
     try {
-      validateInput({
-        'wordText': request.wordText,
-        'learningLanguage': request.learningLanguage,
-        'explanationLanguage': request.explanationLanguage,
-      });
-
-      validateStringField(
-        request.wordText,
-        'wordText',
-        minLength: AppConstants.minWordLength,
-        maxLength: AppConstants.maxWordLength,
-        pattern: RegExp(AppConstants.wordRegex, unicode: true),
-        patternDescription:
-            'Word must contain only letters, spaces, hyphens, and apostrophes',
-      );
-
-      validateStringField(
-        request.learningLanguage,
-        'learningLanguage',
-        minLength: 2,
-        maxLength: 10,
-      );
-
-      validateStringField(
-        request.explanationLanguage,
-        'explanationLanguage',
-        minLength: 2,
-        maxLength: 10,
-      );
+      _validateWordRequest(request);
 
       final response = await _vocabularyApi.addWordRaw(request);
       return processResponse(response);
@@ -171,6 +86,37 @@ class VocabularyServiceV2 extends BaseService {
       logError('addWordRaw', error);
       throw error;
     }
+  }
+
+  void _validateWordRequest(AddWordRequest request) {
+    validateInput({
+      'wordText': request.wordText,
+      'learningLanguage': request.learningLanguage,
+      'explanationLanguage': request.explanationLanguage,
+    });
+
+    validateStringField(
+      request.wordText,
+      'wordText',
+      minLength: AppConstants.minWordLength,
+      maxLength: AppConstants.maxWordLength,
+      pattern: AppConstants.letterPattern,
+      patternDescription: 'Word must contain at least one letter',
+    );
+
+    validateStringField(
+      request.learningLanguage,
+      'learningLanguage',
+      minLength: 2,
+      maxLength: 10,
+    );
+
+    validateStringField(
+      request.explanationLanguage,
+      'explanationLanguage',
+      minLength: 2,
+      maxLength: 10,
+    );
   }
 
   /// Get paginated list of words

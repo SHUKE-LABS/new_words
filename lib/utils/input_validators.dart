@@ -1,3 +1,5 @@
+import '../common/constants/app_constants.dart';
+
 class InputValidators {
   static String? Function(String?) required(String errorMessage) {
     return (value) {
@@ -22,7 +24,7 @@ class InputValidators {
 
   static String? Function(String?) containsLetter(String errorMessage) {
     return (value) {
-      if (value != null && !RegExp(r'\p{L}', unicode: true).hasMatch(value)) {
+      if (value != null && !AppConstants.letterPattern.hasMatch(value)) {
         return errorMessage;
       }
       return null;

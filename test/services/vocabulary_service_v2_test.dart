@@ -5,6 +5,7 @@ import 'package:new_words/services/vocabulary_service_v2.dart';
 import 'package:new_words/apis/vocabulary_api_v2.dart';
 import 'package:new_words/common/foundation/foundation.dart';
 import 'package:new_words/entities/add_word_request.dart';
+import 'package:new_words/entities/lookup_word_response.dart';
 import 'package:new_words/entities/word_explanation.dart';
 import 'package:new_words/entities/page_data.dart';
 
@@ -155,9 +156,9 @@ void main() {
         verifyNever(mockApi.addWord(any));
       });
 
-      test('throws DataException for invalid wordText pattern', () async {
+      test('throws DataException for wordText without a letter', () async {
         final request = AddWordRequest(
-          wordText: 'test123!@#', // Contains invalid characters
+          wordText: '123!@#', // No letter
           learningLanguage: 'en',
           explanationLanguage: 'zh',
         );
@@ -221,6 +222,97 @@ void main() {
         );
 
         verify(mockApi.addWord(request)).called(1);
+      });
+    });
+
+    group('word text rule', () {
+      AddWordRequest requestFor(String wordText) => AddWordRequest(
+        wordText: wordText,
+        learningLanguage: 'hi',
+        explanationLanguage: 'en',
+      );
+
+      const accepted = [
+        'नमस्ते',
+        'किताब',
+        'বাংলা',
+        'வணக்கம்',
+        'น้ำ',
+        'می\u200Cخواهم',
+        'العَرَبِيَّة',
+        'cafe\u0301',
+        "What's up?",
+        '¿Qué tal?',
+        'e.g.',
+        'COVID-19',
+        'good morning, sir',
+      ];
+
+      for (final word in accepted) {
+        test('addWordRaw sends "$word" unchanged', () async {
+          when(mockApi.addWordRaw(any)).thenAnswer(
+            (_) async => ApiResponseV2<Map<String, dynamic>>.success({'id': 1}),
+          );
+
+          await service.addWordRaw(requestFor(word));
+
+          final sent =
+              verify(mockApi.addWordRaw(captureAny)).captured.single
+                  as AddWordRequest;
+          expect(sent.wordText, word);
+        });
+
+        test('lookupWord sends "$word" unchanged', () async {
+          when(mockApi.lookupWord(any)).thenAnswer(
+            (_) async => ApiResponseV2<LookupWordResponse>.success(
+              LookupWordResponse(
+                explanation: WordExplanation(
+                  id: 1,
+                  wordCollectionId: 1,
+                  wordText: word,
+                  learningLanguage: 'hi',
+                  explanationLanguage: 'en',
+                  markdownExplanation: 'explanation',
+                  createdAt: 1704067200,
+                  updatedAt: 1704067200,
+                ),
+                inMyList: false,
+              ),
+            ),
+          );
+
+          await service.lookupWord(requestFor(word));
+
+          final sent =
+              verify(mockApi.lookupWord(captureAny)).captured.single
+                  as AddWordRequest;
+          expect(sent.wordText, word);
+        });
+      }
+
+      final rejected = {
+        'digits only': '123',
+        'punctuation only': '?!',
+        'blank': '   ',
+        '101 characters': 'a' * 101,
+      };
+
+      rejected.forEach((description, word) {
+        test('addWordRaw rejects $description', () async {
+          await expectLater(
+            service.addWordRaw(requestFor(word)),
+            throwsA(isA<DataException>()),
+          );
+          verifyNever(mockApi.addWordRaw(any));
+        });
+
+        test('lookupWord rejects $description', () async {
+          await expectLater(
+            service.lookupWord(requestFor(word)),
+            throwsA(isA<DataException>()),
+          );
+          verifyNever(mockApi.lookupWord(any));
+        });
       });
     });
 

@@ -68,24 +68,6 @@ void main() {
         expect(passwordRegex.hasMatch('Pass0'), isFalse); // too short
         expect(passwordRegex.hasMatch(''), isFalse);
       });
-
-      test('word regex pattern is valid', () {
-        // Matches how the pattern is applied in VocabularyServiceV2.
-        final wordRegex = RegExp(AppConstants.wordRegex, unicode: true);
-
-        // Valid words
-        expect(wordRegex.hasMatch('hello'), isTrue);
-        expect(wordRegex.hasMatch('hello world'), isTrue);
-        expect(wordRegex.hasMatch('well-known'), isTrue);
-        expect(wordRegex.hasMatch("don't"), isTrue);
-        expect(wordRegex.hasMatch('café'), isTrue);
-        expect(wordRegex.hasMatch('单词'), isTrue);
-
-        // Invalid words
-        expect(wordRegex.hasMatch('hello123'), isFalse);
-        expect(wordRegex.hasMatch('hello@world'), isFalse);
-        expect(wordRegex.hasMatch(''), isFalse);
-      });
     });
   });
 }
