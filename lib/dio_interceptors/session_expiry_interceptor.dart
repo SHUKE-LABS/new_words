@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:new_words/common/constants/api_constants.dart';
 import 'package:new_words/dependency_injection.dart';
 import 'package:new_words/services/session_expiry_notifier.dart';
+import 'package:new_words/user_session.dart';
 
 /// Turns a server-side session rejection into a real logout.
 ///
@@ -33,7 +34,9 @@ class SessionExpiryInterceptor extends Interceptor {
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
-    if (err.response?.statusCode == 401 && !_isExempt(err.requestOptions)) {
+    if (err.response?.statusCode == 401 &&
+        !_isExempt(err.requestOptions) &&
+        !_isFromOlderToken(err.requestOptions)) {
       // Fire-and-forget: the Dio failure below must not wait on logout. The
       // notifier already swallows handler errors; `catchError` guards the
       // future regardless so it can never surface as an unhandled error.
@@ -49,6 +52,18 @@ class SessionExpiryInterceptor extends Interceptor {
     } catch (_) {
       return null;
     }
+  }
+
+  /// Whether the request carried a token that has since been replaced.
+  ///
+  /// Its 401 says nothing about the current token: the user may have signed
+  /// out and in again while the request was in flight.
+  bool _isFromOlderToken(RequestOptions options) {
+    final sent = options.headers[ApiConstants.headerAuthorization];
+    final current = UserSession().token;
+    return sent != null &&
+        current != null &&
+        sent != '${ApiConstants.bearerPrefix}$current';
   }
 
   bool _isExempt(RequestOptions options) {

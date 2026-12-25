@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:new_words/common/constants/api_constants.dart';
 import 'package:new_words/dio_interceptors/session_expiry_interceptor.dart';
 import 'package:new_words/services/session_expiry_notifier.dart';
+import 'package:new_words/user_session.dart';
 
 import '../mocks/mock_app_logger.dart';
 
@@ -73,6 +74,30 @@ void main() {
         isNotNull,
         reason: 'the original failure must still reach the caller',
       );
+    });
+
+    group('with a signed-in session', () {
+      setUp(() => UserSession().token = 'current');
+      tearDown(() => UserSession().token = null);
+
+      for (final (sent, runs) in [('current', 1), ('older', 0)]) {
+        test('401 for the $sent token notifies $runs times', () async {
+          final handler = _RecordingHandler();
+
+          interceptor.onError(
+            errorFor(
+              ApiConstants.vocabularyList,
+              statusCode: 401,
+              headers: {ApiConstants.headerAuthorization: 'Bearer $sent'},
+            ),
+            handler,
+          );
+          await settle();
+
+          expect(handlerRuns, runs);
+          expect(handler.forwarded, isNotNull);
+        });
+      }
     });
 
     test('401 on the refresh-token endpoint does not notify', () async {

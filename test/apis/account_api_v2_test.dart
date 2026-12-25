@@ -560,6 +560,35 @@ void main() {
       });
     });
 
+    group('signOutEverywhere', () {
+      test('posts to the authenticated endpoint', () async {
+        when(
+          mockDio.post(
+            any,
+            data: anyNamed('data'),
+            options: anyNamed('options'),
+          ),
+        ).thenAnswer(
+          (_) async => Response(
+            requestOptions: RequestOptions(path: '/test'),
+            data: {'successful': true},
+            statusCode: 200,
+          ),
+        );
+
+        final result = await api.signOutEverywhere();
+
+        expect(result.isSuccess, isTrue);
+        verify(
+          mockDio.post(
+            ApiConstants.accountSignOutEverywhere,
+            data: null,
+            options: null,
+          ),
+        ).called(1);
+      });
+    });
+
     group('requestPasswordReset', () {
       test('posts the email as an anonymous request', () async {
         when(

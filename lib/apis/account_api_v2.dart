@@ -286,6 +286,11 @@ class AccountApiV2 extends BaseApi {
     );
   }
 
+  /// End every session of the current user, this one included.
+  Future<ApiResponseV2<void>> signOutEverywhere() async {
+    return requestVoid('POST', ApiConstants.accountSignOutEverywhere);
+  }
+
   /// Delete the user account and personal learning data.
   ///
   /// This will permanently delete:

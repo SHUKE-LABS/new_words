@@ -241,6 +241,22 @@ class AccountServiceV2 extends BaseService {
     }
   }
 
+  /// End every session of the current user on the server, this one included.
+  ///
+  /// The local session stays until the caller logs out.
+  Future<void> signOutEverywhere() async {
+    logOperation('signOutEverywhere');
+
+    try {
+      final response = await _accountApi.signOutEverywhere();
+      processVoidResponse(response);
+    } catch (e) {
+      final error = ServiceExceptionFactory.fromException(e);
+      logError('signOutEverywhere', error);
+      throw error;
+    }
+  }
+
   /// Delete the user account and personal learning data.
   ///
   /// This will permanently delete:

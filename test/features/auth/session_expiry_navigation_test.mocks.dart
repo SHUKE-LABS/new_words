@@ -166,6 +166,15 @@ class MockAccountServiceV2 extends _i1.Mock implements _i4.AccountServiceV2 {
           as _i3.Future<void>);
 
   @override
+  _i3.Future<void> signOutEverywhere() =>
+      (super.noSuchMethod(
+            Invocation.method(#signOutEverywhere, []),
+            returnValue: _i3.Future<void>.value(),
+            returnValueForMissingStub: _i3.Future<void>.value(),
+          )
+          as _i3.Future<void>);
+
+  @override
   _i3.Future<void> deleteAccount({String? password}) =>
       (super.noSuchMethod(
             Invocation.method(#deleteAccount, [], {#password: password}),

@@ -439,6 +439,29 @@ API_BASE_URL=https://test.example.com
       });
     });
 
+    group('signOutEverywhere', () {
+      test('calls the account API', () async {
+        when(mockApi.signOutEverywhere()).thenAnswer(
+          (_) async => ApiResponseV2<void>.success(null, statusCode: 200),
+        );
+
+        await service.signOutEverywhere();
+
+        verify(mockApi.signOutEverywhere()).called(1);
+      });
+
+      test('throws when the API reports a failure', () async {
+        when(mockApi.signOutEverywhere()).thenAnswer(
+          (_) async => ApiResponseV2<void>.error('nope', statusCode: 200),
+        );
+
+        await expectLater(
+          service.signOutEverywhere(),
+          throwsA(isA<ApiBusinessException>()),
+        );
+      });
+    });
+
     group('requestPasswordReset', () {
       test('asks the account API for the mail', () async {
         when(mockApi.requestPasswordReset(any)).thenAnswer(

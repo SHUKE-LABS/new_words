@@ -24,6 +24,7 @@ class ApiConstants {
   static const String accountChangePassword = '/account/changePassword';
   static const String accountUpdateLanguages = '/account/updateLanguages';
   static const String accountDelete = '/account/delete';
+  static const String accountSignOutEverywhere = '/account/signOutEverywhere';
 
   // Settings endpoints
   static const String settingsLanguages = '/settings/languages';
@@ -151,6 +152,7 @@ class ApiConstants {
     accountChangePassword,
     accountUpdateLanguages,
     accountDelete,
+    accountSignOutEverywhere,
     settingsLanguages,
     settingsGetAll,
     settingsUpsert,
@@ -217,6 +219,7 @@ class ApiConstants {
       accountChangePassword,
       accountUpdateLanguages,
       accountDelete,
+      accountSignOutEverywhere,
     },
     'settings': {settingsLanguages, settingsGetAll, settingsUpsert},
     'stories': {
