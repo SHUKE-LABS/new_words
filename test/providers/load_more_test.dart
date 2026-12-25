@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:new_words/entities/add_word_request.dart';
@@ -22,13 +24,16 @@ class _ServerList<T> {
   int? totalOverride;
   bool failNext = false;
 
+  /// Holds back the next answer, which is the server state at request time.
+  Completer<void>? holdNext;
+
   Future<PageData<T>> page(int pageNumber, int pageSize) async {
     requestedPages.add(pageNumber);
     if (failNext) {
       failNext = false;
       throw Exception('offline');
     }
-    return PageData<T>(
+    final answer = PageData<T>(
       dataList:
           overrides[pageNumber]?.toList() ??
           rows.skip((pageNumber - 1) * pageSize).take(pageSize).toList(),
@@ -36,6 +41,10 @@ class _ServerList<T> {
       pageIndex: pageNumber,
       pageSize: pageSize,
     );
+    final hold = holdNext;
+    holdNext = null;
+    await hold?.future;
+    return answer;
   }
 }
 
@@ -64,6 +73,9 @@ class _FakeStoriesService extends Fake implements StoriesServiceV2 {
   final favorites = _ServerList<Story>();
   int storiesPerGeneration = 1;
 
+  /// Runs after the server saved a change and before the client hears of it.
+  Future<void> Function()? beforeAnswer;
+
   @override
   Future<PageData<Story>> getMyStories(int pageNumber, int pageSize) =>
       myStories.page(pageNumber, pageSize);
@@ -82,6 +94,7 @@ class _FakeStoriesService extends Fake implements StoriesServiceV2 {
     for (final story in generated) {
       myStories.rows.insert(0, story);
     }
+    await beforeAnswer?.call();
     return generated;
   }
 
@@ -92,6 +105,7 @@ class _FakeStoriesService extends Fake implements StoriesServiceV2 {
     if (favorites.rows.length == before) {
       favorites.rows.insert(0, _story(storyId, isFavorited: true));
     }
+    await beforeAnswer?.call();
   }
 }
 
@@ -269,6 +283,20 @@ void main() {
         list.expectMatchesServer();
       },
     );
+
+    test(
+      'a load during a generation does not repeat the new stories',
+      () async {
+        final list = myStories();
+        await list.start(3);
+
+        storiesService.storiesPerGeneration = 2;
+        storiesService.beforeAnswer = stories.fetchMyStories;
+        expect(await stories.generateStories(), hasLength(2));
+
+        list.expectMatchesServer();
+      },
+    );
   });
 
   group('Favorites', () {
@@ -292,6 +320,45 @@ void main() {
 
       expect(list.loadedIds, hasLength(41));
       list.expectMatchesServer();
+    });
+
+    test('a load while favoriting does not repeat the story', () async {
+      final list = favorites();
+      await list.start(3);
+
+      storiesService.beforeAnswer = stories.fetchFavoriteStories;
+      await stories.toggleFavorite(_story(1000));
+
+      list.expectMatchesServer();
+    });
+
+    test(
+      'a favorite added after a failed refresh leaves the list unloaded',
+      () async {
+        final list = favorites();
+        await list.start(3);
+        expect(stories.needsFavorites, isFalse);
+
+        list.server.failNext = true;
+        await stories.refreshFavoriteStories();
+        await stories.toggleFavorite(_story(1000));
+
+        expect(list.loadedIds, [1000]);
+        expect(stories.needsFavorites, isTrue);
+      },
+    );
+
+    test('a refresh while more is loading keeps the first page', () async {
+      final list = favorites();
+      await list.start(45);
+
+      final hold = list.server.holdNext = Completer<void>();
+      final loadMore = stories.fetchFavoriteStories(loadMore: true);
+      await stories.refreshFavoriteStories();
+      hold.complete();
+      await loadMore;
+
+      expect(list.loadedIds, list.serverIds.take(40));
     });
   });
 

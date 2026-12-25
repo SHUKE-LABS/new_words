@@ -53,6 +53,20 @@ class StoriesProvider extends AuthAwareProvider {
   int _storyDataGeneration = 0;
   int get storyDataGeneration => _storyDataGeneration;
 
+  // Whether page 1 has loaded since the list was last cleared. A story can be
+  // inserted into a list that never loaded, so a non-empty list proves nothing.
+  bool _myStoriesLoaded = false;
+  bool _storySquareLoaded = false;
+  bool _favoritesLoaded = false;
+
+  /// Whether a view that is about to show the list must fetch page 1 first.
+  bool get needsMyStories =>
+      !_isLoadingMyStories && (!_myStoriesLoaded || _myStories.isEmpty);
+  bool get needsStorySquare =>
+      !_isLoadingStorySquare && (!_storySquareLoaded || _storySquare.isEmpty);
+  bool get needsFavorites =>
+      !_isLoadingFavorites && (!_favoritesLoaded || _favoriteStories.isEmpty);
+
   // Pagination helpers
   bool get canLoadMoreMyStories => _myStories.length < _myStoriesTotalCount;
   bool get canLoadMoreStorySquare =>
@@ -83,6 +97,7 @@ class StoriesProvider extends AuthAwareProvider {
     _myStoriesError = null;
     if (!loadMore) {
       _myStories = [];
+      _myStoriesLoaded = false;
     }
     notifyListeners();
 
@@ -102,6 +117,7 @@ class StoriesProvider extends AuthAwareProvider {
         if (requestGeneration != _storyDataGeneration) return;
         _myStories = pageData.dataList;
         _myStoriesTotalCount = pageData.totalCount;
+        _myStoriesLoaded = true;
       }
     } on ServiceException catch (e) {
       if (requestGeneration == _storyDataGeneration) {
@@ -131,6 +147,7 @@ class StoriesProvider extends AuthAwareProvider {
     if (!loadMore) {
       _storySquareCurrentPage = 1;
       _storySquare = [];
+      _storySquareLoaded = false;
     }
     notifyListeners();
 
@@ -144,6 +161,7 @@ class StoriesProvider extends AuthAwareProvider {
         _storySquare.addAll(pageData.dataList);
       } else {
         _storySquare = pageData.dataList;
+        _storySquareLoaded = true;
       }
       _storySquareTotalCount = pageData.totalCount;
       if (pageData.dataList.isNotEmpty) {
@@ -176,6 +194,7 @@ class StoriesProvider extends AuthAwareProvider {
     _favoritesError = null;
     if (!loadMore) {
       _favoriteStories = [];
+      _favoritesLoaded = false;
     }
     notifyListeners();
 
@@ -199,6 +218,7 @@ class StoriesProvider extends AuthAwareProvider {
         if (requestGeneration != _storyDataGeneration) return;
         _favoriteStories = pageData.dataList;
         _favoritesTotalCount = pageData.totalCount;
+        _favoritesLoaded = true;
       }
     } on ServiceException catch (e) {
       if (requestGeneration == _storyDataGeneration) {
@@ -233,10 +253,7 @@ class StoriesProvider extends AuthAwareProvider {
 
       if (requestGeneration != _storyDataGeneration) return null;
 
-      // My Stories lists the newest first; the server returns new stories
-      // oldest first.
-      _myStories.insertAll(0, newStories.reversed);
-      _myStoriesTotalCount += newStories.length;
+      _insertGenerated(newStories);
 
       return newStories;
     } on ServiceException catch (e) {
@@ -276,10 +293,7 @@ class StoriesProvider extends AuthAwareProvider {
 
       if (requestGeneration != _storyDataGeneration) return null;
 
-      // My Stories lists the newest first; the server returns new stories
-      // oldest first.
-      _myStories.insertAll(0, newStories.reversed);
-      _myStoriesTotalCount += newStories.length;
+      _insertGenerated(newStories);
 
       return newStories;
     } on ServiceException catch (e) {
@@ -298,6 +312,18 @@ class StoriesProvider extends AuthAwareProvider {
       }
     }
     return null;
+  }
+
+  // A My Stories load that ran during the generation can already have returned
+  // some of the new stories.
+  void _insertGenerated(List<Story> newStories) {
+    final listedIds = _myStories.map((s) => s.id).toSet();
+    final unlisted = newStories.where((s) => !listedIds.contains(s.id));
+    // My Stories lists the newest first; the server returns new stories
+    // oldest first.
+    final added = unlisted.toList().reversed;
+    _myStories = [...added, ..._myStories];
+    _myStoriesTotalCount += added.length;
   }
 
   // Mark story as read if needed
@@ -350,8 +376,9 @@ class StoriesProvider extends AuthAwareProvider {
         _favoriteStories =
             _favoriteStories.where((s) => s.id != story.id).toList();
         _favoritesTotalCount--;
-      } else {
-        // Favoriting: add to favorites list (create new list instance)
+      } else if (!_favoriteStories.any((s) => s.id == story.id)) {
+        // Favoriting: add to favorites list (create new list instance), unless
+        // a load that ran during the request already returned the story
         _favoriteStories = [updatedStory, ..._favoriteStories];
         _favoritesTotalCount++;
       }
@@ -413,21 +440,11 @@ class StoriesProvider extends AuthAwareProvider {
   }
 
   // Refresh methods
-  Future<void> refreshMyStories() async {
-    _myStories = [];
-    await fetchMyStories();
-  }
+  Future<void> refreshMyStories() => fetchMyStories();
 
-  Future<void> refreshStorySquare() async {
-    _storySquareCurrentPage = 1;
-    _storySquare = [];
-    await fetchStorySquare();
-  }
+  Future<void> refreshStorySquare() => fetchStorySquare();
 
-  Future<void> refreshFavoriteStories() async {
-    _favoriteStories = [];
-    await fetchFavoriteStories();
-  }
+  Future<void> refreshFavoriteStories() => fetchFavoriteStories();
 
   // Clear error methods
   void clearMyStoriesError() {
@@ -468,12 +485,14 @@ class StoriesProvider extends AuthAwareProvider {
   void _clearStoryData() {
     // Clear My Stories state
     _myStories = [];
+    _myStoriesLoaded = false;
     _isLoadingMyStories = false;
     _myStoriesError = null;
     _myStoriesTotalCount = 0;
 
     // Clear Story Square state
     _storySquare = [];
+    _storySquareLoaded = false;
     _isLoadingStorySquare = false;
     _storySquareError = null;
     _storySquareCurrentPage = 1;
@@ -481,6 +500,7 @@ class StoriesProvider extends AuthAwareProvider {
 
     // Clear Favorite Stories state
     _favoriteStories = [];
+    _favoritesLoaded = false;
     _isLoadingFavorites = false;
     _favoritesError = null;
     _favoritesTotalCount = 0;

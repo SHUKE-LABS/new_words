@@ -11,10 +11,10 @@ class PracticeEntry {
 
   /// The user's own story containing [word], or null when they have none.
   ///
-  /// The story list is fetched once when it is empty: the Stories tab is lazy,
-  /// so a user who has only ever opened the word list has no stories in memory
-  /// even when the server has plenty. An empty list after that fetch means
-  /// there is genuinely nothing to practise with.
+  /// The story list is fetched once when it is empty or was never loaded: the
+  /// Stories tab is lazy, so a user who has only ever opened the word list has
+  /// no stories in memory, or only a freshly generated one, even when the
+  /// server has plenty.
   static Future<Story?> resolveStory(
     StoriesProvider provider,
     String word, {
@@ -23,7 +23,7 @@ class PracticeEntry {
     final match = _match(provider.myStories, word);
     if (match != null) return match;
 
-    if (allowFetch && provider.myStories.isEmpty) {
+    if (allowFetch && provider.needsMyStories) {
       await provider.fetchMyStories();
       return _match(provider.myStories, word);
     }

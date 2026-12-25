@@ -21,6 +21,7 @@ class StoriesScreen extends StatefulWidget {
 class _StoriesScreenState extends State<StoriesScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  late int _currentTab;
   bool _hasAutoSwitched = false;
   bool _hasLoadedData = false;
   bool _initialLoadScheduled = false;
@@ -29,6 +30,8 @@ class _StoriesScreenState extends State<StoriesScreen>
   void initState() {
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
+    _currentTab = _tabController.index;
+    _tabController.addListener(_onTabControllerChanged);
   }
 
   @override
@@ -82,12 +85,12 @@ class _StoriesScreenState extends State<StoriesScreen>
     // language-scoped reload instead of showing a loading state.
     switch (_tabController.index) {
       case 1:
-        if (provider.storySquare.isEmpty && !provider.isLoadingStorySquare) {
+        if (provider.needsStorySquare) {
           visibleTabReload = provider.fetchStorySquare();
         }
         break;
       case 2:
-        if (provider.favoriteStories.isEmpty && !provider.isLoadingFavorites) {
+        if (provider.needsFavorites) {
           visibleTabReload = provider.fetchFavoriteStories();
         }
         break;
@@ -112,7 +115,7 @@ class _StoriesScreenState extends State<StoriesScreen>
       return;
     }
 
-    if (provider.storySquare.isEmpty) {
+    if (provider.needsStorySquare) {
       await provider.fetchStorySquare();
     }
     if (!mounted ||
@@ -136,12 +139,20 @@ class _StoriesScreenState extends State<StoriesScreen>
     super.dispose();
   }
 
-  void _onTabChanged(int index) {
+  // Swipes, taps and animateTo all end up here. An animated change notifies
+  // twice, at its start and at its end.
+  void _onTabControllerChanged() {
+    if (_tabController.index == _currentTab) return;
+    _currentTab = _tabController.index;
+    _loadTabIfNeeded(_currentTab);
+  }
+
+  void _loadTabIfNeeded(int index) {
     final provider = Provider.of<StoriesProvider>(context, listen: false);
 
     switch (index) {
       case 0: // My Stories
-        if (provider.myStories.isEmpty && !provider.isLoadingMyStories) {
+        if (provider.needsMyStories) {
           final generation = provider.storyDataGeneration;
           provider.fetchMyStories().then((_) {
             // Check for auto-switch after manual refresh
@@ -154,12 +165,12 @@ class _StoriesScreenState extends State<StoriesScreen>
         }
         break;
       case 1: // Story Square
-        if (provider.storySquare.isEmpty && !provider.isLoadingStorySquare) {
+        if (provider.needsStorySquare) {
           provider.fetchStorySquare();
         }
         break;
       case 2: // Favorites
-        if (provider.favoriteStories.isEmpty && !provider.isLoadingFavorites) {
+        if (provider.needsFavorites) {
           provider.fetchFavoriteStories();
         }
         break;
@@ -172,9 +183,13 @@ class _StoriesScreenState extends State<StoriesScreen>
       builder: (context) => const GenerateStoriesDialog(),
     );
 
-    // If stories were generated and we're not on "My Stories" tab, switch to it
-    if (result != null && result.isNotEmpty && _tabController.index != 0) {
-      _tabController.animateTo(0); // Switch to "My Stories" tab
+    if (!mounted || result == null || result.isEmpty) return;
+
+    // Show the new stories in "My Stories", with the older ones behind them
+    if (_tabController.index != 0) {
+      _tabController.animateTo(0);
+    } else {
+      _loadTabIfNeeded(0);
     }
   }
 
@@ -188,7 +203,9 @@ class _StoriesScreenState extends State<StoriesScreen>
     const tabPadding = EdgeInsets.fromLTRB(12, 4, 12, 8);
     final tabBar = TabBar(
       controller: _tabController,
-      onTap: _onTabChanged,
+      // The controller does not notify when the current tab is tapped; that tap
+      // retries an empty list.
+      onTap: _loadTabIfNeeded,
       indicator: BoxDecoration(
         color: colors.accentSoft,
         borderRadius: radii.pill,
