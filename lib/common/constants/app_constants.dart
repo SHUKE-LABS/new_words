@@ -16,6 +16,10 @@ class AppConstants {
   static const int minWordLength = 1;
   static const int maxWordsPerPage = 50;
 
+  /// Custom words in one story request, duplicates included. The server rejects
+  /// more (`StoryConstants.MaxCustomWordsPerRequest`).
+  static const int maxCustomStoryWords = 30;
+
   // User input validation
   static const int minPasswordLength = 6;
   static const int maxPasswordLength = 128;

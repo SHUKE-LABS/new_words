@@ -171,6 +171,12 @@
   "errorLoadingStories": "加载故事错误",
   "failedToGenerateStories": "生成故事失败：",
   "pleaseEnterAtLeastOneWord": "请至少输入一个单词",
+  "tooManyCustomWords": "最多只能输入 {max} 个单词",
+  "@tooManyCustomWords": {
+    "placeholders": {
+      "max": { "type": "int" }
+    }
+  },
   "regenerateStoryDescription": "这将使用相同的词汇生成新故事：",
   "regenerateStoryWarning": "这可能需要几分钟。继续？",
   "failedToRegenerateStories": "重新生成故事失败：",

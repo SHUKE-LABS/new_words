@@ -225,6 +225,13 @@
   "errorLoadingStories": "Error loading stories",
   "failedToGenerateStories": "Failed to generate stories:",
   "pleaseEnterAtLeastOneWord": "Please enter at least one word",
+  "tooManyCustomWords": "Please enter at most {max} words",
+  "@tooManyCustomWords": {
+    "description": "Shown when more custom words are entered than one story request accepts",
+    "placeholders": {
+      "max": { "type": "int" }
+    }
+  },
   "regenerateStoryDescription": "This will generate new stories using the same vocabulary words:",
   "regenerateStoryWarning": "This may take a few minutes. Continue?",
   "failedToRegenerateStories": "Failed to regenerate stories:",

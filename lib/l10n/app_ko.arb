@@ -171,6 +171,12 @@
   "errorLoadingStories": "스토리 로딩 오류",
   "failedToGenerateStories": "스토리 생성 실패:",
   "pleaseEnterAtLeastOneWord": "최소 한 개의 단어를 입력하세요",
+  "tooManyCustomWords": "단어는 최대 {max}개까지 입력하세요",
+  "@tooManyCustomWords": {
+    "placeholders": {
+      "max": { "type": "int" }
+    }
+  },
   "regenerateStoryDescription": "동일한 어휘 단어를 사용하여 새로운 스토리를 생성합니다:",
   "regenerateStoryWarning": "몇 분이 걸릴 수 있습니다. 계속하시겠습니까?",
   "failedToRegenerateStories": "스토리 재생성 실패:",

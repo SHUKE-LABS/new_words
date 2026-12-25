@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:new_words/common/constants/app_constants.dart';
 import 'package:new_words/common/widgets/hedgehog.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/providers/stories_provider.dart';
@@ -14,8 +15,13 @@ class GenerateStoriesDialog extends StatefulWidget {
 }
 
 class _GenerateStoriesDialogState extends State<GenerateStoriesDialog> {
+  /// The commas of Latin, Chinese, Japanese and Arabic keyboards, and line
+  /// breaks. Not spaces: a custom word can be a phrase.
+  static final RegExp _wordSeparator = RegExp(r'[,，、،\r\n]');
+
   final TextEditingController _wordsController = TextEditingController();
   bool _useCustomWords = false;
+  String? _wordsError;
 
   @override
   void dispose() {
@@ -25,7 +31,7 @@ class _GenerateStoriesDialogState extends State<GenerateStoriesDialog> {
 
   List<String> _parseCustomWords(String input) {
     return input
-        .split(',')
+        .split(_wordSeparator)
         .map((word) => word.trim())
         .where((word) => word.isNotEmpty)
         .toList();
@@ -39,13 +45,16 @@ class _GenerateStoriesDialogState extends State<GenerateStoriesDialog> {
     List<String>? customWords;
     if (_useCustomWords) {
       customWords = _parseCustomWords(_wordsController.text);
-      if (customWords.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(localizations.pleaseEnterAtLeastOneWord),
-            backgroundColor: colors.warn,
-          ),
-        );
+      final wordsError =
+          customWords.isEmpty
+              ? localizations.pleaseEnterAtLeastOneWord
+              : customWords.length > AppConstants.maxCustomStoryWords
+              ? localizations.tooManyCustomWords(
+                AppConstants.maxCustomStoryWords,
+              )
+              : null;
+      if (wordsError != null) {
+        setState(() => _wordsError = wordsError);
         return;
       }
     }
@@ -206,7 +215,14 @@ class _GenerateStoriesDialogState extends State<GenerateStoriesDialog> {
                       decoration: InputDecoration(
                         labelText: localizations.wordsCommaSeparatedLabel,
                         hintText: localizations.wordsHintText,
+                        errorText: _wordsError,
+                        errorMaxLines: 2,
                       ),
+                      onChanged: (_) {
+                        if (_wordsError != null) {
+                          setState(() => _wordsError = null);
+                        }
+                      },
                       maxLines: 3,
                       enabled: !isGenerating,
                     ),
