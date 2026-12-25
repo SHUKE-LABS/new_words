@@ -32,6 +32,12 @@ class AppConstants {
   // Session management
   static const int tokenRefreshThreshold = 300000; // 5 minutes before expiry
 
+  /// With less than this left, the token is renewed in the background.
+  static const Duration tokenBackgroundRefreshThreshold = Duration(days: 90);
+
+  /// Shortest time between the starts of two background renewals.
+  static const Duration tokenBackgroundRefreshInterval = Duration(hours: 1);
+
   // ======================
   // REGEX PATTERNS
   // ======================

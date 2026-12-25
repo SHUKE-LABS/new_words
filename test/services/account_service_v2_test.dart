@@ -25,6 +25,7 @@ void main() {
     late MockUserSettingsServiceV2 mockUserSettingsService;
     late MockTokenUtils mockTokenUtils;
     late MockAppLogger mockLogger;
+    late DateTime now;
 
     setUpAll(() async {
       // Initialize dotenv for tests with mock values
@@ -40,11 +41,13 @@ API_BASE_URL=https://test.example.com
       mockUserSettingsService = MockUserSettingsServiceV2();
       mockTokenUtils = MockTokenUtils();
       mockLogger = MockAppLogger();
+      now = DateTime(2026, 1, 1);
       service = AccountServiceV2(
         accountApi: mockApi,
         userSettingsService: mockUserSettingsService,
         tokenUtils: mockTokenUtils,
         logger: mockLogger,
+        clock: () => now,
       );
 
       // Setup SharedPreferences mock
@@ -576,7 +579,7 @@ API_BASE_URL=https://test.example.com
 
         when(
           mockTokenUtils.getTokenRemainingTime('stored-token'),
-        ).thenAnswer((_) async => const Duration(hours: 2));
+        ).thenAnswer((_) async => const Duration(days: 91));
 
         final token = await service.getToken();
 
@@ -698,7 +701,7 @@ API_BASE_URL=https://test.example.com
 
         when(
           mockTokenUtils.getTokenRemainingTime('fresh-token'),
-        ).thenAnswer((_) async => const Duration(hours: 2));
+        ).thenAnswer((_) async => const Duration(days: 91));
 
         final token = await service.getToken();
 
@@ -800,6 +803,123 @@ API_BASE_URL=https://test.example.com
           expect(prefs.getString(StorageKeys.accessToken), equals('old-token'));
         },
       );
+
+      group('background renewal', () {
+        late SharedPreferences prefs;
+
+        ApiResponseV2<Map<String, dynamic>> answer(String token) =>
+            ApiResponseV2<Map<String, dynamic>>.success({
+              'token': token,
+            }, statusCode: 200);
+
+        setUp(() async {
+          prefs = await SharedPreferences.getInstance();
+          await prefs.setString(StorageKeys.accessToken, 'old-token');
+          UserSession().token = 'old-token';
+          when(
+            mockTokenUtils.getTokenRemainingTime('old-token'),
+          ).thenAnswer((_) async => const Duration(days: 89));
+        });
+
+        test('concurrent requests start one and do not wait', () async {
+          final renewal = Completer<ApiResponseV2<Map<String, dynamic>>>();
+          when(
+            mockApi.refreshToken('old-token'),
+          ).thenAnswer((_) => renewal.future);
+
+          final tokens = await Future.wait([
+            service.getToken(),
+            service.getToken(),
+            service.getToken(),
+          ]);
+
+          expect(tokens, everyElement('old-token'));
+          verify(mockApi.refreshToken('old-token')).called(1);
+
+          renewal.complete(answer('new-token'));
+          await pumpEventQueue();
+          expect(prefs.getString(StorageKeys.accessToken), 'new-token');
+          expect(UserSession().token, 'new-token');
+        });
+
+        test('a request in the last 5 minutes joins it', () async {
+          final renewal = Completer<ApiResponseV2<Map<String, dynamic>>>();
+          when(
+            mockApi.refreshToken('old-token'),
+          ).thenAnswer((_) => renewal.future);
+          await service.getToken();
+          when(
+            mockTokenUtils.getTokenRemainingTime('old-token'),
+          ).thenAnswer((_) async => const Duration(minutes: 3));
+
+          final waiting = service.getToken();
+          await pumpEventQueue();
+          renewal.complete(answer('new-token'));
+
+          expect(await waiting, 'new-token');
+          verify(mockApi.refreshToken('old-token')).called(1);
+        });
+
+        test('is tried again an hour after a failure, not before', () async {
+          when(
+            mockApi.refreshToken('old-token'),
+          ).thenAnswer((_) async => throw const NetworkException('offline'));
+
+          expect(await service.getToken(), 'old-token');
+          await pumpEventQueue();
+          now = now.add(const Duration(minutes: 59));
+          expect(await service.getToken(), 'old-token');
+          await pumpEventQueue();
+          verify(mockApi.refreshToken('old-token')).called(1);
+
+          now = now.add(const Duration(minutes: 1));
+          expect(await service.getToken(), 'old-token');
+          await pumpEventQueue();
+          verify(mockApi.refreshToken('old-token')).called(1);
+          expect(prefs.getString(StorageKeys.accessToken), 'old-token');
+        });
+
+        test('is discarded when it ends after a sign-out', () async {
+          final renewal = Completer<ApiResponseV2<Map<String, dynamic>>>();
+          when(
+            mockApi.refreshToken('old-token'),
+          ).thenAnswer((_) => renewal.future);
+          await service.getToken();
+
+          await service.logout();
+          renewal.complete(answer('new-token'));
+          await pumpEventQueue();
+
+          expect(prefs.getString(StorageKeys.accessToken), isNull);
+          expect(UserSession().token, isNull);
+          expect(UserSession().id, isNull);
+        });
+
+        test('is discarded when it ends after an account switch', () async {
+          final renewal = Completer<ApiResponseV2<Map<String, dynamic>>>();
+          when(
+            mockApi.refreshToken('old-token'),
+          ).thenAnswer((_) => renewal.future);
+          when(mockApi.login(any, any)).thenAnswer(
+            (_) async => ApiResponseV2<Map<String, dynamic>>.success({
+              'token': 'other-token',
+              'userId': 456,
+              'email': 'other@example.com',
+            }, statusCode: 200),
+          );
+          when(mockUserSettingsService.getAll()).thenAnswer((_) async => []);
+          await service.getToken();
+
+          await service.logout();
+          await service.login('other@example.com', 'Test123!');
+          renewal.complete(answer('new-token'));
+          await pumpEventQueue();
+
+          expect(prefs.getString(StorageKeys.accessToken), 'other-token');
+          expect(UserSession().token, 'other-token');
+          expect(UserSession().id, 456);
+        });
+      });
 
       test('hasValidToken returns true for valid token', () {
         UserSession().token = 'valid-token';

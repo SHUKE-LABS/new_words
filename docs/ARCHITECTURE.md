@@ -206,7 +206,7 @@ UI Layer (errorText → localized text)
 - **Global Auth State**: Managed by `AuthProvider`
 - **Auth-Aware Providers**: Extend `AuthAwareProvider` for automatic lifecycle management
 - **Session Management**: Centralized in `UserSession` singleton
-- **Token Management**: Automatic refresh and validation
+- **Token Management**: On normal use, a token with less than 90 days left is renewed in the background, at most once an hour while the app runs. A failed background renewal does not end the session. In the last 5 minutes requests wait for the renewal and fail if it fails. A renewal does not notify `AuthProvider` listeners
 - **Startup and Sign-In**: The token alone decides whether the user is signed in. User settings load in the background: until they arrive, or if they cannot be loaded, defaults apply. Their arrival does not notify `AuthProvider` listeners, and a 401 still signs the user out
 
 ### Data State
