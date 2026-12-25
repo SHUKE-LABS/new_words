@@ -41,7 +41,10 @@ void main() {
             currentNativeLanguage: 'zh',
             currentLearningLanguage: 'en',
             onLanguagesSelected: (_, __) async =>
-                throw const NetworkException('Connection error.'),
+                throw const NetworkException(
+    'Connection error.',
+    kind: NetworkFailureKind.noConnection,
+  ),
           ),
         ),
       ),
@@ -55,7 +58,7 @@ void main() {
       of: find.byType(SnackBar),
       matching: find.textContaining(text),
     );
-    expect(inSnackBar('Connection error.'), findsOneWidget);
+    expect(inSnackBar('Please check your internet connection.'), findsOneWidget);
     expect(inSnackBar('NetworkException'), findsNothing);
     expect(inSnackBar('Status:'), findsNothing);
   });

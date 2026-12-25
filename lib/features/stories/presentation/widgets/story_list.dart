@@ -4,11 +4,12 @@ import 'package:new_words/features/stories/presentation/widgets/story_card.dart'
 import 'package:new_words/common/widgets/state_message.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/services/legal_link_launcher.dart';
+import 'package:new_words/utils/error_text.dart';
 
 class StoryList extends StatefulWidget {
   final List<Story> stories;
   final bool isLoading;
-  final String? error;
+  final Object? error;
   final bool canLoadMore;
   final Future<void> Function() onRefresh;
   final VoidCallback onLoadMore;
@@ -64,7 +65,7 @@ class _StoryListState extends State<StoryList> {
     if (widget.error != null && widget.stories.isEmpty) {
       return StateMessage(
         title: localizations.errorLoadingStories,
-        subtitle: widget.error,
+        subtitle: errorText(localizations, widget.error),
         variant: StateMessageVariant.error,
         action: ElevatedButton(
           onPressed: () {

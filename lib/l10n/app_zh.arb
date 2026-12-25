@@ -163,7 +163,6 @@
   "pleaseEnterValidEmail": "请输入有效的邮箱",
   "pleaseEnterPassword": "请输入您的密码",
   "loginFailed": "登录失败。请重试。",
-  "unexpectedError": "发生意外错误：",
   "couldNotLoadLanguages": "无法加载语言。使用默认列表。",
   "passwordMinLength": "密码至少需要6个字符",
   "passwordsDoNotMatch": "密码不匹配",
@@ -479,5 +478,13 @@
   "appleSignInFailed": "Apple 登录失败。",
   "appleSignInUnavailable": "此版本不支持 Apple 登录。",
   "appleSignInCanceled": "已取消 Apple 登录。",
-  "websiteLabel": "网站："
+  "websiteLabel": "网站：",
+  "requestErrorTimeout": "服务器响应超时，请重试。",
+  "requestErrorNoConnection": "无法连接网络，请检查网络连接。",
+  "requestErrorServer": "服务器出现问题，请稍后再试。",
+  "requestErrorSignIn": "请重新登录。",
+  "requestErrorFreeWordLimit": "已达到免费方案的单词保存上限。",
+  "requestErrorTooManyRequests": "请求过于频繁，请稍后再试。",
+  "requestErrorTooManySignIns": "登录失败次数过多，请稍后再试。",
+  "requestErrorGeneral": "出了点问题，请重试。"
 }

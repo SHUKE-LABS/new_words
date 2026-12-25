@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
+import 'package:new_words/common/foundation/service_exceptions.dart';
 import 'package:new_words/apis/stories_api_v2.dart';
 import 'package:new_words/apis/vocabulary_api_v2.dart';
 import 'package:new_words/entities/page_data.dart';
@@ -245,7 +246,9 @@ void main() {
       tester,
     ) async {
       service = _FakeStoriesService(remote: [storyWith(1, 'river')]);
-      service.generateFailure = Exception('story service is down');
+      service.generateFailure = const ApiBusinessException(
+        'story service is down',
+      );
       await pumpWordDetail(tester);
 
       await tapPractice(tester);

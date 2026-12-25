@@ -4,10 +4,9 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'dart:async' as _i6;
-import 'dart:ui' as _i9;
+import 'dart:ui' as _i8;
 
 import 'package:mockito/mockito.dart' as _i1;
-import 'package:mockito/src/dummies.dart' as _i8;
 import 'package:new_words/entities/explanations_response.dart' as _i4;
 import 'package:new_words/entities/lookup_word_response.dart' as _i2;
 import 'package:new_words/entities/review.dart' as _i7;
@@ -301,22 +300,10 @@ class MockVocabularyProvider extends _i1.Mock
   );
 
   @override
-  String handleServiceError(dynamic error, String? operation) =>
-      (super.noSuchMethod(
-            Invocation.method(#handleServiceError, [error, operation]),
-            returnValue: _i8.dummyValue<String>(
-              this,
-              Invocation.method(#handleServiceError, [error, operation]),
-            ),
-          )
-          as String);
-
-  @override
   _i6.Future<T?> executeWithErrorHandling<T>({
     required _i6.Future<T> Function()? operation,
     required void Function(bool)? setLoading,
-    required void Function(String?)? setError,
-    required String? operationName,
+    required void Function(Object?)? setError,
     void Function()? onSuccess,
   }) =>
       (super.noSuchMethod(
@@ -324,7 +311,6 @@ class MockVocabularyProvider extends _i1.Mock
               #operation: operation,
               #setLoading: setLoading,
               #setError: setError,
-              #operationName: operationName,
               #onSuccess: onSuccess,
             }),
             returnValue: _i6.Future<T?>.value(),
@@ -332,13 +318,13 @@ class MockVocabularyProvider extends _i1.Mock
           as _i6.Future<T?>);
 
   @override
-  void addListener(_i9.VoidCallback? listener) => super.noSuchMethod(
+  void addListener(_i8.VoidCallback? listener) => super.noSuchMethod(
     Invocation.method(#addListener, [listener]),
     returnValueForMissingStub: null,
   );
 
   @override
-  void removeListener(_i9.VoidCallback? listener) => super.noSuchMethod(
+  void removeListener(_i8.VoidCallback? listener) => super.noSuchMethod(
     Invocation.method(#removeListener, [listener]),
     returnValueForMissingStub: null,
   );

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:new_words/common/foundation/service_exceptions.dart';
 import 'package:new_words/entities/review.dart';
 import 'package:new_words/entities/word_explanation.dart';
 import 'package:new_words/features/word_detail/presentation/word_detail_screen.dart';
@@ -7,6 +6,7 @@ import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/providers/memories_provider.dart';
 import 'package:new_words/providers/vocabulary_provider.dart';
 import 'package:new_words/services/legal_link_launcher.dart';
+import 'package:new_words/utils/error_text.dart';
 import 'package:new_words/utils/util.dart';
 import 'package:provider/provider.dart';
 
@@ -36,7 +36,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
       vocabulary.applyReviewState(state);
     } catch (e) {
       if (mounted) {
-        Util.showError(messenger, e is ServiceException ? e.message : '$e');
+        Util.showError(messenger, errorText(localizations, e));
       }
       return false;
     }

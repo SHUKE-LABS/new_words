@@ -163,7 +163,6 @@
   "pleaseEnterValidEmail": "유효한 이메일을 입력하세요",
   "pleaseEnterPassword": "비밀번호를 입력하세요",
   "loginFailed": "로그인에 실패했습니다. 다시 시도해주세요.",
-  "unexpectedError": "예상치 못한 오류가 발생했습니다:",
   "couldNotLoadLanguages": "언어를 로드할 수 없습니다. 기본 목록을 사용합니다.",
   "passwordMinLength": "비밀번호는 최소 6자 이상이어야 합니다",
   "passwordsDoNotMatch": "비밀번호가 일치하지 않습니다",
@@ -474,5 +473,13 @@
   "appleSignInFailed": "Apple 로그인에 실패했습니다.",
   "appleSignInUnavailable": "이 빌드에서는 Apple 로그인을 사용할 수 없습니다.",
   "appleSignInCanceled": "Apple 로그인을 취소했습니다.",
-  "websiteLabel": "웹사이트:"
+  "websiteLabel": "웹사이트:",
+  "requestErrorTimeout": "서버 응답이 너무 오래 걸립니다. 다시 시도해 주세요.",
+  "requestErrorNoConnection": "연결할 수 없습니다. 인터넷 연결을 확인해 주세요.",
+  "requestErrorServer": "서버에 문제가 발생했습니다. 나중에 다시 시도해 주세요.",
+  "requestErrorSignIn": "다시 로그인해 주세요.",
+  "requestErrorFreeWordLimit": "무료 요금제에서 저장할 수 있는 단어 수에 도달했습니다.",
+  "requestErrorTooManyRequests": "요청이 너무 많습니다. 나중에 다시 시도해 주세요.",
+  "requestErrorTooManySignIns": "로그인 실패 횟수가 너무 많습니다. 나중에 다시 시도해 주세요.",
+  "requestErrorGeneral": "문제가 발생했습니다. 다시 시도해 주세요."
 }

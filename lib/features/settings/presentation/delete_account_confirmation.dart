@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:new_words/common/foundation/service_exceptions.dart';
 import 'package:new_words/dependency_injection.dart';
 import 'package:new_words/entities/user.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/services/account_service_v2.dart';
 import 'package:new_words/theme/new_words_theme.dart';
+import 'package:new_words/utils/error_text.dart';
 
 /// The shared confirmation form used by Settings and the account-delete page.
 ///
@@ -111,11 +111,6 @@ class _DeleteAccountConfirmationState extends State<DeleteAccountConfirmation> {
     }
   }
 
-  String _errorMessage(Object error) {
-    if (error is ServiceException) return error.message;
-    return error.toString();
-  }
-
   Widget _dataLine(String text, ThemeData theme, NewWordsColors colors) {
     return Text(
       '• $text',
@@ -194,7 +189,7 @@ class _DeleteAccountConfirmationState extends State<DeleteAccountConfirmation> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${localizations.deleteAccountProfileLoadFailed}: ${_errorMessage(_profileError!)}',
+                  '${localizations.deleteAccountProfileLoadFailed}: ${errorText(localizations, _profileError)}',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: colors.danger,
                   ),
@@ -242,7 +237,7 @@ class _DeleteAccountConfirmationState extends State<DeleteAccountConfirmation> {
         if (_deletionError != null) ...[
           const SizedBox(height: 12),
           Text(
-            '${localizations.accountDeletionFailed}: ${_errorMessage(_deletionError!)}',
+            '${localizations.accountDeletionFailed}: ${errorText(localizations, _deletionError)}',
             style: theme.textTheme.bodyMedium?.copyWith(color: colors.danger),
           ),
         ],

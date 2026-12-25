@@ -163,7 +163,6 @@
   "pleaseEnterValidEmail": "Bitte geben Sie eine gültige E-Mail ein",
   "pleaseEnterPassword": "Bitte geben Sie Ihr Passwort ein",
   "loginFailed": "Anmeldung fehlgeschlagen. Bitte versuchen Sie es erneut.",
-  "unexpectedError": "Ein unerwarteter Fehler ist aufgetreten:",
   "couldNotLoadLanguages": "Sprachen konnten nicht geladen werden. Standardliste wird verwendet.",
   "passwordMinLength": "Das Passwort muss mindestens 6 Zeichen lang sein",
   "passwordsDoNotMatch": "Passwörter stimmen nicht überein",
@@ -474,5 +473,13 @@
   "appleSignInFailed": "Apple-Anmeldung fehlgeschlagen.",
   "appleSignInUnavailable": "Apple-Anmeldung ist in diesem Build nicht verfügbar.",
   "appleSignInCanceled": "Apple-Anmeldung abgebrochen.",
-  "websiteLabel": "Website:"
+  "websiteLabel": "Website:",
+  "requestErrorTimeout": "Der Server hat zu lange nicht geantwortet. Bitte versuchen Sie es erneut.",
+  "requestErrorNoConnection": "Keine Verbindung. Bitte prüfen Sie Ihre Internetverbindung.",
+  "requestErrorServer": "Auf dem Server ist ein Problem aufgetreten. Bitte versuchen Sie es später erneut.",
+  "requestErrorSignIn": "Bitte melden Sie sich erneut an.",
+  "requestErrorFreeWordLimit": "Sie haben das Limit für gespeicherte Wörter im kostenlosen Tarif erreicht.",
+  "requestErrorTooManyRequests": "Zu viele Anfragen. Bitte versuchen Sie es später erneut.",
+  "requestErrorTooManySignIns": "Zu viele fehlgeschlagene Anmeldeversuche. Bitte versuchen Sie es später erneut.",
+  "requestErrorGeneral": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut."
 }

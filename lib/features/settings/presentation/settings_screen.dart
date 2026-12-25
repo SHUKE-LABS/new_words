@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:new_words/app_config.dart';
-import 'package:new_words/common/foundation/service_exceptions.dart';
 import 'package:new_words/entities/user.dart';
 import 'package:new_words/entities/subscription_tier.dart';
 import 'package:new_words/providers/auth_provider.dart';
@@ -20,6 +19,7 @@ import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/providers/subscription_provider.dart';
 import 'package:new_words/common/constants/routes.dart';
 import 'package:new_words/theme/new_words_theme.dart';
+import 'package:new_words/utils/error_text.dart';
 import 'package:provider/provider.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -113,13 +113,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
       );
     } catch (error) {
       if (!mounted) return;
-      final message = error is ServiceException
-          ? error.message
-          : error.toString();
+      final localizations = AppLocalizations.of(context)!;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            '${AppLocalizations.of(context)!.verificationEmailSendFailed} $message',
+            '${localizations.verificationEmailSendFailed} '
+            '${errorText(localizations, error)}',
           ),
         ),
       );

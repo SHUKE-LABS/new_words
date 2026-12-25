@@ -47,11 +47,11 @@ class MemoriesProvider extends AuthAwareProvider {
   bool get isLoadingDate => _isLoadingDate;
 
   // Error states
-  String? _memoriesError;
-  String? get memoriesError => _memoriesError;
+  Object? _memoriesError;
+  Object? get memoriesError => _memoriesError;
 
-  String? _dateError;
-  String? get dateError => _dateError;
+  Object? _dateError;
+  Object? get dateError => _dateError;
 
   // Selected date for date-specific queries
   DateTime? _selectedDate;
@@ -72,7 +72,6 @@ class MemoriesProvider extends AuthAwareProvider {
       setError: (error) {
         if (session == _session) _memoriesError = error;
       },
-      operationName: 'load memories',
     );
     if (session != _session) return;
 
@@ -159,7 +158,6 @@ class MemoriesProvider extends AuthAwareProvider {
       setError: (error) {
         if (session == _session) _dateError = error;
       },
-      operationName: 'load words for date',
     );
     if (session != _session) return;
 

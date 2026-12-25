@@ -5,7 +5,6 @@ import 'package:new_words/common/navigation/app_navigator.dart';
 import 'package:new_words/services/account_service_v2.dart';
 import 'package:new_words/services/session_expiry_notifier.dart';
 import 'package:new_words/common/constants/constants.dart';
-import 'package:new_words/common/foundation/service_exceptions.dart';
 import 'package:new_words/dependency_injection.dart'; // For locator
 import 'package:shared_preferences/shared_preferences.dart'; // For initAuth token check
 import 'package:new_words/user_session.dart'; // Import UserSession
@@ -21,7 +20,7 @@ class AuthProvider with ChangeNotifier {
 
   String? _token;
   bool _isLoading = false;
-  String? _error;
+  Object? _error;
   bool _isInitialized = false;
 
   String? get token => _token;
@@ -36,7 +35,7 @@ class AuthProvider with ChangeNotifier {
   }
 
   bool get isLoading => _isLoading;
-  String? get error => _error;
+  Object? get error => _error;
   bool get isInitialized => _isInitialized; // To track if initAuth has run
 
   GoogleAuthService? get _googleAuthService {
@@ -106,7 +105,7 @@ class AuthProvider with ChangeNotifier {
         }
       }
     } catch (e) {
-      _error = 'Failed to initialize authentication: ${e.toString()}';
+      _error = e;
       _token = null;
     } finally {
       _isLoading = false;
@@ -133,7 +132,7 @@ class AuthProvider with ChangeNotifier {
       AppNavigator.popToRoot();
       return true;
     } catch (e) {
-      _error = _messageForError(e);
+      _error = e;
       _token = null;
       notifyListeners();
       return false;
@@ -180,7 +179,7 @@ class AuthProvider with ChangeNotifier {
       AppNavigator.popToRoot();
       return true;
     } catch (e) {
-      _error = _messageForError(e);
+      _error = e;
       _token = null;
       notifyListeners();
       return false;
@@ -216,7 +215,7 @@ class AuthProvider with ChangeNotifier {
       AppNavigator.popToRoot();
       return true;
     } catch (e) {
-      _error = _messageForError(e);
+      _error = e;
       _token = null;
       notifyListeners();
       return false;
@@ -286,10 +285,5 @@ class AuthProvider with ChangeNotifier {
 
     // Data clearing is now handled automatically by AppStateProvider
     // listening to auth state changes
-  }
-
-  String _messageForError(Object error) {
-    if (error is ServiceException) return error.message;
-    return error.toString();
   }
 }

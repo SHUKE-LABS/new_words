@@ -74,7 +74,7 @@ void main() {
 
     expect(
       () => provider.lookupWord('calm'),
-      throwsA(isA<ApiBusinessException>()),
+      throwsA(isA<DataException>()),
     );
     verifyNever(service.lookupWord(any));
   });

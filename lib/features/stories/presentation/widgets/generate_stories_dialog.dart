@@ -4,6 +4,7 @@ import 'package:new_words/common/widgets/hedgehog.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/providers/stories_provider.dart';
 import 'package:new_words/theme/new_words_theme.dart';
+import 'package:new_words/utils/error_text.dart';
 
 class GenerateStoriesDialog extends StatefulWidget {
   const GenerateStoriesDialog({super.key});
@@ -71,7 +72,8 @@ class _GenerateStoriesDialogState extends State<GenerateStoriesDialog> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              '${localizations.failedToGenerateStories} ${provider.generateError}',
+              '${localizations.failedToGenerateStories} '
+              '${errorText(localizations, provider.generateError)}',
             ),
             backgroundColor: colors.danger,
           ),
@@ -83,7 +85,7 @@ class _GenerateStoriesDialogState extends State<GenerateStoriesDialog> {
           SnackBar(
             content: Text(
               '${localizations.failedToGenerateStories} '
-              '${provider.generateError ?? e.toString()}',
+              '${errorText(localizations, provider.generateError ?? e)}',
             ),
             backgroundColor: colors.danger,
           ),
@@ -228,7 +230,7 @@ class _GenerateStoriesDialogState extends State<GenerateStoriesDialog> {
                         ),
                       ),
                       child: Text(
-                        provider.generateError!,
+                        errorText(localizations, provider.generateError),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: colors.danger,
                         ),

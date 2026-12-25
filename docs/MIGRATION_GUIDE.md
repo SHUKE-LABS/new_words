@@ -161,7 +161,6 @@ class [Feature]Provider extends AuthAwareProvider {
       operation: () => _service.get[Entity](),
       setLoading: (loading) => _isLoading = loading,
       setError: (error) => _error = error,
-      operationName: 'load [entity]',
     );
 
     if (result != null) {
@@ -354,8 +353,8 @@ class ItemProvider extends AuthAwareProvider {
   bool _isLoading = false;
   bool get isLoading => _isLoading;
   
-  String? _error;
-  String? get error => _error;
+  Object? _error;
+  Object? get error => _error;
 
   Future<void> loadItems() async {
     if (_isLoading) return;
@@ -364,7 +363,6 @@ class ItemProvider extends AuthAwareProvider {
       operation: () => _service.getItems(),
       setLoading: (loading) => _isLoading = loading,
       setError: (error) => _error = error,
-      operationName: 'load items',
     );
 
     if (result != null) {
@@ -435,7 +433,6 @@ Future<void> loadMore() async {
     ),
     setLoading: (loading) => _isLoading = loading,
     setError: (error) => _error = error,
-    operationName: 'load more items',
   );
 
   if (next != null) {

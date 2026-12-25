@@ -353,7 +353,7 @@ void main() {
     expect(button.onPressed, isNull);
   });
 
-  testWidgets('shows the service message for a lookup error', (tester) async {
+  testWidgets('replaces the server message of a known lookup error', (tester) async {
     final service = _LookupService(
         result: LookupWordResponse(explanation: explanation, inMyList: false),
       )
@@ -366,7 +366,10 @@ void main() {
     await tester.pumpWidget(wrap(provider: provider, tts: _LookupTtsService()));
     await tester.pumpAndSettle();
 
-    expect(find.text('Lookup limit reached. Try again later.'), findsOneWidget);
+    expect(
+      find.text('Too many requests. Please try again later.'),
+      findsOneWidget,
+    );
     expect(find.byKey(const Key('word_lookup_error')), findsOneWidget);
     expect(find.text('Add to my words'), findsNothing);
   });

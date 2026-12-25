@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:new_words/common/constants/app_constants.dart';
 import 'package:new_words/dependency_injection.dart';
 import 'package:new_words/generated/app_localizations.dart';
+import 'package:new_words/utils/error_text.dart';
 import 'package:new_words/utils/util.dart';
 import 'package:new_words/providers/auth_provider.dart'; // Required for AuthProvider interaction
 import 'package:new_words/services/apple_auth_service.dart';
@@ -75,16 +76,16 @@ class LoginController {
           // Error is handled by AuthProvider, and we display it via Util.showError
           // If AuthProvider doesn't show a snackbar, we can add one here.
           if (authProvider.error != null) {
-            Util.showError(scaffoldMessenger, authProvider.error!);
+            Util.showError(
+              scaffoldMessenger,
+              errorText(localizations, authProvider.error),
+            );
           } else {
             Util.showError(scaffoldMessenger, localizations.loginFailed);
           }
         }
       } catch (e) {
-        Util.showError(
-          scaffoldMessenger,
-          '${localizations.unexpectedError} ${e.toString()}',
-        );
+        Util.showError(scaffoldMessenger, errorText(localizations, e));
       } finally {
         _isSubmitting = false;
         onSubmittingStateChanged?.call(false);
@@ -167,7 +168,9 @@ class LoginController {
     if (!success && context.mounted) {
       Util.showError(
         scaffoldMessenger,
-        authProvider.error ?? localizations.googleSignInFailed,
+        authProvider.error == null
+            ? localizations.googleSignInFailed
+            : errorText(localizations, authProvider.error),
       );
     }
   }
@@ -186,7 +189,9 @@ class LoginController {
     if (!success && context.mounted) {
       Util.showError(
         scaffoldMessenger,
-        authProvider.error ?? localizations.appleSignInFailed,
+        authProvider.error == null
+            ? localizations.appleSignInFailed
+            : errorText(localizations, authProvider.error),
       );
     }
   }

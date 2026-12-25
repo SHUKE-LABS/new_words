@@ -8,6 +8,7 @@ import '../../../common/constants/routes.dart';
 import '../../../entities/word_explanation.dart';
 import '../../../generated/app_localizations.dart';
 import '../../../providers/vocabulary_provider.dart';
+import '../../../utils/error_text.dart';
 import '../../../utils/input_validators.dart';
 import '../../word_detail/presentation/word_detail_screen.dart';
 
@@ -56,13 +57,14 @@ class AddWordDialog {
             nullResultMessage =
                 error == null
                     ? localizations.couldNotAddWord
-                    : "${localizations.couldNotAddWord} $error";
+                    : "${localizations.couldNotAddWord} "
+                        "${errorText(localizations, error)}";
           }
           return added;
         } catch (e) {
           if (context.mounted) {
             nullResultMessage =
-                "${localizations.couldNotAddWord} ${e.toString()}";
+                "${localizations.couldNotAddWord} ${errorText(localizations, e)}";
           }
         }
       },

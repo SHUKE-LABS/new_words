@@ -217,7 +217,6 @@
   "pleaseEnterValidEmail": "Please enter a valid email",
   "pleaseEnterPassword": "Please enter your password",
   "loginFailed": "Login failed. Please try again.",
-  "unexpectedError": "An unexpected error occurred:",
   "couldNotLoadLanguages": "Could not load languages. Using a default list.",
   "passwordMinLength": "Password must be at least 6 characters",
   "passwordsDoNotMatch": "Passwords do not match",
@@ -541,5 +540,13 @@
   "appleSignInFailed": "Apple sign-in failed.",
   "appleSignInUnavailable": "Apple sign-in is not available in this build.",
   "appleSignInCanceled": "Apple sign-in was canceled.",
-  "websiteLabel": "Website:"
+  "websiteLabel": "Website:",
+  "requestErrorTimeout": "The server took too long to respond. Please try again.",
+  "requestErrorNoConnection": "No connection. Please check your internet connection.",
+  "requestErrorServer": "The server has a problem. Please try again later.",
+  "requestErrorSignIn": "Please sign in again.",
+  "requestErrorFreeWordLimit": "You have reached the free plan limit for saved words.",
+  "requestErrorTooManyRequests": "Too many requests. Please try again later.",
+  "requestErrorTooManySignIns": "Too many failed sign-in attempts. Please try again later.",
+  "requestErrorGeneral": "Something went wrong. Please try again."
 }

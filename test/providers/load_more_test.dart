@@ -148,7 +148,7 @@ class _Harness<T> {
   final int Function(T) idOf;
   final List<T> Function() loaded;
   final bool Function() canLoadMore;
-  final String? Function() error;
+  final Object? Function() error;
   final Future<void> Function({bool loadMore}) fetch;
 
   List<int> get loadedIds => loaded().map(idOf).toList();

@@ -61,6 +61,10 @@ class ApiConstants {
   static const int explanationModelsExhaustedErrorCode = 40901;
   static const int freeWordCapReachedErrorCode = 42901;
   static const int appleVerificationFailedErrorCode = 42902;
+  static const int lookupRateLimitErrorCode = 42903;
+  static const int storyGenerationRateLimitErrorCode = 42904;
+  static const int addWordRateLimitErrorCode = 42905;
+  static const int failedLoginLimitErrorCode = 42906;
 
   // ======================
   // HTTP HEADERS

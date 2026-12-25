@@ -163,7 +163,6 @@
   "pleaseEnterValidEmail": "有効なメールを入力してください",
   "pleaseEnterPassword": "パスワードを入力してください",
   "loginFailed": "ログインに失敗しました。もう一度お試しください。",
-  "unexpectedError": "予期しないエラーが発生しました：",
   "couldNotLoadLanguages": "言語を読み込めませんでした。デフォルトのリストを使用します。",
   "passwordMinLength": "パスワードは6文字以上である必要があります",
   "passwordsDoNotMatch": "パスワードが一致しません",
@@ -474,5 +473,13 @@
   "appleSignInFailed": "Apple ログインに失敗しました。",
   "appleSignInUnavailable": "このビルドでは Apple ログインを利用できません。",
   "appleSignInCanceled": "Apple ログインをキャンセルしました。",
-  "websiteLabel": "ウェブサイト："
+  "websiteLabel": "ウェブサイト：",
+  "requestErrorTimeout": "サーバーの応答に時間がかかりすぎています。もう一度お試しください。",
+  "requestErrorNoConnection": "接続できません。インターネット接続を確認してください。",
+  "requestErrorServer": "サーバーで問題が発生しています。しばらくしてからお試しください。",
+  "requestErrorSignIn": "もう一度ログインしてください。",
+  "requestErrorFreeWordLimit": "無料プランで保存できる単語数の上限に達しました。",
+  "requestErrorTooManyRequests": "リクエストが多すぎます。しばらくしてからお試しください。",
+  "requestErrorTooManySignIns": "ログインの失敗回数が多すぎます。しばらくしてからお試しください。",
+  "requestErrorGeneral": "問題が発生しました。もう一度お試しください。"
 }

@@ -402,7 +402,16 @@ void main() {
         final result = await provider.addNewWord('test');
 
         expect(result, isNull);
-        expect(provider.addError, contains('taking longer than expected'));
+        expect(
+          provider.addError,
+          isA<NetworkException>()
+              .having((e) => e.kind, 'kind', NetworkFailureKind.timeout)
+              .having(
+                (e) => e.message,
+                'message',
+                contains('taking longer than expected'),
+              ),
+        );
         expect(provider.isLoadingAdd, isFalse);
         // maxAddWordRetries pending polls on top of the initial request.
         verify(mockService.addWordRaw(any)).called(4);

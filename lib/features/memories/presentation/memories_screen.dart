@@ -12,6 +12,7 @@ import 'package:new_words/common/widgets/state_message.dart';
 import 'package:new_words/theme/new_words_theme.dart';
 import 'package:new_words/services/content_report_service.dart';
 import 'package:new_words/services/legal_link_launcher.dart';
+import 'package:new_words/utils/error_text.dart';
 import 'package:new_words/utils/timezone_helper.dart';
 
 class MemoriesScreen extends StatefulWidget {
@@ -112,7 +113,10 @@ class _MemoriesScreenState extends State<MemoriesScreen> {
       return _buildMessage(
         StateMessage(
           title: AppLocalizations.of(context)!.failedToLoadMemories,
-          subtitle: provider.memoriesError,
+          subtitle: errorText(
+            AppLocalizations.of(context)!,
+            provider.memoriesError,
+          ),
           variant: StateMessageVariant.error,
           action: ElevatedButton(
             onPressed: _refreshMemories,

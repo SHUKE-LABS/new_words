@@ -64,14 +64,16 @@ class VocabularyProvider extends AuthAwareProvider {
   bool _isRefreshing = false;
   bool get isRefreshing => _isRefreshing;
 
-  String? _listError;
-  String? get listError => _listError;
+  Object? _listError;
+  Object? get listError => _listError;
 
-  String? _addError;
-  String? get addError => _addError;
+  Object? _addError;
+  Object? get addError => _addError;
 
-  int? _addErrorCode;
-  int? get addErrorCode => _addErrorCode;
+  int? get addErrorCode => switch (_addError) {
+    ServiceException(:final errorCode) => errorCode,
+    _ => null,
+  };
 
   int _totalWords = 0;
   final int _pageSize = AppConfig.pageSize; // Get page size from AppConfig
@@ -104,10 +106,8 @@ class VocabularyProvider extends AuthAwareProvider {
         _words = pageData.dataList;
         _totalWords = pageData.totalCount;
       }
-    } on ServiceException catch (e) {
-      _listError = e.message;
     } catch (e) {
-      _listError = e.toString();
+      _listError = e;
     } finally {
       _isLoadingList = false;
       notifyListeners();
@@ -124,7 +124,6 @@ class VocabularyProvider extends AuthAwareProvider {
 
     _isLoadingAdd = true;
     _addError = null;
-    _addErrorCode = null;
     notifyListeners();
 
     final session = UserSession();
@@ -132,13 +131,13 @@ class VocabularyProvider extends AuthAwareProvider {
     final nativeLanguage = session.nativeLanguage;
 
     if (learningLanguage == null || learningLanguage.isEmpty) {
-      _addError = "Learning language not set.";
+      _addError = const DataException('Learning language not set.');
       _isLoadingAdd = false;
       notifyListeners();
       return null;
     }
     if (nativeLanguage == null || nativeLanguage.isEmpty) {
-      _addError = "Native language not set.";
+      _addError = const DataException('Native language not set.');
       _isLoadingAdd = false;
       notifyListeners();
       return null;
@@ -180,12 +179,8 @@ class VocabularyProvider extends AuthAwareProvider {
         await fetchWords(loadMore: false);
       }
       return newWord;
-    } on ServiceException catch (e) {
-      _addError = e.message;
-      _addErrorCode = e.errorCode;
     } catch (e) {
-      _addError = e.toString();
-      _addErrorCode = null;
+      _addError = e;
     } finally {
       _isLoadingAdd = false;
       if (!_isDisposed) notifyListeners();
@@ -200,10 +195,10 @@ class VocabularyProvider extends AuthAwareProvider {
     final nativeLanguage = session.nativeLanguage;
 
     if (learningLanguage == null || learningLanguage.isEmpty) {
-      throw const ApiBusinessException('Learning language not set.');
+      throw const DataException('Learning language not set.');
     }
     if (nativeLanguage == null || nativeLanguage.isEmpty) {
-      throw const ApiBusinessException('Native language not set.');
+      throw const DataException('Native language not set.');
     }
 
     final request = AddWordRequest(
@@ -227,13 +222,13 @@ class VocabularyProvider extends AuthAwareProvider {
 
     for (var attempt = 0; attempt <= maxAddWordRetries; attempt++) {
       if (_isDisposed) {
-        throw const ApiBusinessException('Add word cancelled.');
+        throw const DataException('Add word cancelled.');
       }
 
       final payload = await _vocabularyService.addWordRaw(request);
 
       if (_isDisposed) {
-        throw const ApiBusinessException('Add word cancelled.');
+        throw const DataException('Add word cancelled.');
       }
 
       if (payload['status'] != 1) {
@@ -252,8 +247,9 @@ class VocabularyProvider extends AuthAwareProvider {
               : Duration(milliseconds: nextDelayMs);
     }
 
-    throw const ApiBusinessException(
+    throw const NetworkException(
       'Explanation is taking longer than expected. Please try again.',
+      kind: NetworkFailureKind.timeout,
     );
   }
 
@@ -281,7 +277,9 @@ class VocabularyProvider extends AuthAwareProvider {
   );
 
   Future<RefreshResult> refreshExplanation(WordExplanation explanation) async {
-    if (_isRefreshing) return RefreshResult.error('Already refreshing');
+    if (_isRefreshing) {
+      return RefreshResult.error(const DataException('Already refreshing'));
+    }
 
     _isRefreshing = true;
     notifyListeners();
@@ -290,12 +288,14 @@ class VocabularyProvider extends AuthAwareProvider {
       final result = await _vocabularyService.refreshExplanation(explanation);
 
       if (!result.wasUpdated) {
-        // No refresh was needed - use backend message
+        // No refresh was needed - the backend says why
         _isRefreshing = false;
         notifyListeners();
         return RefreshResult.noUpdate(
-          result.message ?? 'No update needed',
-          errorCode: result.errorCode,
+          ApiBusinessException(
+            result.message ?? 'No update needed',
+            backendErrorCode: result.errorCode,
+          ),
         );
       }
 
@@ -310,16 +310,10 @@ class VocabularyProvider extends AuthAwareProvider {
       _isRefreshing = false;
       notifyListeners();
       return RefreshResult.success(result.explanation!);
-    } on ServiceException catch (e) {
-      _isRefreshing = false;
-      notifyListeners();
-      return RefreshResult.error(e.message);
     } catch (e) {
       _isRefreshing = false;
       notifyListeners();
-      return RefreshResult.error(
-        'Failed to refresh explanation: ${e.toString()}',
-      );
+      return RefreshResult.error(e);
     }
   }
 
@@ -426,7 +420,6 @@ class VocabularyProvider extends AuthAwareProvider {
     _isRefreshing = false;
     _listError = null;
     _addError = null;
-    _addErrorCode = null;
     _totalWords = 0;
     // Force immediate UI update
     notifyListeners();
@@ -443,34 +436,27 @@ class VocabularyProvider extends AuthAwareProvider {
 class RefreshResult {
   final bool isSuccess;
   final bool wasUpdated;
-  final String message;
   final WordExplanation? updatedExplanation;
 
-  /// Backend business error code that explains why nothing was updated.
-  final int? errorCode;
+  /// Why nothing was updated. Null after an update.
+  final Object? error;
 
   RefreshResult._(
     this.isSuccess,
-    this.wasUpdated,
-    this.message,
-    this.updatedExplanation, {
-    this.errorCode,
+    this.wasUpdated, {
+    this.updatedExplanation,
+    this.error,
   });
 
   factory RefreshResult.success(WordExplanation explanation) {
-    return RefreshResult._(
-      true,
-      true,
-      'Explanation refreshed successfully',
-      explanation,
-    );
+    return RefreshResult._(true, true, updatedExplanation: explanation);
   }
 
-  factory RefreshResult.noUpdate(String message, {int? errorCode}) {
-    return RefreshResult._(true, false, message, null, errorCode: errorCode);
+  factory RefreshResult.noUpdate(ApiBusinessException reason) {
+    return RefreshResult._(true, false, error: reason);
   }
 
-  factory RefreshResult.error(String message) {
-    return RefreshResult._(false, false, message, null);
+  factory RefreshResult.error(Object error) {
+    return RefreshResult._(false, false, error: error);
   }
 }

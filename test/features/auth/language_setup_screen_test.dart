@@ -164,7 +164,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(LanguageSetupScreen), findsOneWidget);
-      expect(find.textContaining('offline'), findsOneWidget);
+      expect(
+        find.textContaining('Something went wrong. Please try again.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('the only other way out is signing out', (tester) async {

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:new_words/common/foundation/service_exceptions.dart';
 import 'package:new_words/entities/story.dart';
 import 'package:new_words/features/stories/presentation/widgets/story_list.dart';
 import 'package:new_words/generated/app_localizations.dart';
@@ -50,7 +51,7 @@ void main() {
         StoryList(
           stories: const [],
           isLoading: false,
-          error: 'backend unavailable',
+          error: const ApiBusinessException('backend unavailable'),
           canLoadMore: false,
           onRefresh: () async => refreshCount++,
           onLoadMore: () {},
