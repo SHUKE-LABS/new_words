@@ -1,0 +1,111 @@
+{
+  "nativeLanguage": "en",
+  "learningLanguage": "es",
+  "headings": {
+    "meanings": "Meanings",
+    "examples": "Examples",
+    "related": "Related words",
+    "culture": "Culture"
+  },
+  "explanations": {
+    "sobremesa": {
+      "ipa": "so.βɾeˈme.sa",
+      "meanings": [
+        ["Talking after a meal", "The time you stay at the table after eating, chatting with family or friends. It can last longer than the meal itself."],
+        ["Early afternoon", "On Spanish TV and radio, the slot right after lunch."]
+      ],
+      "examples": [
+        ["La sobremesa duró hasta las seis.", "We sat talking after lunch until six."],
+        ["En mi casa, la sobremesa es sagrada.", "At home, the after-meal chat is sacred."],
+        ["Nos quedamos de sobremesa con un café.", "We stayed at the table over a coffee."]
+      ],
+      "related": [
+        ["merendar", "to have an afternoon snack", "Los niños meriendan a las cinco."],
+        ["tertulia", "a regular, relaxed get-together to talk", "Los jueves hay tertulia en el bar."],
+        ["charlar", "to chat", "Charlamos toda la tarde."],
+        ["la siesta", "a nap after lunch", "Hoy no hay tiempo para la siesta."]
+      ],
+      "culture": "In Spain nobody rushes you out after lunch. The waiter brings the bill only when you ask for it, and a Sunday sobremesa can run until evening."
+    },
+    "antojo": {
+      "ipa": "anˈto.xo",
+      "meanings": [["A sudden craving", "A strong wish for something, most often food."]],
+      "examples": [["Tengo antojo de churros.", "I'm craving churros."]]
+    },
+    "madrugar": {
+      "ipa": "ma.ðɾuˈɣaɾ",
+      "meanings": [["Get up very early", "To get up before sunrise, often for work or a trip."]],
+      "examples": [
+        ["Mañana tengo que madrugar.", "I have to get up really early tomorrow."],
+        ["No me gusta madrugar los domingos.", "I don't like getting up early on Sundays."],
+        ["Madrugamos para ver salir el sol.", "We got up early to see the sunrise."]
+      ],
+      "related": [
+        ["la madrugada", "the small hours, after midnight", "Llegó a las tres de la madrugada."],
+        ["trasnochar", "to stay up late", "Anoche trasnochamos viendo una serie."],
+        ["el despertador", "alarm clock", "El despertador suena a las cinco."],
+        ["tener sueño", "to be sleepy", "Hoy tengo mucho sueño."]
+      ],
+      "culture": "A well-known saying goes: \"A quien madruga, Dios le ayuda\", close to \"The early bird catches the worm\"."
+    },
+    "friolero": {
+      "ipa": "fɾjoˈle.ɾo",
+      "meanings": [["Feels the cold easily", "Someone who is cold when everyone else is fine."]],
+      "examples": [["Mi padre es muy friolero.", "My dad really feels the cold."]]
+    },
+    "cuaderno": {
+      "ipa": "kwaˈðeɾ.no",
+      "meanings": [["Notebook", "A book of blank or lined pages for writing in."]],
+      "examples": [["Escribió las palabras en su cuaderno.", "She wrote the words in her notebook."]]
+    }
+  },
+  "wordList": [
+    ["sobremesa", "2026-12-27T21:40", "**Sobremesa**: time spent talking at the table after a meal.\n\nExample: La sobremesa duró hasta las seis."],
+    ["antojo", "2026-12-27T13:05", "**Antojo**: a sudden craving.\n\nExample: Tengo antojo de churros."],
+    ["despistado", "2026-12-26T18:30", "**Despistado**: absent-minded, a bit lost.\n\nExample: Soy muy despistado con las llaves."],
+    ["madrugar", "2026-12-26T07:12", "**Madrugar**: to get up very early.\n\nExample: Mañana tengo que madrugar."],
+    ["friolero", "2026-12-24T22:15", "**Friolero**: someone who feels the cold easily.\n\nExample: Mi padre es muy friolero."],
+    ["estrenar", "2026-12-24T10:48", "**Estrenar**: to use or wear something for the first time.\n\nExample: Hoy estreno zapatos."],
+    ["aprovechar", "2026-12-21T16:02", "**Aprovechar**: to make the most of.\n\nExample: Aprovecha el sol."],
+    ["tertulia", "2026-12-19T20:26", "**Tertulia**: a regular get-together.\n\nExample: Los jueves hay tertulia en el bar."],
+    ["merendar", "2026-12-19T17:10", "**Merendar**: to have an afternoon snack.\n\nExample: Merendamos a las cinco."],
+    ["agobiado", "2026-12-11T09:33", "**Agobiado**: overwhelmed.\n\nExample: Estoy agobiado con los exámenes."],
+    ["pillar", "2026-12-10T19:51", "**Pillar**: to catch, to get.\n\nExample: No he pillado el chiste."]
+  ],
+  "newWord": "ojalá",
+  "stories": [
+    {
+      "createdAt": "2026-12-27T22:00",
+      "words": ["madrugar", "friolero", "antojo", "sobremesa", "despistado"],
+      "content": "El domingo, Lucía quiso __madrugar__ (get up early) para ver el mar. Era muy __friolera__ (feels the cold easily), así que llevó dos jerséis. En la playa sintió un __antojo__ (craving) de churros y compró una bolsa enorme. Después de comer, la __sobremesa__ (talk after a meal) con sus amigos duró tres horas. Tan __despistada__ (absent-minded) estaba que dejó las llaves en la arena. Volvieron a buscarlas con el móvil como **linterna** (torch). Al final las encontró un perro, que no quería devolverlas. Lucía se rio: \"Por lo menos hoy he madrugado para algo.\" Ya en casa, cansada y feliz, escribió en su cuaderno las palabras del día."
+    },
+    {
+      "createdAt": "2026-12-20T22:00",
+      "read": true,
+      "words": ["estrenar", "aprovechar", "tertulia", "merendar", "charlar"],
+      "content": "Marta quiso __estrenar__ (use for the first time) su bici nueva y __aprovechar__ (make the most of) el buen tiempo. Fue al centro a __merendar__ (have a snack) y se quedó a __charlar__ (chat) en la __tertulia__ (get-together) del café."
+    },
+    {
+      "createdAt": "2026-12-12T22:00",
+      "read": true,
+      "words": ["pillar", "agobiado", "tardar", "quedar", "atasco"],
+      "content": "Nadie en la oficina sabía por qué Andrés siempre llegaba tarde. Decía que un __atasco__ (traffic jam) le hacía __tardar__ (take a long time) una hora, y siempre parecía __agobiado__ (overwhelmed)."
+    },
+    {
+      "createdAt": "2026-12-05T22:00",
+      "read": true,
+      "words": ["mudanza", "vecino", "ruido", "enchufe", "bombilla"],
+      "content": "El día de la __mudanza__ (house move), Pablo subió doce cajas por la escalera. Su __vecino__ (neighbour) oyó tanto __ruido__ (noise) que salió a ayudarle."
+    },
+    {
+      "createdAt": "2026-11-28T22:00",
+      "read": true,
+      "words": ["receta", "cuchara", "probar", "soso", "picante"],
+      "content": "La abuela de Inés nunca escribía una __receta__ (recipe). Decía que bastaba con __probar__ (taste) la sopa con una __cuchara__ (spoon) de madera."
+    }
+  ],
+  "lookupWord": "cuaderno",
+  "listenAnswer": "antojo",
+  "speak": {"sentenceWith": "sobremesa", "heard": "después de comer la sobremesa con sus amigos duró horas"},
+  "review": {"before": ["antojo", "friolero"], "word": "madrugar", "total": 12}
+}

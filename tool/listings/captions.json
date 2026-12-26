@@ -1,0 +1,22 @@
+{
+  "en": {
+    "add-word": "Met a new word? Add it in seconds.",
+    "word-list": "Every word you saved, in one place.",
+    "explanation": "Explained in your own language.",
+    "story": "A short story, written from your words.",
+    "stories": "Five new words, one new story.",
+    "listen": "Hear it, then type the missing word.",
+    "review": "Words come back before you forget them.",
+    "speak": "Say it back. See what was heard."
+  },
+  "zh": {
+    "add-word": "遇到生词？几秒钟就加上",
+    "word-list": "存过的词，全都在这里",
+    "explanation": "用你的母语讲明白",
+    "story": "一篇短故事，用你的生词写成",
+    "stories": "攒够五个新词，就有一篇新故事",
+    "listen": "听一句，填上缺的那个词",
+    "review": "快忘的时候，词会回来",
+    "speak": "跟着说，看它听出了什么"
+  }
+}

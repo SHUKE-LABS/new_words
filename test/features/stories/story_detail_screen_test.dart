@@ -631,11 +631,21 @@ void main() {
           Duration.millisecondsPerSecond;
       expect((now - readAt!).abs(), lessThanOrEqualTo(2));
 
-      final expectedDate = DateFormat(
-        "MMM d, yyyy 'at' h:mm a",
-      ).format(DateTime.fromMillisecondsSinceEpoch(readAt * 1000));
+      final expectedDate = DateFormat.yMMMd('en')
+          .add_jm()
+          .format(DateTime.fromMillisecondsSinceEpoch(readAt * 1000));
       final l10n = AppLocalizations.of(tester.element(find.byType(Scaffold)))!;
       expect(find.text(l10n.readAt(expectedDate)), findsOneWidget);
+    });
+
+    testWidgets('shows the dates in the interface language', (tester) async {
+      await pumpScreen(
+        tester,
+        storyWith('She waited.', firstReadAt: 1700000000),
+        locale: const Locale('zh'),
+      );
+
+      expect(find.textContaining(RegExp(r'2023年11月1[45]日 \d')), findsWidgets);
     });
 
     testWidgets('reverts the optimistic read when marking fails', (

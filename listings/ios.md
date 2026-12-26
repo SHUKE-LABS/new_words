@@ -1,36 +1,53 @@
 # iOS App Store listing
 
-## Store fields
+## English (en-US)
 
-- App name: New Words
-- Subtitle: Build a lasting vocabulary
-- Promotional text: Turn the words you meet into words you remember with explanations, review, practice, and stories.
-- Keywords: vocabulary, language learning, spaced repetition, flashcards, stories, pronunciation
-- Support URL: https://newwords.shukebeta.com
-- Privacy Policy URL: https://newwords.shukebeta.com/privacy-policy
+- App name: New Words: Vocabulary Builder
+- Subtitle: Keep every word you meet
+- Promotional text: Met a word you don't know? Save it. Then meet it again in a story written from your words.
+- Keywords: vocab,flashcards,stories,spaced repetition,english,reading,dictation,esl,learn,language,phrases
 
 ### Description
 
-New Words helps language learners turn fleeting encounters into vocabulary they can use.
+Met a word you don't know? Save it. You never pay to see it again.
 
-Save a word as you meet it. New Words pairs it with an AI-generated explanation, examples, and pronunciation so the context stays close to the word.
+It's explained in your own language, with examples.
+Then it turns up in a short story written from your words.
+Hear it, type it, say it back.
+It returns just as you're about to forget.
 
-Review at the right time. Spaced-repetition memories bring due words back for focused review. See your progress, revisit saved words, and practise a little every day.
+500 words free, no time limit. Premium (monthly or yearly, renews until you cancel) only removes the limit. Your words stay either way.
+AI writes the explanations and stories and can be wrong; tap Report if so. Other learners can read your stories in Discover, without your name. Needs an account and internet.
+Privacy: https://newwords.shukebeta.com/privacy-policy
+Terms: https://shukelabs.com/newwords/terms/
 
-Learn through stories. Generate short stories from your recent vocabulary, then read, listen, or practise speaking sentence by sentence. Read aloud uses your device's text-to-speech. Speaking practice uses the platform speech recognizer and needs microphone access.
+## 简体中文 (zh-Hans)
 
-Built for your routine:
+- App name: New Words 生词本：用故事记单词
+- Subtitle: 遇到的生词，一个都不丢
+- Promotional text: 碰见生词，存下来。改天，在用你的生词写成的小故事里再遇见它。
+- Keywords: 背单词,英语,词汇,单词本,阅读,听写,复习,口语,学英语,外语,英文
 
-- Add and organise the words you encounter.
-- Read explanations, examples, and pronunciation help.
-- Review words with a daily memory queue.
-- Generate stories that use your saved vocabulary.
-- Read, listen, and practise speaking from a story.
-- Choose from seven interface languages.
+### Description
 
-Your words and generated learning content sync with your account. An internet connection is needed for account-backed features. New Words is designed for learners who want to move from “I have seen this word” to “I can use it.”
+碰见生词，存下来。存过的词，看它永远不收钱。
 
-### App Review notes
+用你的母语讲明白，配上例句。
+再拿你的生词，写成一篇小故事给你读。
+听一听，写一写，说一说。
+快忘的时候，它会回来。
+
+前 500 个词免费，不限时间。高级版（按月或按年，自动续费，可随时取消）只是去掉这个上限。订不订，你的词都在。
+释义和故事由 AI 写成，难免有错，见错请点“举报”。你的故事会出现在“发现”里给别的学习者看，不带你的名字。需要账号和网络。
+隐私政策：https://newwords.shukebeta.com/privacy-policy
+使用条款：https://shukelabs.com/newwords/terms/
+
+## Both languages
+
+- Support URL: https://newwords.shukebeta.com
+- Privacy Policy URL: https://newwords.shukebeta.com/privacy-policy
+
+## App Review notes
 
 - Demo account: the operator must provide a review account email and password in App Store Connect; credentials are intentionally not committed to this repository.
 - Review path: launch New Words → enter the supplied email and password → tap Login → use the New Words, Memories, and Stories sections.

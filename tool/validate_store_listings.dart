@@ -1,61 +1,39 @@
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
+/// Store limits in characters, except the App Store keywords: Apple counts
+/// those in bytes.
 const _limits = <String, Map<String, int>>{
-  'iOS': {
+  'listings/ios.md': {
     'App name': 30,
     'Subtitle': 30,
     'Promotional text': 170,
-    'Description': 4000,
     'Keywords': 100,
+    'Description': 4000,
   },
-  'Play': {'App name': 30, 'Short description': 80, 'Full description': 4000},
+  'listings/play.md': {
+    'App name': 30,
+    'Short description': 80,
+    'Full description': 4000,
+  },
 };
+const _sections = {'Description', 'Full description'};
+const _languages = {'en': 'English', 'zh': '简体中文'};
 
-const _playPhoneScreenshotNames = [
-  'play-phone-stories.png',
-  'play-phone-vocabulary.png',
-  'play-phone-word-detail.png',
-];
-const _playPhoneWidth = 1080;
-const _playPhoneHeight = 1920;
+const _screenshotDir = 'listings/screenshots';
+
+/// Google Play takes any 9:16 image from 1080x1920 up; Apple wants exact sizes.
+const _screenshotSizes = {
+  'iphone-6.9': (1320, 2868),
+  'ipad-13': (2064, 2752),
+  'play-phone': (1296, 2304),
+};
 
 void main() {
   final errors = <String>[];
-  final files = <String, File>{
-    'iOS': File('listings/ios.md'),
-    'Play': File('listings/play.md'),
-  };
-
-  for (final entry in files.entries) {
-    final platform = entry.key;
-    final file = entry.value;
-    if (!file.existsSync()) {
-      errors.add('$platform: missing ${file.path}');
-      continue;
-    }
-
-    final source = file.readAsStringSync();
-    for (final limit in _limits[platform]!.entries) {
-      final value =
-          limit.key == 'Description' || limit.key == 'Full description'
-              ? _section(source, limit.key)
-              : _field(source, limit.key);
-      if (value == null || value.trim().isEmpty) {
-        errors.add('$platform: missing ${limit.key}');
-        continue;
-      }
-
-      final count = value.runes.length;
-      stdout.writeln('$platform ${limit.key}: $count/${limit.value}');
-      if (count > limit.value) {
-        errors.add(
-          '$platform: ${limit.key} is $count characters; maximum is ${limit.value}',
-        );
-      }
-    }
-  }
-
-  _validatePlayPhoneScreenshots(errors);
+  _validateTexts(errors);
+  _validateScreenshots(errors);
 
   if (errors.isNotEmpty) {
     stderr.writeln('Store listing validation failed:');
@@ -64,74 +42,107 @@ void main() {
     }
     exitCode = 1;
   } else {
-    stdout.writeln('Store listing character limits passed.');
+    stdout.writeln('Store listing texts and screenshots passed.');
   }
 }
 
-void _validatePlayPhoneScreenshots(List<String> errors) {
-  for (final name in _playPhoneScreenshotNames) {
-    final file = File('listings/screenshots/$name');
+void _validateTexts(List<String> errors) {
+  for (final MapEntry(key: path, value: limits) in _limits.entries) {
+    final file = File(path);
     if (!file.existsSync()) {
-      errors.add('Play screenshot: missing ${file.path}');
+      errors.add('missing $path');
       continue;
     }
+    final source = file.readAsStringSync();
 
-    final dimensions = _readPngDimensions(file);
-    if (dimensions == null) {
-      errors.add('Play screenshot: ${file.path} is not a readable PNG');
-      continue;
-    }
+    for (final language in _languages.values) {
+      final listing = _section(source, '## $language');
+      for (final MapEntry(key: label, value: limit) in limits.entries) {
+        final name = '$path $language $label';
+        final value = listing == null
+            ? null
+            : _sections.contains(label)
+            ? _section(listing, '### $label')
+            : _field(listing, label);
+        if (value == null || value.isEmpty) {
+          errors.add('$name is missing');
+          continue;
+        }
 
-    final width = dimensions.$1;
-    final height = dimensions.$2;
-    stdout.writeln('Play screenshot ${file.path}: ${width}x$height');
-    if (width != _playPhoneWidth || height != _playPhoneHeight) {
-      errors.add(
-        'Play screenshot: ${file.path} is ${width}x$height; '
-        'expected ${_playPhoneWidth}x$_playPhoneHeight',
-      );
-    }
-
-    final longSide = width > height ? width : height;
-    final shortSide = width > height ? height : width;
-    if (longSide > shortSide * 2) {
-      errors.add(
-        'Play screenshot: ${file.path} ratio exceeds 2:1 '
-        '(${longSide}/${shortSide})',
-      );
+        final inBytes = label == 'Keywords';
+        final count = inBytes ? utf8.encode(value).length : value.runes.length;
+        final unit = inBytes ? 'bytes' : 'characters';
+        stdout.writeln('$name: $count/$limit $unit');
+        if (count > limit) {
+          errors.add('$name is $count $unit; maximum is $limit');
+        }
+      }
     }
   }
 }
 
-(int, int)? _readPngDimensions(File file) {
-  try {
-    final bytes = file.readAsBytesSync();
-    const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-    if (bytes.length < 24) return null;
-    for (var index = 0; index < signature.length; index++) {
-      if (bytes[index] != signature[index]) return null;
-    }
-    if (bytes[12] != 0x49 ||
-        bytes[13] != 0x48 ||
-        bytes[14] != 0x44 ||
-        bytes[15] != 0x52) {
-      return null;
-    }
+void _validateScreenshots(List<String> errors) {
+  final captions =
+      jsonDecode(File('tool/listings/captions.json').readAsStringSync())
+          as Map<String, dynamic>;
+  final expected = {
+    for (final MapEntry(key: device, value: size) in _screenshotSizes.entries)
+      for (final language in _languages.keys)
+        for (final (index, scene) in (captions[language] as Map).keys.indexed)
+          '$device-$language-${index + 1}-$scene.png': size,
+  };
+  final found = {
+    for (final file in Directory(_screenshotDir).listSync())
+      if (file.path.endsWith('.png')) file.uri.pathSegments.last,
+  };
 
-    final width = _readUint32(bytes, 16);
-    final height = _readUint32(bytes, 20);
-    if (width == 0 || height == 0) return null;
-    return (width, height);
-  } on FileSystemException {
-    return null;
+  for (final name in found.difference(expected.keys.toSet())) {
+    errors.add('$_screenshotDir/$name does not belong to the listing');
   }
+  for (final MapEntry(key: name, value: size) in expected.entries) {
+    if (!found.contains(name)) {
+      errors.add('$_screenshotDir/$name is missing');
+      continue;
+    }
+    final png = _readPng(File('$_screenshotDir/$name'));
+    if (png == null) {
+      errors.add('$_screenshotDir/$name is not a readable PNG');
+      continue;
+    }
+    if (png.size != size) {
+      errors.add('$_screenshotDir/$name is ${png.size}; expected $size');
+    }
+    if (png.hasAlpha) {
+      errors.add('$_screenshotDir/$name has an alpha channel');
+    }
+  }
+  stdout.writeln(
+    'Screenshots: ${found.length} found, ${expected.length} expected',
+  );
 }
 
-int _readUint32(List<int> bytes, int offset) {
-  return (bytes[offset] << 24) |
-      (bytes[offset + 1] << 16) |
-      (bytes[offset + 2] << 8) |
-      bytes[offset + 3];
+/// Reads the size and transparency from the PNG's chunks.
+({(int, int) size, bool hasAlpha})? _readPng(File file) {
+  const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+  const headerEnd = 33;
+  final bytes = file.readAsBytesSync();
+  if (bytes.length < headerEnd) return null;
+  for (var index = 0; index < signature.length; index++) {
+    if (bytes[index] != signature[index]) return null;
+  }
+  final data = ByteData.sublistView(bytes);
+  if (latin1.decode(bytes.sublist(12, 16)) != 'IHDR') return null;
+
+  // Colour types 4 and 6 have an alpha channel. A tRNS chunk, which comes
+  // before the first IDAT, makes the other types transparent.
+  var hasAlpha = bytes[25] == 4 || bytes[25] == 6;
+  for (var offset = headerEnd; offset + 8 <= bytes.length;) {
+    final type = latin1.decode(bytes.sublist(offset + 4, offset + 8));
+    if (type == 'IDAT') break;
+    if (type == 'tRNS') hasAlpha = true;
+    offset += data.getUint32(offset) + 12;
+  }
+  return (size: (data.getUint32(16), data.getUint32(20)), hasAlpha: hasAlpha);
 }
 
 String? _field(String source, String label) {
@@ -142,18 +153,13 @@ String? _field(String source, String label) {
   return pattern.firstMatch(source)?.group(1);
 }
 
+/// The text under the first heading that starts with [heading], up to the next
+/// heading of the same or a higher level.
 String? _section(String source, String heading) {
-  final marker = '### $heading';
-  final start = source.indexOf(marker);
-  if (start < 0) return null;
-
-  final contentStart = source.indexOf('\n', start);
-  if (contentStart < 0) return null;
-
-  var end = source.length;
-  for (final nextMarker in ['\n### ', '\n## ']) {
-    final candidate = source.indexOf(nextMarker, contentStart + 1);
-    if (candidate >= 0 && candidate < end) end = candidate;
-  }
-  return source.substring(contentStart + 1, end).trim();
+  final level = heading.indexOf(' ');
+  final match = RegExp(
+    '^${RegExp.escape(heading)}.*\n((?:(?!#{1,$level} ).*\n?)*)',
+    multiLine: true,
+  ).firstMatch(source);
+  return match?.group(1)!.trim();
 }

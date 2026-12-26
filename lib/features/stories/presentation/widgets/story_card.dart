@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:new_words/entities/story.dart';
 import 'package:new_words/features/reporting/presentation/report_content_dialog.dart';
 import 'package:new_words/features/stories/presentation/story_detail_screen.dart';
@@ -7,7 +8,6 @@ import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/services/content_report_service.dart';
 import 'package:new_words/services/legal_link_launcher.dart';
 import 'package:new_words/theme/new_words_theme.dart';
-import 'package:new_words/utils/util.dart';
 
 class StoryCard extends StatelessWidget {
   final Story story;
@@ -162,9 +162,12 @@ class StoryCard extends StatelessWidget {
                           Icon(Icons.schedule, size: 16, color: colors.muted),
                           const SizedBox(width: 4),
                           Text(
-                            Util.formatUnixTimestampToLocalDate(
-                              story.createdAt,
-                              'MMM d, yyyy',
+                            DateFormat.yMMMd(
+                              Localizations.localeOf(context).toLanguageTag(),
+                            ).format(
+                              DateTime.fromMillisecondsSinceEpoch(
+                                story.createdAt * 1000,
+                              ),
                             ),
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: colors.muted,
