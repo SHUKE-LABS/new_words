@@ -36,6 +36,11 @@ bool isAppleSubscriptionPlatform(PlatformInfo platform) {
   return !platform.isWeb && (platform.isIOS || platform.isMacOS);
 }
 
+/// Whether subscriptions are sold through Google Play on this platform.
+bool isGooglePlaySubscriptionPlatform(PlatformInfo platform) {
+  return !platform.isWeb && platform.isAndroid;
+}
+
 class _RuntimePlatformInfo extends PlatformInfo {
   const _RuntimePlatformInfo();
 

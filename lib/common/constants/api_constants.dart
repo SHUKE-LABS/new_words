@@ -57,6 +57,7 @@ class ApiConstants {
   // Entitlement endpoints
   static const String entitlementStatus = '/Entitlement/Status';
   static const String entitlementVerifyApple = '/Entitlement/VerifyApple';
+  static const String entitlementVerifyGoogle = '/Entitlement/VerifyGoogle';
 
   // Backend business error codes
   static const int explanationModelsExhaustedErrorCode = 40901;
@@ -66,6 +67,7 @@ class ApiConstants {
   static const int storyGenerationRateLimitErrorCode = 42904;
   static const int addWordRateLimitErrorCode = 42905;
   static const int failedLoginLimitErrorCode = 42906;
+  static const int googleVerificationFailedErrorCode = 42907;
 
   // ======================
   // HTTP HEADERS
@@ -175,6 +177,7 @@ class ApiConstants {
     vocabularySwitchExplanation,
     entitlementStatus,
     entitlementVerifyApple,
+    entitlementVerifyGoogle,
   };
 
   /// Get all header names as a set for validation
@@ -243,6 +246,10 @@ class ApiConstants {
       vocabularyExplanations,
       vocabularySwitchExplanation,
     },
-    'entitlement': {entitlementStatus, entitlementVerifyApple},
+    'entitlement': {
+      entitlementStatus,
+      entitlementVerifyApple,
+      entitlementVerifyGoogle,
+    },
   };
 }

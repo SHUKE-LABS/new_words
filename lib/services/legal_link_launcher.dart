@@ -10,6 +10,9 @@ class UrlLauncherLegalLinkLauncher implements LegalLinkLauncher {
   static final Uri appleStandardEula = Uri.parse(
     'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/',
   );
+  static final Uri googlePlayTerms = Uri.parse(
+    'https://play.google.com/about/play-terms/',
+  );
 
   @override
   Future<bool> open(Uri uri) {

@@ -105,15 +105,6 @@ class MockSubscriptionService extends _i1.Mock
           as _i3.Future<List<_i6.PurchaseDetails>>);
 
   @override
-  _i3.Future<void> restorePurchases() =>
-      (super.noSuchMethod(
-            Invocation.method(#restorePurchases, []),
-            returnValue: _i3.Future<void>.value(),
-            returnValueForMissingStub: _i3.Future<void>.value(),
-          )
-          as _i3.Future<void>);
-
-  @override
   _i3.Future<List<_i6.PurchaseDetails>> getPastPurchases() =>
       (super.noSuchMethod(
             Invocation.method(#getPastPurchases, []),
@@ -122,6 +113,15 @@ class MockSubscriptionService extends _i1.Mock
             ),
           )
           as _i3.Future<List<_i6.PurchaseDetails>>);
+
+  @override
+  _i3.Future<void> restorePurchases() =>
+      (super.noSuchMethod(
+            Invocation.method(#restorePurchases, []),
+            returnValue: _i3.Future<void>.value(),
+            returnValueForMissingStub: _i3.Future<void>.value(),
+          )
+          as _i3.Future<void>);
 
   @override
   _i3.Future<void> completePurchase(_i6.PurchaseDetails? purchaseDetails) =>
@@ -166,6 +166,19 @@ class MockEntitlementService extends _i1.Mock
               _FakeEntitlementStatus_0(
                 this,
                 Invocation.method(#verifyApple, [transactionId]),
+              ),
+            ),
+          )
+          as _i3.Future<_i2.EntitlementStatus>);
+
+  @override
+  _i3.Future<_i2.EntitlementStatus> verifyGoogle(String? purchaseToken) =>
+      (super.noSuchMethod(
+            Invocation.method(#verifyGoogle, [purchaseToken]),
+            returnValue: _i3.Future<_i2.EntitlementStatus>.value(
+              _FakeEntitlementStatus_0(
+                this,
+                Invocation.method(#verifyGoogle, [purchaseToken]),
               ),
             ),
           )

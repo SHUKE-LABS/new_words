@@ -99,6 +99,46 @@ void main() {
     },
   );
 
+  test(
+    'VerifyGoogle posts the purchase token and parses the response',
+    () async {
+      when(
+        mockDio.post(
+          '/Entitlement/VerifyGoogle',
+          data: {'purchaseToken': 'play-token'},
+          queryParameters: anyNamed('queryParameters'),
+          options: anyNamed('options'),
+        ),
+      ).thenAnswer(
+        (_) async => Response<Map<String, dynamic>>(
+          data: {
+            'successful': true,
+            'data': {
+              'plan': 'premium',
+              'premiumExpiresAt': 1_704_153_600,
+              'savedWordCount': 9,
+              'wordCap': 500,
+            },
+          },
+          statusCode: 200,
+          requestOptions: RequestOptions(path: '/Entitlement/VerifyGoogle'),
+        ),
+      );
+
+      final response = await api.verifyGoogle('play-token');
+
+      expect(response.data!.isPremium, isTrue);
+      verify(
+        mockDio.post(
+          '/Entitlement/VerifyGoogle',
+          data: {'purchaseToken': 'play-token'},
+          queryParameters: anyNamed('queryParameters'),
+          options: anyNamed('options'),
+        ),
+      ).called(1);
+    },
+  );
+
   test('VerifyApple rejects a blank transaction ID before network access', () {
     expect(() => api.verifyApple('  '), throwsA(isA<DataException>()));
     verifyNever(

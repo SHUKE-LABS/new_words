@@ -31,6 +31,8 @@ Speaking practice uses your device's speech recognizer and needs microphone perm
 
 New Words requires an account and an internet connection for account-backed features. Your vocabulary and generated learning content are associated with your account so you can continue learning across sessions.
 
+New Words is free for up to 500 saved words. Premium removes the limit and is available as a monthly or yearly subscription. Payment is charged to your Google Play account and the subscription renews automatically until you cancel it in Google Play, under Payments & subscriptions > Subscriptions.
+
 ### Operator notes (not store copy)
 
-This draft is for the future Play listing. It does not claim Google Play purchase verification: the current client verifies Apple transactions only. Add Play billing details when a Play billing implementation is shipped.
+This draft is for the future Play listing. The Android app sells the subscriptions `premium_monthly` and `premium_yearly` through Google Play Billing. Create both in Play Console, each with one auto-renewing base plan. The app sends the Play purchase token to the backend (`/Entitlement/VerifyGoogle`) and acknowledges the purchase only after the backend accepts it; Google Play refunds a purchase that stays unacknowledged for three days. The backend needs its Google Play settings before the first sale, otherwise it refuses every purchase.

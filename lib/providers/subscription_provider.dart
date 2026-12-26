@@ -19,6 +19,7 @@ enum SubscriptionProviderErrorKind {
   platformUnavailable,
   purchaseFailed,
   cancelled,
+  pending,
 }
 
 class _EntitlementRefreshResult {
@@ -36,6 +37,7 @@ class SubscriptionProvider extends AuthAwareProvider {
   StreamSubscription<PurchaseResult>? _purchaseSubscription;
   Future<_EntitlementRefreshResult>? _refreshInFlight;
   Future<void>? _productLoadInFlight;
+  final Map<String, Future<EntitlementStatus>> _googleVerifications = {};
   bool _isDisposed = false;
 
   EntitlementStatus _subscriptionStatus = const EntitlementStatus.empty();
@@ -74,6 +76,8 @@ class SubscriptionProvider extends AuthAwareProvider {
   bool get isPurchasing => _isPurchasing;
   bool isPurchasingTier(SubscriptionTier tier) => _purchasingTier == tier;
   bool get isApplePlatform => isAppleSubscriptionPlatform(_platform);
+  bool get _canPurchase =>
+      isApplePlatform || isGooglePlaySubscriptionPlatform(_platform);
 
   bool get hasPremiumFeatures => _subscriptionStatus.hasPremiumFeatures;
 
@@ -123,7 +127,7 @@ class SubscriptionProvider extends AuthAwareProvider {
     if (_errorIsFromProductLoad) _setError(null);
     try {
       await _attachPurchaseListener();
-      if (!isApplePlatform || _isDisposed) return;
+      if (!_canPurchase || _isDisposed) return;
       _availableProducts = await _subscriptionService.getAvailableProducts();
     } catch (e) {
       if (_availableProducts.isNotEmpty) return;
@@ -182,29 +186,31 @@ class SubscriptionProvider extends AuthAwareProvider {
     PurchaseDetails? latestPurchase;
 
     try {
-      if (isApplePlatform) {
+      if (_canPurchase) {
         try {
-          final purchases = await _subscriptionService
-              .currentAppleEntitlements();
+          final purchases = isApplePlatform
+              ? await _subscriptionService.currentAppleEntitlements()
+              : await _subscriptionService.getPastPurchases();
           latestPurchase = SubscriptionService.latestAppleTransaction(
             purchases,
           );
           final purchase = latestPurchase;
-          final transactionId = purchase?.purchaseID;
-          if (purchase != null &&
-              (transactionId == null || transactionId.trim().isEmpty)) {
-            throw const ApiBusinessException(
-              'Apple entitlement did not include a transaction ID.',
-              backendErrorCode: ApiConstants.appleVerificationFailedErrorCode,
-            );
-          }
-          if (purchase != null && transactionId != null) {
-            verifiedStatus = await _entitlementService.verifyApple(
-              transactionId,
-            );
+          if (purchase != null) {
+            final proof = _proofOf(purchase);
+            if (proof == null) {
+              throw ApiBusinessException(
+                'The store purchase did not include a transaction ID.',
+                backendErrorCode: isApplePlatform
+                    ? ApiConstants.appleVerificationFailedErrorCode
+                    : ApiConstants.googleVerificationFailedErrorCode,
+              );
+            }
+            verifiedStatus = await _verify(proof);
             _applyBackendStatus(verifiedStatus);
             // Verification succeeded, so it is safe to finish the transaction.
             await _subscriptionService.completePurchase(purchase);
+            // An earlier "pending" or failed attempt is now resolved.
+            if (!isApplePlatform) _setError(null);
           }
         } catch (e) {
           refreshError = _asServiceException(e);
@@ -231,7 +237,7 @@ class SubscriptionProvider extends AuthAwareProvider {
 
   Future<void> purchaseSubscription(SubscriptionTier tier) async {
     if (_isPurchasing) return;
-    if (!isApplePlatform) {
+    if (!_canPurchase) {
       _setError(
         'Subscriptions are not available on this platform yet.',
         kind: SubscriptionProviderErrorKind.platformUnavailable,
@@ -252,7 +258,7 @@ class SubscriptionProvider extends AuthAwareProvider {
   }
 
   Future<void> restorePurchases() async {
-    if (!isApplePlatform) {
+    if (!_canPurchase) {
       _setError(
         'Subscriptions are not available on this platform yet.',
         kind: SubscriptionProviderErrorKind.platformUnavailable,
@@ -274,7 +280,9 @@ class SubscriptionProvider extends AuthAwareProvider {
     if (!result.success) {
       _setError(
         result.errorMessage,
-        kind: result.errorMessage == 'Purchase cancelled by user'
+        kind: result.isPending
+            ? SubscriptionProviderErrorKind.pending
+            : result.errorMessage == 'Purchase cancelled by user'
             ? SubscriptionProviderErrorKind.cancelled
             : SubscriptionProviderErrorKind.purchaseFailed,
       );
@@ -283,9 +291,9 @@ class SubscriptionProvider extends AuthAwareProvider {
     }
 
     final purchase = result.purchaseDetails;
-    final transactionId = purchase?.purchaseID;
-    if (!isApplePlatform || purchase == null || result.tier == null) {
-      if (purchase != null) {
+    final proof = purchase == null ? null : _proofOf(purchase);
+    if (purchase == null || result.tier == null || proof == null) {
+      if (purchase != null && isApplePlatform) {
         await _subscriptionService.completePurchase(purchase);
       }
       _setError(
@@ -295,18 +303,9 @@ class SubscriptionProvider extends AuthAwareProvider {
       _setPurchasing(false);
       return;
     }
-    if (transactionId == null || transactionId.trim().isEmpty) {
-      await _subscriptionService.completePurchase(purchase);
-      _setError(
-        'This purchase could not be verified.',
-        kind: SubscriptionProviderErrorKind.verificationFailed,
-      );
-      _setPurchasing(false);
-      return;
-    }
 
     try {
-      final status = await _entitlementService.verifyApple(transactionId);
+      final status = await _verify(proof);
       _applyBackendStatus(status);
       await _subscriptionService.completePurchase(purchase);
       _setError(null);
@@ -330,6 +329,30 @@ class SubscriptionProvider extends AuthAwareProvider {
     return ServiceExceptionFactory.fromException(error);
   }
 
+  /// What the backend checks: Apple's transaction ID or Play's purchase token.
+  String? _proofOf(PurchaseDetails purchase) {
+    final proof = isApplePlatform
+        ? purchase.purchaseID
+        : purchase.verificationData.serverVerificationData;
+    return proof == null || proof.trim().isEmpty ? null : proof;
+  }
+
+  /// Closing the Play purchase sheet resumes the app, so the purchase result
+  /// and the resume refresh verify the same token together. They share one
+  /// request.
+  Future<EntitlementStatus> _verify(String proof) {
+    if (isApplePlatform) return _entitlementService.verifyApple(proof);
+    return _googleVerifications[proof] ??= _entitlementService
+        .verifyGoogle(proof)
+        .whenComplete(() {
+          _googleVerifications.remove(proof);
+        });
+  }
+
+  /// Whether a rejected transaction can be finished. Never true for Google:
+  /// its code also covers a Play API outage and missing server configuration,
+  /// so the purchase stays unfinished and is verified again. Play refunds one
+  /// that is never finished.
   bool _isDefinitiveVerificationFailure(ServiceException error) {
     return error.errorCode == ApiConstants.appleVerificationFailedErrorCode;
   }
@@ -358,7 +381,9 @@ class SubscriptionProvider extends AuthAwareProvider {
     }
     final serviceError = _asServiceException(error);
     if (serviceError.errorCode ==
-        ApiConstants.appleVerificationFailedErrorCode) {
+            ApiConstants.appleVerificationFailedErrorCode ||
+        serviceError.errorCode ==
+            ApiConstants.googleVerificationFailedErrorCode) {
       _setError(
         serviceError.message,
         code: serviceError.errorCode,

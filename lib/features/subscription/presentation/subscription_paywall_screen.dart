@@ -27,12 +27,14 @@ class SubscriptionPaywallScreen extends StatefulWidget {
 }
 
 class _SubscriptionPaywallScreenState extends State<SubscriptionPaywallScreen> {
-  bool get _isApplePlatform => isAppleSubscriptionPlatform(widget.platform);
+  bool get _isGooglePlay => isGooglePlaySubscriptionPlatform(widget.platform);
+  bool get _canPurchase =>
+      _isGooglePlay || isAppleSubscriptionPlatform(widget.platform);
 
   @override
   void initState() {
     super.initState();
-    if (!_isApplePlatform) return;
+    if (!_canPurchase) return;
     // Loading notifies listeners, which is not allowed during a build.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) context.read<SubscriptionProvider>().loadAvailableProducts();
@@ -51,8 +53,8 @@ class _SubscriptionPaywallScreenState extends State<SubscriptionPaywallScreen> {
             children: [
               _buildStatus(context, provider, localizations),
               const SizedBox(height: 24),
-              if (_isApplePlatform)
-                _buildAppleProducts(context, provider, localizations)
+              if (_canPurchase)
+                _buildProducts(context, provider, localizations)
               else
                 _buildUnsupportedPlatform(context, localizations),
               const SizedBox(height: 20),
@@ -144,7 +146,7 @@ class _SubscriptionPaywallScreenState extends State<SubscriptionPaywallScreen> {
     );
   }
 
-  Widget _buildAppleProducts(
+  Widget _buildProducts(
     BuildContext context,
     SubscriptionProvider provider,
     AppLocalizations localizations,
@@ -220,6 +222,16 @@ class _SubscriptionPaywallScreenState extends State<SubscriptionPaywallScreen> {
           ),
         ),
       );
+      if (_isGooglePlay && !provider.isLoadingProducts) {
+        cards
+          ..add(const SizedBox(height: 8))
+          ..add(
+            OutlinedButton(
+              onPressed: () => provider.loadAvailableProducts(),
+              child: Text(localizations.retryButton),
+            ),
+          );
+      }
     }
 
     return Column(
@@ -242,9 +254,17 @@ class _SubscriptionPaywallScreenState extends State<SubscriptionPaywallScreen> {
     BuildContext context,
     AppLocalizations localizations,
   ) {
+    final (renewal, cancellation) = _isGooglePlay
+        ? (
+            localizations.subscriptionAutoRenewDisclosurePlay,
+            localizations.subscriptionManageCancellationPlay,
+          )
+        : (
+            localizations.subscriptionAutoRenewDisclosure,
+            localizations.subscriptionManageCancellation,
+          );
     return Text(
-      '${localizations.subscriptionAutoRenewDisclosure}\n\n'
-      '${localizations.subscriptionManageCancellation}',
+      '$renewal\n\n$cancellation',
       style: Theme.of(context).textTheme.bodySmall,
     );
   }
@@ -258,7 +278,7 @@ class _SubscriptionPaywallScreenState extends State<SubscriptionPaywallScreen> {
       alignment: WrapAlignment.center,
       spacing: 8,
       children: [
-        if (_isApplePlatform)
+        if (_canPurchase)
           TextButton(
             onPressed: provider.isLoading
                 ? null
@@ -268,7 +288,9 @@ class _SubscriptionPaywallScreenState extends State<SubscriptionPaywallScreen> {
         TextButton(
           onPressed: () async {
             final opened = await widget.legalLinkLauncher.open(
-              UrlLauncherLegalLinkLauncher.appleStandardEula,
+              _isGooglePlay
+                  ? UrlLauncherLegalLinkLauncher.googlePlayTerms
+                  : UrlLauncherLegalLinkLauncher.appleStandardEula,
             );
             if (!opened && context.mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
@@ -311,6 +333,8 @@ class _SubscriptionPaywallScreenState extends State<SubscriptionPaywallScreen> {
         return localizations.subscriptionPurchaseFailed;
       case SubscriptionProviderErrorKind.cancelled:
         return localizations.subscriptionCancelled;
+      case SubscriptionProviderErrorKind.pending:
+        return localizations.subscriptionPurchasePending;
       case SubscriptionProviderErrorKind.generic:
         final reference = provider.errorReference;
         final message = localizations.subscriptionGenericError;

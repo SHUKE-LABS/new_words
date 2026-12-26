@@ -34,4 +34,14 @@ class EntitlementService extends BaseService {
       throw error;
     }
   }
+
+  Future<EntitlementStatus> verifyGoogle(String purchaseToken) async {
+    try {
+      return processResponse(await _entitlementApi.verifyGoogle(purchaseToken));
+    } catch (e) {
+      final error = ServiceExceptionFactory.fromException(e);
+      _logger.e('EntitlementService: failed to verify Google purchase: $error');
+      throw error;
+    }
+  }
 }

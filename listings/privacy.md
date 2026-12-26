@@ -46,9 +46,9 @@ Evidence: `lib/features/settings/presentation/delete_account_screen.dart`, `lib/
 
 ### Purchases and entitlement verification
 
-On Apple platforms, the app uses the platform in-app purchase service for subscription transactions and sends the Apple transaction ID to the backend for entitlement verification before granting premium access. The current client does not implement Google Play receipt verification.
+On Apple platforms, the app uses the platform in-app purchase service for subscription transactions and sends the Apple transaction ID to the backend for entitlement verification before granting premium access. On Android, the app uses Google Play Billing and sends the Play purchase token to the backend, which checks it with the Google Play Developer API before granting premium access. Apple and Google process the payment; the app does not receive card details.
 
-Evidence: `lib/services/subscription_service.dart`, `lib/services/entitlement_service.dart`, `lib/apis/entitlement_api.dart` (`/Entitlement/Status`, `/Entitlement/VerifyApple`), `pubspec.yaml` (`in_app_purchase`), and `README.md`.
+Evidence: `lib/services/subscription_service.dart`, `lib/services/entitlement_service.dart`, `lib/apis/entitlement_api.dart` (`/Entitlement/Status`, `/Entitlement/VerifyApple`, `/Entitlement/VerifyGoogle`), `pubspec.yaml` (`in_app_purchase`), and `README.md`.
 
 ### Analytics, advertising, and tracking
 
@@ -66,7 +66,7 @@ Evidence: `pubspec.yaml`, `lib/features/legal/presentation/privacy_policy_screen
 | AI-content reports | Optional; only if the learner sends the pre-filled email | Not by this client endpoint | Report offensive or incorrect generated content | `lib/services/content_report_service.dart`, `lib/features/reporting/presentation/report_content_dialog.dart` |
 | Learning activity | Yes; review/read/favourite state | Yes | Learning progress and personalisation | `lib/common/constants/api_constants.dart`, `lib/providers/memories_provider.dart`, `lib/providers/stories_provider.dart` |
 | Audio/speech input | Platform speech-recognition processing during speaking practice | Not uploaded by this client as raw audio | Score spoken practice | `lib/services/stt_service.dart`, `README.md` |
-| Purchases | Apple transaction identifier for verification | Yes | Entitlement and subscription handling | `lib/apis/entitlement_api.dart`, `/Entitlement/VerifyApple` |
+| Purchases | Apple transaction identifier or Google Play purchase token, for verification | Yes | Entitlement and subscription handling | `lib/apis/entitlement_api.dart`, `/Entitlement/VerifyApple`, `/Entitlement/VerifyGoogle` |
 | App preferences and session token | Stored locally on the device | Local session only | Keep the app signed in and remember preferences | `lib/common/constants/storage_keys.dart`, `lib/providers/auth_provider.dart` |
 | Advertising, analytics, and tracking | No configured collection | — | — | `lib/features/legal/presentation/privacy_policy_screen.dart`, `pubspec.yaml` |
 
