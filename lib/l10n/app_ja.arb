@@ -233,6 +233,7 @@
   "howWeUseInformationDescription": "収集した情報を使用して、語彙学習サービスの提供、維持、改善を行います。",
   "provideAppFunctionality": "アプリの中核機能と特性を提供",
   "generateAIExplanations": "AI駆動の単語説明とストーリーを生成",
+  "storiesShownInDiscover": "あなたの単語から生成されたストーリーを、氏名を表示せずに「発見」で同じ言語を学ぶ他の学習者に表示。個人情報などの私的な情報は入力しないでください。",
   "trackLearningProgress": "学習進捗と語彙習熟度を追跡",
   "manageUserAccount": "ユーザーアカウントと認証を管理",
   "processSubscriptions": "Apple App StoreまたはGoogle Playを通じてプレミアムサブスクリプションを処理",

@@ -288,6 +288,7 @@
   "howWeUseInformationDescription": "We use the information we collect to provide, maintain, and improve our vocabulary learning service.",
   "provideAppFunctionality": "Provide core app functionality and features",
   "generateAIExplanations": "Generate AI-powered word explanations and stories",
+  "storiesShownInDiscover": "Show stories generated from your words in Discover to other learners of the same language, without your name. Do not enter private information.",
   "trackLearningProgress": "Track your learning progress and vocabulary mastery",
   "manageUserAccount": "Manage your user account and authentication",
   "processSubscriptions": "Process premium subscriptions through the Apple App Store or Google Play",
