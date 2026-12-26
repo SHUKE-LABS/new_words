@@ -141,7 +141,7 @@
   "unknownModel": "Unbekannt",
   "refreshingText": "Wird aktualisiert...",
   "explanationRefreshedSuccessfully": "Erklärung erfolgreich aktualisiert",
-  "defaultExplanationUpdated": "Standarderklärung aktualisiert",
+  "defaultExplanationUpdated": "Dies ist jetzt Ihre bevorzugte Erklärung",
   "failedToUpdateDefault": "Fehler beim Aktualisieren der Standardeinstellung",
   "newExplanationGenerated": "Neue Erklärung erfolgreich generiert",
   "allModelsExplainedWord": "Alle verfügbaren Modelle haben dieses Wort bereits erklärt.",

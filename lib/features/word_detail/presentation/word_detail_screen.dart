@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:provider/provider.dart';
@@ -68,6 +69,16 @@ class WordDetailScreen extends StatefulWidget {
 }
 
 class _WordDetailScreenState extends State<WordDetailScreen> {
+  /// Release speed, in logical pixels per second, that makes a horizontal drag
+  /// a swipe. A slower or stopped drag changes nothing.
+  static const double _minSwipeVelocity = 200;
+
+  /// Height the centred add-word button takes at the bottom of the page: the
+  /// button, its margin, and the same gap above it.
+  static const double _fabClearance =
+      AddWordFab.size + 2 * kFloatingActionButtonMargin;
+
+  final ScrollController _scrollController = ScrollController();
   late WordExplanation _currentExplanation;
   final TtsService _ttsService = locator<TtsService>();
 
@@ -83,8 +94,13 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
 
   bool _revealed = false;
   bool _grading = false;
+  bool _savingPreferred = false;
 
   bool get _showsExplanation => widget.review == null || _revealed;
+
+  bool get _hasVersions => widget.review == null && _allExplanations.length > 1;
+
+  bool get _isPreferred => _currentExplanation.id == _userDefaultExplanationId;
 
   @override
   void initState() {
@@ -140,53 +156,60 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
     }
   }
 
-  void _previousExplanation() {
+  void _previousExplanation() => _stepExplanation(-1);
+
+  void _nextExplanation() => _stepExplanation(1);
+
+  /// Moves through the explanations in a loop, starting each at its top.
+  void _stepExplanation(int step) {
     setState(() {
-      // Circular navigation: go to last if at first
-      _selectedIndex = _selectedIndex > 0
-          ? _selectedIndex - 1
-          : _allExplanations.length - 1;
+      _selectedIndex = (_selectedIndex + step) % _allExplanations.length;
       _currentExplanation = _allExplanations[_selectedIndex];
     });
+    _scrollController.jumpTo(0);
   }
 
-  void _nextExplanation() {
-    setState(() {
-      // Circular navigation: go to first if at last
-      _selectedIndex = _selectedIndex < _allExplanations.length - 1
-          ? _selectedIndex + 1
-          : 0;
-      _currentExplanation = _allExplanations[_selectedIndex];
-    });
+  void _handleSwipe(DragEndDetails details) {
+    final velocity = details.primaryVelocity ?? 0;
+    if (velocity <= -_minSwipeVelocity) {
+      _nextExplanation();
+    } else if (velocity >= _minSwipeVelocity) {
+      _previousExplanation();
+    }
+  }
+
+  void _showPreferredMessage() {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            AppLocalizations.of(context)!.defaultExplanationUpdated,
+          ),
+          backgroundColor: context.newWordsPalette.accent,
+        ),
+      );
   }
 
   Future<void> _setAsPreferred() async {
+    if (_savingPreferred) return;
+    _savingPreferred = true;
+
     final colors = context.newWordsPalette;
+    // A swipe can change the current explanation before the request ends.
+    final chosen = _currentExplanation;
     try {
       final provider = Provider.of<VocabularyProvider>(context, listen: false);
       final memories = Provider.of<MemoriesProvider?>(context, listen: false);
-      await provider.switchExplanation(
-        _currentExplanation.wordCollectionId,
-        _currentExplanation.id,
-      );
+      await provider.switchExplanation(chosen.wordCollectionId, chosen.id);
       // The queue may hold this word under its previous explanation ID, which
       // the server no longer accepts for grading.
       memories?.loadDueReview();
 
       if (!mounted) return;
 
-      setState(() {
-        _userDefaultExplanationId = _currentExplanation.id;
-      });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppLocalizations.of(context)!.defaultExplanationUpdated,
-          ),
-          backgroundColor: colors.accent,
-        ),
-      );
+      setState(() => _userDefaultExplanationId = chosen.id);
+      _showPreferredMessage();
     } catch (e) {
       if (!mounted) return;
       final localizations = AppLocalizations.of(context)!;
@@ -199,6 +222,8 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
           backgroundColor: colors.danger,
         ),
       );
+    } finally {
+      _savingPreferred = false;
     }
   }
 
@@ -405,6 +430,7 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
   @override
   void dispose() {
     _ttsService.stop();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -573,85 +599,40 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
     );
   }
 
-  Widget _buildVersionNavigator() {
-    if (_allExplanations.length <= 1) return const SizedBox.shrink();
-    final theme = Theme.of(context);
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        IconButton(
-          icon: const Icon(Icons.chevron_left),
-          onPressed: _previousExplanation,
-        ),
-        Text(
-          '${_selectedIndex + 1}/${_allExplanations.length}',
-          style: theme.textTheme.labelSmall,
-        ),
-        IconButton(
-          icon: const Icon(Icons.chevron_right),
-          onPressed: _nextExplanation,
-        ),
-      ],
+  Widget _buildPreferredButton(NewWordsColors colors) {
+    final localizations = AppLocalizations.of(context)!;
+    return IconButton(
+      icon: Icon(
+        _isPreferred ? Icons.favorite : Icons.favorite_border,
+        color: _isPreferred ? colors.danger : colors.muted,
+      ),
+      onPressed: _isPreferred ? _showPreferredMessage : _setAsPreferred,
+      tooltip: _isPreferred
+          ? localizations.preferred
+          : localizations.setAsPreferred,
     );
   }
 
-  Widget _buildDefaultIndicator() {
-    final isDefault = _currentExplanation.id == _userDefaultExplanationId;
-    final colors = context.newWordsPalette;
-    final theme = Theme.of(context);
-    final radii = theme.newWordsRadii;
-
-    if (isDefault) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(
-          color: colors.accentSoft,
-          borderRadius: radii.pill,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.star, color: colors.accent, size: 16),
-            const SizedBox(width: 4),
-            Text(
-              AppLocalizations.of(context)!.preferred,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colors.accent,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
-      );
-    } else {
-      return TextButton.icon(
-        onPressed: _setAsPreferred,
-        icon: const Icon(Icons.star_border, size: 16),
-        label: Text(AppLocalizations.of(context)!.setAsPreferred),
-        style: TextButton.styleFrom(
-          foregroundColor: colors.accent,
-          backgroundColor: colors.accentSoft,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          minimumSize: Size.zero,
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          shape: RoundedRectangleBorder(borderRadius: radii.pill),
-        ),
-      );
-    }
-  }
-
-  Widget _buildVersionControls() {
-    if (_allExplanations.length <= 1) return const SizedBox.shrink();
-
+  Widget _buildVersionNavigator(ThemeData theme) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 8,
-        runSpacing: 8,
-        children: [_buildVersionNavigator(), _buildDefaultIndicator()],
+      padding: const EdgeInsets.fromLTRB(4, 16, 4, 0),
+      child: Row(
+        key: const Key('word_detail_version_navigator'),
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            icon: const Icon(Icons.chevron_left),
+            onPressed: _previousExplanation,
+          ),
+          Text(
+            '${_selectedIndex + 1}/${_allExplanations.length}',
+            style: theme.textTheme.labelSmall,
+          ),
+          IconButton(
+            icon: const Icon(Icons.chevron_right),
+            onPressed: _nextExplanation,
+          ),
+        ],
       ),
     );
   }
@@ -774,6 +755,19 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
                   ],
                 ),
               ),
+              // Lies over the text, not around it: selectable text claims
+              // horizontal drags on Android before any ancestor can. Touch
+              // only, so a mouse still selects text by dragging.
+              if (_hasVersions)
+                Positioned.fill(
+                  child: GestureDetector(
+                    key: const Key('word_detail_swipe_area'),
+                    behavior: HitTestBehavior.translucent,
+                    excludeFromSemantics: true,
+                    supportedDevices: const {PointerDeviceKind.touch},
+                    onHorizontalDragEnd: _handleSwipe,
+                  ),
+                ),
             ],
           ),
         ),
@@ -802,6 +796,7 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
               style: theme.textTheme.titleMedium,
             ),
             actions: [
+              if (_hasVersions) _buildPreferredButton(colors),
               if (review == null)
                 IconButton(
                   icon: _resolvingPractice
@@ -844,12 +839,20 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
             ],
           ),
           body: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            controller: _scrollController,
+            padding: EdgeInsets.fromLTRB(
+              16,
+              8,
+              16,
+              review == null
+                  ? _fabClearance + MediaQuery.viewPaddingOf(context).bottom
+                  : 24,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 _buildWordCard(theme, colors),
-                _buildVersionControls(),
+                if (_hasVersions) _buildVersionNavigator(theme),
               ],
             ),
           ),

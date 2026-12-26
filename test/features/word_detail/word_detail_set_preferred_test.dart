@@ -89,8 +89,7 @@ void main() {
     await tester.ensureVisible(find.byIcon(Icons.chevron_right));
     await tester.tap(find.byIcon(Icons.chevron_right));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Set as Preferred'));
-    await tester.tap(find.text('Set as Preferred'));
+    await tester.tap(find.byTooltip('Set as Preferred'));
     await tester.pumpAndSettle();
 
     Finder inSnackBar(String text) => find.descendant(
