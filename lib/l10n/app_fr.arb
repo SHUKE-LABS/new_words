@@ -233,6 +233,7 @@
   "howWeUseInformationDescription": "Nous utilisons les informations que nous collectons pour fournir, maintenir et améliorer notre service d'apprentissage de vocabulaire.",
   "provideAppFunctionality": "Fournir les fonctionnalités et caractéristiques principales de l'application",
   "generateAIExplanations": "Générer des explications de mots et des histoires alimentées par IA",
+  "storiesShownInDiscover": "Afficher dans « Découvrir » les histoires générées à partir de vos mots aux autres personnes qui apprennent la même langue, sans votre nom. N’entrez pas d’informations privées.",
   "trackLearningProgress": "Suivre votre progression d'apprentissage et votre maîtrise du vocabulaire",
   "manageUserAccount": "Gérer votre compte utilisateur et votre authentification",
   "processSubscriptions": "Traiter les abonnements premium via l’Apple App Store ou Google Play",

@@ -233,6 +233,7 @@
   "howWeUseInformationDescription": "수집한 정보를 어휘 학습 서비스를 제공, 유지 및 개선하는 데 사용합니다.",
   "provideAppFunctionality": "앱의 핵심 기능 및 특성 제공",
   "generateAIExplanations": "AI 기반 단어 설명 및 스토리 생성",
+  "storiesShownInDiscover": "내 단어로 생성된 스토리를 이름 없이 '발견'에서 같은 언어를 배우는 다른 학습자에게 표시. 개인적인 정보는 입력하지 마세요.",
   "trackLearningProgress": "학습 진도 및 어휘 숙달도 추적",
   "manageUserAccount": "사용자 계정 및 인증 관리",
   "processSubscriptions": "Apple App Store 또는 Google Play를 통한 프리미엄 구독 처리",

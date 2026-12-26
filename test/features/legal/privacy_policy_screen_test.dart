@@ -83,7 +83,7 @@ void main() {
       findsOneWidget,
     );
 
-    expect(find.text('Last Updated: December 26, 2026'), findsOneWidget);
+    expect(find.text('Last Updated: December 27, 2026'), findsOneWidget);
     expect(find.text('Email: newwords.via.stories@gmail.com'), findsOneWidget);
     expect(
       find.text('Website: https://newwords.shukebeta.com'),
@@ -92,7 +92,7 @@ void main() {
   });
 
   for (final locale in AppLocalizations.supportedLocales) {
-    testWidgets('names Google and Apple sign-in data in $locale', (
+    testWidgets('discloses sign-in data and Discover visibility in $locale', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -111,22 +111,28 @@ void main() {
       expect(texts.appleRefreshToken, contains('Apple'));
       expect(find.text(texts.externalSignInData), findsOneWidget);
       expect(find.text(texts.appleRefreshToken), findsOneWidget);
+      expect(texts.storiesShownInDiscover, contains(texts.discoverTab));
+      expect(find.text(texts.storiesShownInDiscover), findsOneWidget);
 
       if (locale.languageCode != 'en') {
         final english = lookupAppLocalizations(const Locale('en'));
         expect(texts.externalSignInData, isNot(english.externalSignInData));
         expect(texts.appleRefreshToken, isNot(english.appleRefreshToken));
+        expect(
+          texts.storiesShownInDiscover,
+          isNot(english.storiesShownInDiscover),
+        );
       }
     });
   }
 
-  test('web policy matches the app on sign-in, Speak, deletion and date', () {
+  test('web policy matches the app on its shared disclosures and date', () {
     final html = File(
       'web/privacy-policy/index.html',
     ).readAsStringSync().replaceAll(RegExp(r'\s+'), ' ');
     final english = lookupAppLocalizations(const Locale('en'));
 
-    expect(html, contains('<strong>Last Updated:</strong> December 26, 2026'));
+    expect(html, contains('<strong>Last Updated:</strong> December 27, 2026'));
     expect(html, contains('<p> ${english.speakPrivacyDescription} </p>'));
     expect(
       html,
@@ -136,6 +142,7 @@ void main() {
         '<li> ${english.appleRefreshToken} </li>',
       ),
     );
+    expect(html, contains('<li> ${english.storiesShownInDiscover} </li>'));
     expect(html, contains('<li> ${english.deleteYourAccount} </li>'));
     expect(html, contains('<p> ${english.accountDeletionDescription} </p>'));
   });

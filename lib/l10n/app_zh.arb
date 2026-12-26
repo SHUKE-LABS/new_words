@@ -233,6 +233,7 @@
   "howWeUseInformationDescription": "我们使用收集的信息来提供、维护和改善我们的词汇学习服务。",
   "provideAppFunctionality": "提供核心应用功能和特性",
   "generateAIExplanations": "生成AI驱动的单词解释和故事",
+  "storiesShownInDiscover": "在“发现”中向学习同一语言的其他用户展示根据您的单词生成的故事，不显示您的姓名。请勿输入私人信息。",
   "trackLearningProgress": "跟踪您的学习进度和词汇掌握情况",
   "manageUserAccount": "管理您的用户账户和身份验证",
   "processSubscriptions": "通过 Apple App Store 或 Google Play 处理高级订阅",

@@ -52,7 +52,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      '${localizations.lastUpdated}: December 26, 2026',
+                      '${localizations.lastUpdated}: December 27, 2026',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: colors.muted,
                         fontStyle: FontStyle.italic,
@@ -181,6 +181,10 @@ class PrivacyPolicyScreen extends StatelessWidget {
                           _buildBulletPoint(
                             context,
                             localizations.generateAIExplanations,
+                          ),
+                          _buildBulletPoint(
+                            context,
+                            localizations.storiesShownInDiscover,
                           ),
                           _buildBulletPoint(
                             context,
