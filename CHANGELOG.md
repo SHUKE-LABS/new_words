@@ -2,11 +2,12 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v1.44.0 … v1.43.0 (2026-12-26)
+## v1.45.0 … v1.43.0 (2026-12-26)
 
 ### Features
 - feat(subscription): sell Premium on Android through Google Play (#297)
 - feat: preferred heart in the word page header, swipe between explanations (#301) (#303)
+- feat: captioned store screenshots in two languages and the new listing text (#302) (#304)
 
 ### Fixes
 - fix(auth): stop requesting the user's name from Apple (#296) (#298)
@@ -19,6 +20,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - release: v1.43.1
 - release: v1.43.2
 - release: v1.44.0
+- release: v1.45.0
 
 ## v1.42.1 … v1.40.1 (2026-12-25)
 
