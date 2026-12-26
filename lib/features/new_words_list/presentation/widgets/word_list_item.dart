@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:new_words/entities/word_explanation.dart';
@@ -6,6 +9,7 @@ import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/services/content_report_service.dart';
 import 'package:new_words/services/legal_link_launcher.dart';
 import 'package:new_words/theme/new_words_theme.dart';
+import 'package:new_words/utils/markdown_parser.dart';
 
 class WordListItem extends StatelessWidget {
   final WordExplanation word;
@@ -58,13 +62,8 @@ class WordListItem extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 4),
-                  MarkdownBody(
-                    data: _truncateMarkdownPreview(word.markdownExplanation),
-                    styleSheet: MarkdownStyleSheet(
-                      p: theme.textTheme.bodyMedium?.copyWith(
-                        color: colors.muted,
-                      ),
-                    ),
+                  _buildPreview(
+                    theme.textTheme.bodyMedium?.copyWith(color: colors.muted),
                   ),
                 ],
               ),
@@ -126,6 +125,59 @@ class WordListItem extends StatelessWidget {
     final localTime = dateTime.toLocal();
     return '${localTime.hour}:${localTime.minute.toString().padLeft(2, '0')}';
   }
+
+  Widget _buildPreview(TextStyle? style) {
+    final meaning = _firstMeaning(word.markdownExplanation);
+    if (meaning == null) {
+      return MarkdownBody(
+        data: _truncateMarkdownPreview(word.markdownExplanation),
+        styleSheet: MarkdownStyleSheet(p: style),
+      );
+    }
+
+    final full = '${meaning.title} ${meaning.text}'.characters;
+    final preview = full.take(maxPreviewLength).string;
+    final titleEnd = min(meaning.title.length, preview.length);
+    return Text.rich(
+      TextSpan(
+        style: style,
+        children: [
+          TextSpan(
+            text: preview.substring(0, titleEnd),
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+          TextSpan(text: preview.substring(titleEnd)),
+          if (full.length > maxPreviewLength) const TextSpan(text: '...'),
+        ],
+      ),
+    );
+  }
+
+  /// The first `###` heading and the paragraph below it, as plain text.
+  ///
+  /// The server writes each meaning of a structured explanation this way. The
+  /// section headings above are translated, so only the structure identifies it.
+  static ({String title, String text})? _firstMeaning(String markdown) {
+    final lines = LineSplitter.split(
+      markdown,
+    ).skipWhile((line) => !line.startsWith('### '));
+    if (lines.isEmpty) return null;
+
+    final paragraph = lines
+        .skip(1)
+        .skipWhile((line) => line.trim().isEmpty)
+        .takeWhile(
+          (line) => line.trim().isNotEmpty && !_headingPattern.hasMatch(line),
+        )
+        .map((line) => line.trim())
+        .join(' ');
+    final title = MarkdownParser.plainText(lines.first.substring(4)).trim();
+    final text = MarkdownParser.plainText(paragraph).trim();
+    if (title.isEmpty || text.isEmpty) return null;
+    return (title: title, text: text);
+  }
+
+  static final _headingPattern = RegExp(r'^#{1,6}\s');
 
   String _truncateMarkdownPreview(String markdown) {
     // Remove newlines and truncate preview
