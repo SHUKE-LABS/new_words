@@ -262,8 +262,8 @@ void main() {
     await pumpDetail(tester, initial: only, service: service);
 
     expect(find.text('1/1'), findsNothing);
-    expect(find.text('Preferred'), findsNothing);
-    expect(find.text('Set as Preferred'), findsNothing);
+    expect(find.byTooltip('Preferred'), findsNothing);
+    expect(find.byTooltip('Set as Preferred'), findsNothing);
   });
 
   testWidgets(
@@ -288,7 +288,7 @@ void main() {
 
       await pumpDetail(tester, initial: first, service: service);
       expect(find.text('1/2'), findsOneWidget);
-      expect(find.text('Preferred'), findsOneWidget);
+      expect(find.byTooltip('Preferred'), findsOneWidget);
 
       await tester.tap(find.byIcon(Icons.chevron_left));
       await tester.pump();
@@ -297,7 +297,7 @@ void main() {
         find.textContaining('second explanation', findRichText: true),
         findsOneWidget,
       );
-      expect(find.text('Set as Preferred'), findsOneWidget);
+      expect(find.byTooltip('Set as Preferred'), findsOneWidget);
 
       await tester.tap(find.byIcon(Icons.chevron_right));
       await tester.pump();
@@ -309,10 +309,10 @@ void main() {
 
       await tester.tap(find.byIcon(Icons.chevron_left));
       await tester.pump();
-      await tester.tap(find.text('Set as Preferred'));
+      await tester.tap(find.byTooltip('Set as Preferred'));
       await tester.pumpAndSettle();
       expect(service.switchedExplanationId, second.id);
-      expect(find.text('Default explanation updated'), findsOneWidget);
+      expect(find.text('This is now your preferred explanation'), findsOneWidget);
     },
   );
 
@@ -337,7 +337,7 @@ void main() {
     await pumpDetail(tester, initial: first, service: service);
     await tester.tap(find.byIcon(Icons.chevron_right));
     await tester.pump();
-    await tester.tap(find.text('Set as Preferred'));
+    await tester.tap(find.byTooltip('Set as Preferred'));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Failed to update default'), findsOneWidget);

@@ -8,6 +8,9 @@ import 'package:new_words/theme/new_words_theme.dart';
 /// This widget provides a consistent accent FAB across the app that opens the
 /// AddWordDialog when tapped.
 class AddWordFab extends StatelessWidget {
+  /// Diameter of the button.
+  static const double size = 50;
+
   final bool replacePage;
 
   const AddWordFab({super.key, this.replacePage = false});
@@ -22,8 +25,8 @@ class AddWordFab extends StatelessWidget {
       shadowColor: colors.accent.withValues(alpha: 0.45),
       shape: const CircleBorder(),
       child: SizedBox(
-        width: 50,
-        height: 50,
+        width: size,
+        height: size,
         child: FloatingActionButton(
           onPressed:
               () => AddWordDialog.show(context, replacePage: replacePage),

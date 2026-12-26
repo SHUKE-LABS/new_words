@@ -141,7 +141,7 @@
   "unknownModel": "未知",
   "refreshingText": "刷新中...",
   "explanationRefreshedSuccessfully": "解释刷新成功",
-  "defaultExplanationUpdated": "默认解释已更新",
+  "defaultExplanationUpdated": "已把当前解释设为首选解释",
   "failedToUpdateDefault": "更新默认解释失败",
   "newExplanationGenerated": "新解释生成成功",
   "allModelsExplainedWord": "所有可用模型都已解释过这个单词。",
