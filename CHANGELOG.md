@@ -2,7 +2,7 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v1.43.1 … v1.43.0 (2026-12-26)
+## v1.43.2 … v1.43.0 (2026-12-26)
 
 ### Features
 - feat(subscription): sell Premium on Android through Google Play (#297)
@@ -10,9 +10,13 @@ _Generated from release tags with `bash bin/generate-changelog`._
 ### Fixes
 - fix(auth): stop requesting the user's name from Apple (#296) (#298)
 
+### Docs
+- docs: disclose Discover story visibility in the privacy policy (#299) (#300)
+
 ### Other Changes
 - release: v1.43.0
 - release: v1.43.1
+- release: v1.43.2
 
 ## v1.42.1 … v1.40.1 (2026-12-25)
 
