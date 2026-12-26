@@ -13,6 +13,8 @@ import 'package:new_words/services/entitlement_service.dart';
 import 'package:new_words/services/subscription_service.dart';
 import 'package:new_words/utils/platform_info.dart';
 
+import '../mocks/google_play_fixtures.dart';
+
 @GenerateMocks([SubscriptionService, EntitlementService])
 import 'subscription_provider_test.mocks.dart';
 
@@ -404,21 +406,183 @@ void main() {
       },
     );
 
-    test('never exposes purchase controls on a non-Apple platform', () async {
-      final provider = SubscriptionProvider(
-        subscriptionService: mockStore,
-        entitlementService: mockEntitlement,
-        platform: PlatformInfo.android,
-      );
+    test(
+      'never exposes purchase controls on an unsupported platform',
+      () async {
+        final provider = SubscriptionProvider(
+          subscriptionService: mockStore,
+          entitlementService: mockEntitlement,
+          platform: PlatformInfo.linux,
+        );
 
-      await provider.initialize();
-      await provider.purchaseSubscription(SubscriptionTier.monthly);
+        await provider.initialize();
+        await provider.purchaseSubscription(SubscriptionTier.monthly);
 
-      verifyNever(mockStore.purchaseSubscription(any));
-      expect(
-        provider.errorKind,
-        SubscriptionProviderErrorKind.platformUnavailable,
-      );
+        verifyNever(mockStore.purchaseSubscription(any));
+        expect(
+          provider.errorKind,
+          SubscriptionProviderErrorKind.platformUnavailable,
+        );
+      },
+    );
+
+    group('Google Play', () {
+      late SubscriptionProvider provider;
+      final purchase = playPurchase(status: PurchaseStatus.purchased);
+
+      setUp(() {
+        when(mockStore.purchaseSubscription(any)).thenAnswer((_) async {});
+        when(mockStore.getPastPurchases()).thenAnswer((_) async => []);
+        when(
+          mockEntitlement.verifyGoogle(any),
+        ).thenAnswer((_) async => premiumStatus);
+        provider = SubscriptionProvider(
+          subscriptionService: mockStore,
+          entitlementService: mockEntitlement,
+          platform: PlatformInfo.android,
+        );
+      });
+
+      Future<void> buy([PurchaseResult? result]) async {
+        await provider.purchaseSubscription(SubscriptionTier.monthly);
+        resultStream.add(
+          result ??
+              PurchaseResult.success(
+                purchaseDetails: purchase,
+                tier: SubscriptionTier.monthly,
+              ),
+        );
+        await settle();
+      }
+
+      test('loads the Play products', () async {
+        final products = [_product('premium_monthly')];
+        when(
+          mockStore.getAvailableProducts(),
+        ).thenAnswer((_) async => products);
+
+        await provider.initialize();
+
+        expect(provider.availableProducts, products);
+      });
+
+      test('verifies the purchase token, then completes', () async {
+        await buy();
+
+        verifyInOrder([
+          mockEntitlement.verifyGoogle('play-token'),
+          mockStore.completePurchase(purchase),
+        ]);
+        verifyNever(mockEntitlement.verifyApple(any));
+        expect(provider.hasPremiumFeatures, isTrue);
+        expect(provider.isPurchasing, isFalse);
+      });
+
+      for (final (name, error, kind) in [
+        (
+          'the server rejects it',
+          const ApiBusinessException('rejected', backendErrorCode: 42907),
+          SubscriptionProviderErrorKind.verificationFailed,
+        ),
+        (
+          'the network is down',
+          const NetworkException('offline'),
+          SubscriptionProviderErrorKind.generic,
+        ),
+      ]) {
+        test('$name: stays unfinished and is verified next launch', () async {
+          when(
+            mockEntitlement.verifyGoogle(any),
+          ).thenAnswer((_) async => throw error);
+          await buy();
+
+          verifyNever(mockStore.completePurchase(any));
+          expect(provider.hasPremiumFeatures, isFalse);
+          expect(provider.isPurchasing, isFalse);
+          expect(provider.errorKind, kind);
+
+          // A new provider is a new launch; Play still reports the purchase.
+          final owned = playPurchase();
+          when(mockStore.getPastPurchases()).thenAnswer((_) async => [owned]);
+          when(
+            mockEntitlement.getStatus(),
+          ).thenAnswer((_) async => premiumStatus);
+          final relaunched = SubscriptionProvider(
+            subscriptionService: mockStore,
+            entitlementService: mockEntitlement,
+            platform: PlatformInfo.android,
+          );
+
+          // Still failing: the retry does not finish it either.
+          await relaunched.onLogin();
+          verifyNever(mockStore.completePurchase(any));
+
+          when(
+            mockEntitlement.verifyGoogle(any),
+          ).thenAnswer((_) async => premiumStatus);
+          clearInteractions(mockEntitlement);
+          await relaunched.onLogin();
+
+          verify(mockEntitlement.verifyGoogle('play-token')).called(1);
+          verify(mockStore.completePurchase(owned)).called(1);
+          expect(relaunched.hasPremiumFeatures, isTrue);
+        });
+      }
+
+      test('a purchase and a resume refresh share one verification', () async {
+        final verification = Completer<EntitlementStatus>();
+        when(
+          mockStore.getPastPurchases(),
+        ).thenAnswer((_) async => [playPurchase()]);
+        when(
+          mockEntitlement.verifyGoogle(any),
+        ).thenAnswer((_) => verification.future);
+        await buy();
+        final refresh = provider.refreshEntitlements();
+        await settle();
+        verification.complete(premiumStatus);
+        await refresh;
+
+        verify(mockEntitlement.verifyGoogle('play-token')).called(1);
+
+        // The next refresh asks the server again.
+        await provider.refreshEntitlements();
+        verify(mockEntitlement.verifyGoogle('play-token')).called(1);
+      });
+
+      test('a pending payment frees the buttons until it clears', () async {
+        await buy(PurchaseResult.pending());
+
+        expect(provider.isPurchasing, isFalse);
+        expect(provider.errorKind, SubscriptionProviderErrorKind.pending);
+        verifyNever(mockEntitlement.verifyGoogle(any));
+
+        when(
+          mockStore.getPastPurchases(),
+        ).thenAnswer((_) async => [playPurchase()]);
+        await provider.refreshEntitlements();
+        expect(provider.errorKind, isNull);
+      });
+
+      test('restore reports a rejected purchase', () async {
+        when(
+          mockStore.getPastPurchases(),
+        ).thenAnswer((_) async => [playPurchase()]);
+        when(mockEntitlement.verifyGoogle(any)).thenAnswer(
+          (_) async => throw const ApiBusinessException(
+            'rejected',
+            backendErrorCode: 42907,
+          ),
+        );
+
+        await provider.restorePurchases();
+
+        verifyNever(mockStore.completePurchase(any));
+        expect(
+          provider.errorKind,
+          SubscriptionProviderErrorKind.verificationFailed,
+        );
+      });
     });
 
     test('maps generic service errors and keeps their reference', () async {

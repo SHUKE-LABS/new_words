@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:in_app_purchase_android/billing_client_wrappers.dart';
+import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
 
 import '../entities/purchase_result.dart';
@@ -33,7 +35,8 @@ typedef AppleEntitlementReader = Future<List<PurchaseDetails>> Function();
 ///
 /// This class deliberately does not verify or grant entitlements. It only
 /// reports platform transactions to [SubscriptionProvider], which submits the
-/// Apple transaction ID to the backend before changing app state.
+/// Apple transaction ID or Google Play purchase token to the backend before
+/// changing app state.
 class SubscriptionService {
   static const String _tag = 'SubscriptionService';
   static const Set<String> productIds = {'premium_monthly', 'premium_yearly'};
@@ -65,25 +68,29 @@ class SubscriptionService {
        _restoreSettleDelay = restoreSettleDelay;
 
   bool get isApplePlatform => isAppleSubscriptionPlatform(_platform);
+  bool get _isGooglePlay => isGooglePlaySubscriptionPlatform(_platform);
+  bool get _isSupported => isApplePlatform || _isGooglePlay;
   Stream<PurchaseResult> get purchaseStream => _purchaseController.stream;
 
-  /// Attaches the StoreKit listener. A failed run can be retried; overlapping
+  /// Attaches the store listener. A failed run can be retried; overlapping
   /// calls share one run so purchases are never delivered twice.
   Future<void> initialize() {
-    if (_initialized || !isApplePlatform) return Future.value();
+    if (_initialized || !_isSupported) return Future.value();
     return _initializeInFlight ??= _initialize().whenComplete(
       () => _initializeInFlight = null,
     );
   }
 
   Future<void> _initialize() async {
-    _logger.d('$_tag: Initializing Apple subscription service');
+    _logger.d('$_tag: Initializing subscription service');
     try {
-      // StoreKit 2 is the default for the locked plugin version. Calling the
-      // explicit selector documents and pins the silent currentEntitlements
-      // path used by refreshes, while remaining harmless on test doubles.
-      // ignore: deprecated_member_use
-      await InAppPurchaseStoreKitPlatform.enableStoreKit2();
+      if (isApplePlatform) {
+        // StoreKit 2 is the default for the locked plugin version. Calling the
+        // explicit selector documents and pins the silent currentEntitlements
+        // path used by refreshes, while remaining harmless on test doubles.
+        // ignore: deprecated_member_use
+        await InAppPurchaseStoreKitPlatform.enableStoreKit2();
+      }
 
       if (!await _inAppPurchase.isAvailable()) {
         throw const SubscriptionStoreException(
@@ -98,7 +105,7 @@ class SubscriptionService {
         onError: (error) => _logger.e('$_tag: Purchase stream error: $error'),
       );
       _initialized = true;
-      _logger.i('$_tag: Apple subscription service initialized');
+      _logger.i('$_tag: Subscription service initialized');
     } catch (e) {
       _logger.e('$_tag: Failed to initialize subscription service: $e');
       if (e is SubscriptionStoreException) rethrow;
@@ -110,7 +117,7 @@ class SubscriptionService {
   }
 
   Future<List<ProductDetails>> getAvailableProducts() async {
-    if (!isApplePlatform) return [];
+    if (!_isSupported) return [];
     await initialize();
 
     try {
@@ -122,9 +129,10 @@ class SubscriptionService {
         );
       }
 
-      return response.productDetails
+      final products = response.productDetails
           .where((product) => productIds.contains(product.id))
           .toList(growable: false);
+      return _isGooglePlay ? _regularBasePlans(products) : products;
     } on SubscriptionStoreException {
       rethrow;
     } catch (e) {
@@ -136,8 +144,36 @@ class SubscriptionService {
     }
   }
 
+  /// Google Play returns one entry per base plan and offer. An offer's price is
+  /// introductory, so only the base plan (null offer ID) of each product is
+  /// sold.
+  ///
+  /// The plugin drops Play's response code, so a failed query also looks like
+  /// an empty list. Both products always exist, so empty means failed.
+  List<ProductDetails> _regularBasePlans(List<ProductDetails> products) {
+    final basePlans = <String, ProductDetails>{};
+    for (final product in products) {
+      if (_playOffer(product)?.offerId != null) continue;
+      basePlans.putIfAbsent(product.id, () => product);
+    }
+    if (basePlans.isEmpty) {
+      throw const SubscriptionStoreException(
+        SubscriptionStoreErrorKind.unavailable,
+        'Google Play returned no subscription products.',
+      );
+    }
+    return basePlans.values.toList(growable: false);
+  }
+
+  SubscriptionOfferDetailsWrapper? _playOffer(ProductDetails product) {
+    if (product is! GooglePlayProductDetails) return null;
+    final index = product.subscriptionIndex;
+    if (index == null) return null;
+    return product.productDetails.subscriptionOfferDetails?[index];
+  }
+
   Future<void> purchaseSubscription(SubscriptionTier tier) async {
-    if (!isApplePlatform) {
+    if (!_isSupported) {
       throw const SubscriptionStoreException(
         SubscriptionStoreErrorKind.unsupportedPlatform,
         'Subscriptions are not available on this platform yet.',
@@ -167,7 +203,9 @@ class SubscriptionService {
 
     try {
       final initiated = await _inAppPurchase.buyNonConsumable(
-        purchaseParam: PurchaseParam(productDetails: product),
+        purchaseParam: _isGooglePlay
+            ? await _playPurchaseParam(product)
+            : PurchaseParam(productDetails: product),
       );
       if (!initiated) {
         throw const SubscriptionStoreException(
@@ -186,18 +224,42 @@ class SubscriptionService {
     }
   }
 
+  /// The monthly and yearly plans are separate Play products, so buying one
+  /// while owning the other must replace it; otherwise both would renew. A
+  /// failed ownership read therefore stops the purchase.
+  Future<PurchaseParam> _playPurchaseParam(ProductDetails product) async {
+    final owned = latestAppleTransaction(
+      (await getPastPurchases()).where((p) => p.productID != product.id),
+    );
+    return GooglePlayPurchaseParam(
+      productDetails: product,
+      changeSubscriptionParam: owned is GooglePlayPurchaseDetails
+          ? ChangeSubscriptionParam(
+              oldPurchaseDetails: owned,
+              replacementMode: ReplacementMode.withTimeProration,
+            )
+          : null,
+    );
+  }
+
   /// Triggers the StoreKit 2 current-entitlements read.
+  Future<List<PurchaseDetails>> currentAppleEntitlements() {
+    if (!isApplePlatform) return Future.value(const []);
+    return getPastPurchases();
+  }
+
+  /// Reads the subscriptions the store account currently owns.
   ///
   /// Calls are serialized. A foreground resume arriving while a visible
   /// Restore is running awaits the same future, so restored transactions stay
   /// with that read while visible purchase results continue through the normal
   /// purchase path.
-  Future<List<PurchaseDetails>> currentAppleEntitlements() {
-    if (!isApplePlatform) return Future.value(const []);
+  Future<List<PurchaseDetails>> getPastPurchases() {
+    if (!_isSupported) return Future.value(const []);
     final active = _entitlementRead;
     if (active != null) return active;
 
-    final future = _readCurrentAppleEntitlements();
+    final future = _readOwnedPurchases();
     _entitlementRead = future;
     return future.whenComplete(() {
       if (identical(_entitlementRead, future)) {
@@ -208,15 +270,10 @@ class SubscriptionService {
 
   /// Compatibility wrapper for callers that only need to trigger a restore.
   Future<void> restorePurchases() async {
-    await currentAppleEntitlements();
+    await getPastPurchases();
   }
 
-  /// The old API name now means a backend-independent current-store read.
-  Future<List<PurchaseDetails>> getPastPurchases() {
-    return currentAppleEntitlements();
-  }
-
-  Future<List<PurchaseDetails>> _readCurrentAppleEntitlements() async {
+  Future<List<PurchaseDetails>> _readOwnedPurchases() async {
     final reader = _currentEntitlementsReader;
     if (reader != null) return reader();
 
@@ -224,7 +281,8 @@ class SubscriptionService {
     _activeEntitlementRead = [];
     try {
       // In StoreKit 2 this is backed by Transaction.currentEntitlements and
-      // does not invoke the StoreKit 1 Apple-ID restore prompt.
+      // does not invoke the StoreKit 1 Apple-ID restore prompt. On Android it
+      // queries the purchases owned by the Play account.
       await _inAppPurchase.restorePurchases();
       if (_restoreSettleDelay > Duration.zero) {
         await Future<void>.delayed(_restoreSettleDelay);
@@ -243,11 +301,13 @@ class SubscriptionService {
     final entitlementRead = _activeEntitlementRead;
     for (final purchaseDetails in purchaseDetailsList) {
       if (purchaseDetails.status == PurchaseStatus.restored) {
-        if (entitlementRead != null) {
+        if (_isAwaitingPlayPayment(purchaseDetails)) {
+          _logger.i('$_tag: Payment pending for ${purchaseDetails.productID}');
+        } else if (entitlementRead != null) {
           entitlementRead.add(purchaseDetails);
         } else {
           _logger.d(
-            '$_tag: Ignoring StoreKit restored update outside an active '
+            '$_tag: Ignoring restored update outside an active '
             'entitlement read for ${purchaseDetails.productID}',
           );
         }
@@ -266,7 +326,8 @@ class SubscriptionService {
               errorMessage: 'Unsupported subscription product.',
             ),
           );
-          await _completePurchase(purchaseDetails);
+          // Play purchases are only completed after server verification.
+          if (isApplePlatform) await _completePurchase(purchaseDetails);
           continue;
         }
         // The provider verifies this transaction before completing it.
@@ -279,19 +340,28 @@ class SubscriptionService {
             errorMessage: purchaseDetails.error?.message ?? 'Purchase failed.',
           ),
         );
-        await _completePurchase(purchaseDetails);
+        if (isApplePlatform) await _completePurchase(purchaseDetails);
       } else if (purchaseDetails.status == PurchaseStatus.canceled) {
         _purchaseController.add(PurchaseResult.cancelled());
-        await _completePurchase(purchaseDetails);
+        if (isApplePlatform) await _completePurchase(purchaseDetails);
       } else if (purchaseDetails.status == PurchaseStatus.pending) {
         _logger.i('$_tag: Purchase pending for ${purchaseDetails.productID}');
+        if (_isGooglePlay) _purchaseController.add(PurchaseResult.pending());
       }
     }
   }
 
+  /// The Play plugin reports every owned purchase as restored, including one
+  /// whose payment has not cleared. That one cannot be verified yet.
+  static bool _isAwaitingPlayPayment(PurchaseDetails purchase) {
+    return purchase is GooglePlayPurchaseDetails &&
+        purchase.billingClientPurchase.purchaseState ==
+            PurchaseStateWrapper.pending;
+  }
+
   /// Completes a platform transaction after verification has reached a
   /// definitive outcome. Transient backend errors intentionally do not call
-  /// this method so StoreKit can redeliver the transaction later.
+  /// this method so the store can redeliver the transaction later.
   Future<void> completePurchase(PurchaseDetails purchaseDetails) {
     return _completePurchase(purchaseDetails);
   }
@@ -322,7 +392,8 @@ class SubscriptionService {
     return latest;
   }
 
-  /// Selects one latest active recurring Apple transaction, including an
+  /// Selects one latest active recurring store transaction (Google Play
+  /// purchases are ordered the same way), including an
   /// invalid transaction with a missing ID so the provider can surface that
   /// definitive verification failure instead of silently ignoring it.
   static PurchaseDetails? latestAppleTransaction(

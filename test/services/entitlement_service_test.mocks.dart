@@ -76,6 +76,22 @@ class MockEntitlementApi extends _i1.Mock implements _i4.EntitlementApi {
           as _i5.Future<_i2.ApiResponseV2<_i6.EntitlementStatus>>);
 
   @override
+  _i5.Future<_i2.ApiResponseV2<_i6.EntitlementStatus>> verifyGoogle(
+    String? purchaseToken,
+  ) =>
+      (super.noSuchMethod(
+            Invocation.method(#verifyGoogle, [purchaseToken]),
+            returnValue:
+                _i5.Future<_i2.ApiResponseV2<_i6.EntitlementStatus>>.value(
+                  _FakeApiResponseV2_0<_i6.EntitlementStatus>(
+                    this,
+                    Invocation.method(#verifyGoogle, [purchaseToken]),
+                  ),
+                ),
+          )
+          as _i5.Future<_i2.ApiResponseV2<_i6.EntitlementStatus>>);
+
+  @override
   _i5.Future<_i2.ApiResponseV2<T>> get<T>(
     String? path, {
     Map<String, dynamic>? queryParameters,

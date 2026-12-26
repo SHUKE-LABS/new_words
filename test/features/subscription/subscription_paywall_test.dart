@@ -566,18 +566,16 @@ void main() {
     );
   }
 
-  testWidgets('hides Apple purchase controls on non-Apple platforms', (
+  testWidgets('hides purchase controls on unsupported platforms', (
     tester,
   ) async {
-    final subscription = provider(platform: PlatformInfo.android);
+    final subscription = provider(platform: PlatformInfo.linux);
 
     await tester.pumpWidget(
       wrap(
         ChangeNotifierProvider.value(
           value: subscription,
-          child: const SubscriptionPaywallScreen(
-            platform: PlatformInfo.android,
-          ),
+          child: const SubscriptionPaywallScreen(platform: PlatformInfo.linux),
         ),
       ),
     );
@@ -588,6 +586,74 @@ void main() {
     );
     expect(find.text('Already subscribed? Restore purchases'), findsNothing);
     expect(find.text('Subscribe'), findsNothing);
+  });
+
+  group('Google Play', () {
+    final plans = [
+      _product(SubscriptionTier.monthly.productId, r'$4.99'),
+      _product(SubscriptionTier.yearly.productId, r'$39.99'),
+    ];
+    late _RecordingLegalLinkLauncher launcher;
+
+    Future<void> openPaywall(WidgetTester tester) async {
+      launcher = _RecordingLegalLinkLauncher();
+      await tester.pumpWidget(
+        wrap(
+          ChangeNotifierProvider.value(
+            value: provider(platform: PlatformInfo.android),
+            child: SubscriptionPaywallScreen(
+              platform: PlatformInfo.android,
+              legalLinkLauncher: launcher,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('sells both plans with Play wording', (tester) async {
+      when(mockStore.getAvailableProducts()).thenAnswer((_) async => plans);
+      await openPaywall(tester);
+
+      expect(find.textContaining(r'$4.99'), findsOneWidget);
+      expect(find.textContaining(r'$39.99'), findsOneWidget);
+      expect(find.text('Subscribe'), findsNWidgets(2));
+      expect(
+        find.text('Already subscribed? Restore purchases'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Google Play account'), findsOneWidget);
+      expect(find.textContaining('Apple'), findsNothing);
+      expect(find.text('Retry'), findsNothing);
+
+      await tester.tap(find.text('Terms of Use'));
+      await tester.pump();
+      expect(launcher.opened!.host, 'play.google.com');
+    });
+
+    testWidgets('offers a retry when products cannot load', (tester) async {
+      when(mockStore.getAvailableProducts()).thenAnswer(
+        (_) async => throw const SubscriptionStoreException(
+          SubscriptionStoreErrorKind.unavailable,
+          'offline',
+        ),
+      );
+      await openPaywall(tester);
+
+      expect(
+        find.text('Subscription prices are temporarily unavailable.'),
+        findsOneWidget,
+      );
+      expect(find.text('An unexpected error occurred.'), findsOneWidget);
+
+      when(mockStore.getAvailableProducts()).thenAnswer((_) async => plans);
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Subscribe'), findsNWidgets(2));
+      expect(find.text('Retry'), findsNothing);
+      expect(find.text('An unexpected error occurred.'), findsNothing);
+    });
   });
 
   testWidgets('opens the Apple EULA and app privacy route', (tester) async {

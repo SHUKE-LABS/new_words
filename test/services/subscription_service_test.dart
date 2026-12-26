@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:in_app_purchase_android/billing_client_wrappers.dart';
+import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:new_words/entities/purchase_result.dart';
@@ -9,6 +11,7 @@ import 'package:new_words/entities/subscription_tier.dart';
 import 'package:new_words/services/subscription_service.dart';
 import 'package:new_words/utils/platform_info.dart';
 
+import '../mocks/google_play_fixtures.dart';
 import '../mocks/mock_app_logger.dart';
 
 @GenerateMocks([InAppPurchase])
@@ -491,6 +494,162 @@ void main() {
 
         expect(SubscriptionService.latestAppleEntitlement([purchase]), isNull);
       });
+    });
+
+    group('Google Play', () {
+      setUp(() {
+        service = SubscriptionService(
+          inAppPurchase: mockIap,
+          logger: mockLogger,
+          platform: PlatformInfo.android,
+          restoreSettleDelay: Duration.zero,
+        );
+      });
+
+      void stubProducts(List<ProductDetails> products) {
+        when(mockIap.queryProductDetails(any)).thenAnswer(
+          (_) async => ProductDetailsResponse(
+            productDetails: products,
+            notFoundIDs: const [],
+          ),
+        );
+      }
+
+      void stubOwned(List<PurchaseDetails> purchases) {
+        when(mockIap.restorePurchases()).thenAnswer((_) async {
+          platformStream.add(purchases);
+        });
+      }
+
+      Future<GooglePlayPurchaseParam> buy(SubscriptionTier tier) async {
+        when(
+          mockIap.buyNonConsumable(purchaseParam: anyNamed('purchaseParam')),
+        ).thenAnswer((_) async => true);
+        await service.purchaseSubscription(tier);
+        return verify(
+              mockIap.buyNonConsumable(
+                purchaseParam: captureAnyNamed('purchaseParam'),
+              ),
+            ).captured.single
+            as GooglePlayPurchaseParam;
+      }
+
+      final plans = [
+        ...playProducts('premium_monthly', price: r'$4.99', offerPrice: r'$1'),
+        ...playProducts('premium_yearly', price: r'$39.99'),
+      ];
+
+      test('sells the regular base plan of each product', () async {
+        stubProducts(plans);
+
+        final products = await service.getAvailableProducts();
+
+        expect(products.map((p) => p.id), [
+          'premium_monthly',
+          'premium_yearly',
+        ]);
+        expect(products.map((p) => p.price), [r'$4.99', r'$39.99']);
+      });
+
+      test('an empty Play response is a failed load', () async {
+        stubProducts([]);
+
+        await expectLater(
+          service.getAvailableProducts(),
+          throwsA(
+            isA<SubscriptionStoreException>().having(
+              (e) => e.kind,
+              'kind',
+              SubscriptionStoreErrorKind.unavailable,
+            ),
+          ),
+        );
+      });
+
+      test('buys the base plan when nothing is owned', () async {
+        stubProducts(plans);
+        stubOwned([]);
+
+        final param = await buy(SubscriptionTier.monthly);
+
+        expect(
+          (param.productDetails as GooglePlayProductDetails).offerToken,
+          'base-token',
+        );
+        expect(param.changeSubscriptionParam, isNull);
+      });
+
+      test('a plan change replaces the owned subscription', () async {
+        final monthly = playPurchase();
+        stubProducts(plans);
+        stubOwned([monthly]);
+
+        final param = await buy(SubscriptionTier.yearly);
+
+        expect(param.productDetails.id, 'premium_yearly');
+        expect(param.changeSubscriptionParam!.oldPurchaseDetails, monthly);
+      });
+
+      test('does not buy when owned purchases cannot be read', () async {
+        stubProducts(plans);
+        when(mockIap.restorePurchases()).thenThrow(Exception('billing down'));
+
+        await expectLater(
+          service.purchaseSubscription(SubscriptionTier.yearly),
+          throwsA(isA<SubscriptionStoreException>()),
+        );
+        verifyNever(
+          mockIap.buyNonConsumable(purchaseParam: anyNamed('purchaseParam')),
+        );
+      });
+
+      test('reads owned purchases except one awaiting payment', () async {
+        final paid = playPurchase();
+        stubOwned([
+          paid,
+          playPurchase(
+            productId: 'premium_yearly',
+            state: PurchaseStateWrapper.pending,
+          ),
+        ]);
+
+        expect(await service.getPastPurchases(), [paid]);
+      });
+
+      test('reports a pending payment', () async {
+        final emitted = <PurchaseResult>[];
+        service.purchaseStream.listen(emitted.add);
+        await service.initialize();
+
+        platformStream.add([
+          playPurchase(
+            status: PurchaseStatus.pending,
+            state: PurchaseStateWrapper.pending,
+          ),
+        ]);
+        await settle();
+
+        expect(emitted.single.isPending, isTrue);
+        verifyNever(mockIap.completePurchase(any));
+      });
+
+      for (final (status, productId) in [
+        (PurchaseStatus.purchased, 'premium_monthly'),
+        (PurchaseStatus.purchased, 'unknown_product'),
+        (PurchaseStatus.error, 'premium_monthly'),
+        (PurchaseStatus.canceled, 'premium_monthly'),
+      ]) {
+        test('never completes ${status.name} $productId by itself', () async {
+          await service.initialize();
+
+          platformStream.add([
+            playPurchase(productId: productId, status: status),
+          ]);
+          await settle();
+
+          verifyNever(mockIap.completePurchase(any));
+        });
+      }
     });
 
     group('dispose', () {

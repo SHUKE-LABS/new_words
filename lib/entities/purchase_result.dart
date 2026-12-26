@@ -4,12 +4,16 @@ import 'subscription_tier.dart';
 /// Represents the result of a purchase operation
 class PurchaseResult {
   final bool success;
+
+  /// Whether the store is still waiting for the payment to clear.
+  final bool isPending;
   final String? errorMessage;
   final PurchaseDetails? purchaseDetails;
   final SubscriptionTier? tier;
 
   const PurchaseResult({
     required this.success,
+    this.isPending = false,
     this.errorMessage,
     this.purchaseDetails,
     this.tier,
@@ -40,6 +44,15 @@ class PurchaseResult {
     return const PurchaseResult(
       success: false,
       errorMessage: 'Purchase cancelled by user',
+    );
+  }
+
+  /// Creates a result for a purchase whose payment has not cleared yet
+  factory PurchaseResult.pending() {
+    return const PurchaseResult(
+      success: false,
+      isPending: true,
+      errorMessage: 'Purchase pending',
     );
   }
 

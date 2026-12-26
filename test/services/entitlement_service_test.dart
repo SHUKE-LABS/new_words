@@ -49,6 +49,18 @@ void main() {
     },
   );
 
+  test(
+    'returns the verified premium status for a Google purchase',
+    () async {
+      when(mockApi.verifyGoogle('play-token')).thenAnswer(
+        (_) async => ApiResponseV2.success(premiumStatus, statusCode: 200),
+      );
+
+      expect(await service.verifyGoogle('play-token'), premiumStatus);
+      verify(mockApi.verifyGoogle('play-token')).called(1);
+    },
+  );
+
   test('preserves backend error codes for the provider', () async {
     when(mockApi.verifyApple('bad')).thenAnswer(
       (_) async => ApiResponseV2.error(

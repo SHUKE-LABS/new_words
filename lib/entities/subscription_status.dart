@@ -9,8 +9,9 @@ enum SubscriptionPlan {
 /// Entitlement status returned by the backend.
 ///
 /// Store events and cached word counts are deliberately absent from this
-/// model. A successful `/Entitlement/Status` or `/Entitlement/VerifyApple`
-/// response is the only source that can update this state.
+/// model. A successful `/Entitlement/Status`, `/Entitlement/VerifyApple` or
+/// `/Entitlement/VerifyGoogle` response is the only source that can update this
+/// state.
 class EntitlementStatus {
   final SubscriptionPlan plan;
   final SubscriptionTier? premiumPeriod;

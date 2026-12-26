@@ -64,6 +64,7 @@ dependencies:
   markdown: ^7.3.0 # Directly imported by the markdown widget
   flutter_launcher_icons: ^0.14.3
   in_app_purchase: ^3.3.0 # Store billing adapter
+  in_app_purchase_android: ^0.5.5 # Google Play base plans and plan changes
   in_app_purchase_storekit: ^0.4.7 # Apple StoreKit 2 entitlement reads
   url_launcher: ^6.3.1 # Apple EULA link
   flutter_tts: ^4.1.0 # Text-to-speech for word pronunciation

@@ -42,7 +42,8 @@ Settings
  ├─ theme ──────────────→ System / Light / Dark appearance
  ├─ account ───────────→ register, login, token auto-refresh
  │                       Google sign-in, email verification
- └─ subscription ──────→ Apple monthly/yearly premium plan and Restore
+ └─ subscription ──────→ Monthly/yearly premium plan and Restore
+                         (App Store, Google Play)
 ```
 
 > Speaking ships on Android and iOS. It needs microphone access —
@@ -114,15 +115,22 @@ mock's compile-time dependency.
 
 ## Subscriptions
 
-The app has one premium plan with monthly and yearly Apple App Store products. The
-backend is authoritative for the plan, expiry, saved-word count, and cap. Free
-accounts can save up to 500 words; users whose saved count is already above the
-cap remain able to view those words and see an upgrade prompt rather than an
-invalid count fraction. Premium accounts have unlimited vocabulary.
+The app has one premium plan with monthly and yearly products, sold through the
+Apple App Store and Google Play under the same product IDs. The backend is
+authoritative for the plan, expiry, saved-word count, and cap. Free accounts can
+save up to 500 words; users whose saved count is already above the cap remain
+able to view those words and see an upgrade prompt rather than an invalid count
+fraction. Premium accounts have unlimited vocabulary.
 
-The client verifies Apple transactions with the backend before granting premium.
-Restore and automatic foreground refresh use the same verification path. Google
-Play receipt verification is not implemented in this release.
+The client verifies every purchase with the backend before granting premium: the
+Apple transaction ID through `/Entitlement/VerifyApple`, the Google Play purchase
+token through `/Entitlement/VerifyGoogle`. Restore and the automatic refresh at
+launch and on resume use the same path.
+
+On Android a purchase is acknowledged only after the backend accepts it. Until
+then each launch verifies it again, and Google Play refunds it after three days.
+Switching between monthly and yearly replaces the owned subscription, because
+they are separate Play products.
 
 ## Commands
 
