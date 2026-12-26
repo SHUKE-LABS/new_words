@@ -6,10 +6,7 @@ typedef AppleCredentialRequest =
 
 Future<AuthorizationCredentialAppleID> _requestAppleCredential() {
   return SignInWithApple.getAppleIDCredential(
-    scopes: const [
-      AppleIDAuthorizationScopes.email,
-      AppleIDAuthorizationScopes.fullName,
-    ],
+    scopes: const [AppleIDAuthorizationScopes.email],
   );
 }
 
