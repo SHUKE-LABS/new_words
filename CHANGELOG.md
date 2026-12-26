@@ -2,6 +2,14 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
+## v1.43.0 (2026-12-26)
+
+### Features
+- feat(subscription): sell Premium on Android through Google Play (#297)
+
+### Other Changes
+- release: v1.43.0
+
 ## v1.42.1 … v1.40.1 (2026-12-25)
 
 ### Features
