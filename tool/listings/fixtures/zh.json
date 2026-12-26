@@ -1,0 +1,106 @@
+{
+  "nativeLanguage": "zh-CN",
+  "learningLanguage": "en",
+  "headings": {"meanings": "释义", "examples": "例句", "related": "相关词", "culture": "文化"},
+  "explanations": {
+    "linger": {
+      "ipa": "ˈlɪŋ.ɡər",
+      "meanings": [["逗留，迟迟不走", "该走了却还待着，舍不得离开。"], ["久久不散", "气味、感觉、回忆在事情过去后还留着。"]],
+      "examples": [
+        ["The smell of coffee lingered in the kitchen.", "咖啡的香味在厨房里久久不散。"],
+        ["We lingered over dinner.", "我们吃完饭还坐着聊了很久。"],
+        ["She lingered at the door for a moment.", "她在门口多站了一会儿。"]
+      ],
+      "related": [
+        ["linger on", "拖延，迟迟不结束", "The cough lingered on for weeks."],
+        ["lingering", "挥之不去的", "He had a lingering doubt."],
+        ["stay on", "多待一会儿", "We stayed on for another day."],
+        ["hang around", "闲待着，不走", "Kids hang around the park after school."]
+      ],
+      "culture": "英语里说 linger over coffee，指喝完咖啡也不急着走，坐着慢慢聊，带着享受的意思。"
+    },
+    "frugal": {
+      "ipa": "ˈfruː.ɡəl",
+      "meanings": [["节俭的", "花钱很省，只买真正需要的东西。"]],
+      "examples": [["My grandma is very frugal.", "我奶奶很节俭。"]]
+    },
+    "commute": {
+      "ipa": "kəˈmjuːt",
+      "meanings": [["通勤", "每天在家和上班的地方之间往返。"]],
+      "examples": [["My commute takes an hour.", "我上班路上要一个小时。"]]
+    },
+    "reluctant": {
+      "ipa": "rɪˈlʌk.tənt",
+      "meanings": [["不情愿的，勉强的", "心里不想做，但还是做了，或者迟迟不肯做。"]],
+      "examples": [
+        ["He was reluctant to leave.", "他不太想走。"],
+        ["She gave a reluctant smile.", "她勉强笑了一下。"],
+        ["I'm reluctant to ask for help.", "我不好意思开口求助。"]
+      ],
+      "related": [
+        ["reluctantly", "不情愿地", "He reluctantly agreed."],
+        ["hesitant", "犹豫的", "She sounded hesitant on the phone."],
+        ["unwilling", "不愿意的", "They were unwilling to wait."],
+        ["eager", "热切的，很想做的（反义）", "The kids were eager to start."]
+      ],
+      "culture": "a reluctant hero 指本来不想出头、却被推上去的人，电影和小说里很常见。"
+    },
+    "hurry": {
+      "ipa": "ˈhɝː.i",
+      "meanings": [["匆忙，赶时间", "想快点做完或快点到，常说 in a hurry。"]],
+      "examples": [["He was in no hurry at all.", "他一点也不着急。"]]
+    }
+  },
+  "wordList": [
+    ["linger", "2026-12-27T21:40", "**linger**：逗留，迟迟不走；（气味、感觉）久久不散。\n\n例句：The smell of coffee lingered in the kitchen."],
+    ["frugal", "2026-12-27T13:05", "**frugal**：节俭的，省吃俭用的。\n\n例句：My grandma is very frugal."],
+    ["reluctant", "2026-12-26T18:30", "**reluctant**：不情愿的，勉强的。\n\n例句：He was reluctant to leave."],
+    ["commute", "2026-12-26T07:12", "**commute**：通勤；每天上下班往返。\n\n例句：My commute takes an hour."],
+    ["nostalgic", "2026-12-24T22:15", "**nostalgic**：怀旧的，想念过去的。\n\n例句：Old songs make me nostalgic."],
+    ["cozy", "2026-12-24T10:48", "**cozy**：温暖舒适的。\n\n例句：The café is small and cozy."],
+    ["procrastinate", "2026-12-19T16:02", "**procrastinate**：拖延，一拖再拖。\n\n例句：I always procrastinate on Mondays."],
+    ["habit", "2026-12-19T12:26", "**habit**：习惯。\n\n例句：Reading is a good habit."],
+    ["excuse", "2026-12-18T17:10", "**excuse**：借口，理由。\n\n例句：That's just an excuse."],
+    ["wander", "2026-12-11T09:33", "**wander**：闲逛，漫步。\n\n例句：We wandered around the old town."],
+    ["detour", "2026-12-10T19:51", "**detour**：绕路。\n\n例句：We took a detour to the beach."]
+  ],
+  "newWord": "serendipity",
+  "stories": [
+    {
+      "createdAt": "2026-12-27T22:00",
+      "words": ["commute", "reluctant", "cozy", "linger", "nostalgic", "frugal"],
+      "content": "Every morning, Leo's __commute__ (通勤) took an hour, and he was always __reluctant__ (不情愿的) to get out of bed. On Sunday he found a small, __cozy__ (舒适的) café near the river. The smell of fresh bread __lingered__ (久久不散) in the air, and an old song made him __nostalgic__ (怀旧的). He was too __frugal__ (节俭的) to buy a second cake, so he stayed for another coffee instead. The **owner** (店主) asked if he lived nearby. \"Not really,\" Leo said, \"but I think I'll start coming here on Sundays.\" On the way home he took the long road by the river, in no hurry at all. The next Sunday he brought a friend, and they had to ask for a bigger table."
+    },
+    {
+      "createdAt": "2026-12-20T22:00",
+      "read": true,
+      "words": ["procrastinate", "deadline", "excuse", "habit", "budget"],
+      "content": "Mia kept saying she would start tomorrow. She could __procrastinate__ (拖延) until the very last __deadline__ (截止日期), and she always had a good __excuse__ (借口) for her __habit__ (习惯)."
+    },
+    {
+      "createdAt": "2026-12-12T22:00",
+      "read": true,
+      "words": ["wander", "curious", "detour", "stranger", "shelter"],
+      "content": "The train was late again, so Sam decided to __wander__ (闲逛) through the old town. He was __curious__ (好奇的) about a side street and took a long __detour__ (绕路)."
+    },
+    {
+      "createdAt": "2026-12-05T22:00",
+      "read": true,
+      "words": ["recipe", "stir", "bland", "spicy", "leftovers"],
+      "content": "Nina never followed a __recipe__ (食谱). She would __stir__ (搅拌) the soup, taste it, and add something __spicy__ (辣的) whenever it was too __bland__ (清淡无味的)."
+    },
+    {
+      "createdAt": "2026-11-28T22:00",
+      "read": true,
+      "words": ["neighbor", "noisy", "borrow", "ladder", "grateful"],
+      "content": "Ben's new __neighbor__ (邻居) was never __noisy__ (吵闹的). One evening she knocked to __borrow__ (借) a __ladder__ (梯子), and came back with a warm apple pie."
+    }
+  ],
+  "lookupWord": "hurry",
+  "listenAnswer": "cozy",
+  "speak": {
+    "sentenceWith": "lingered",
+    "heard": "the smell of fresh bread linger in the air and an old song made him nostalgic"
+  },
+  "review": {"before": ["frugal", "commute"], "word": "reluctant", "total": 12}
+}

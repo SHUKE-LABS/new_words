@@ -1,0 +1,9 @@
+{
+  "band": "#1FAF6E",
+  "mainMenuScenes": ["add-word", "word-list", "stories"],
+  "profiles": {
+    "iphone-6.9": {"width": 1320, "height": 2868, "bandHeight": 528, "pixelRatio": 3, "platform": "iOS"},
+    "ipad-13": {"width": 2064, "height": 2752, "bandHeight": 472, "pixelRatio": 3, "platform": "iOS", "emptyDock": 171},
+    "play-phone": {"width": 1296, "height": 2304, "bandHeight": 414, "pixelRatio": 2.592, "platform": "android"}
+  }
+}

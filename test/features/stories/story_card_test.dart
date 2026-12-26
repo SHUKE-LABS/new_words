@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:new_words/apis/stories_api_v2.dart';
 import 'package:new_words/dependency_injection.dart';
 import 'package:new_words/entities/story.dart';
@@ -12,7 +13,6 @@ import 'package:new_words/providers/stories_provider.dart';
 import 'package:new_words/services/stories_service_v2.dart';
 import 'package:new_words/services/tts_service.dart';
 import 'package:new_words/theme/new_words_theme.dart';
-import 'package:new_words/utils/util.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:provider/provider.dart';
 
@@ -107,11 +107,23 @@ void main() {
     expect(find.text('+1 more words'), findsOneWidget);
     expect(find.byTooltip('Report'), findsOneWidget);
     expect(
-      find.text(Util.formatUnixTimestampToLocalDate(1700000000, 'MMM d, yyyy')),
+      find.text(
+        DateFormat('MMM d, yyyy').format(
+          DateTime.fromMillisecondsSinceEpoch(1700000000 * 1000),
+        ),
+      ),
       findsOneWidget,
     );
     expect(find.byIcon(Icons.favorite), findsNothing);
     expect(find.byIcon(Icons.favorite_outline), findsNothing);
+  });
+
+  testWidgets('card shows the date in the interface language', (tester) async {
+    await tester.pumpWidget(
+      app(StoryCard(story: story()), locale: const Locale('zh')),
+    );
+
+    expect(find.textContaining(RegExp(r'^2023年11月1[45]日$')), findsOneWidget);
   });
 
   testWidgets('favorited card shows filled heart and count', (tester) async {

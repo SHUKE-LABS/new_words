@@ -4,6 +4,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:lazy_load_indexed_stack/lazy_load_indexed_stack.dart';
 import 'package:provider/provider.dart';
+import 'package:intl/intl.dart';
 import 'package:new_words/app_config.dart';
 import 'package:new_words/dependency_injection.dart';
 import 'package:new_words/entities/story.dart';
@@ -27,7 +28,6 @@ import 'package:new_words/theme/new_words_theme.dart';
 import 'package:new_words/utils/error_text.dart';
 import 'package:new_words/utils/platform_info.dart';
 import 'package:new_words/utils/learning_word_tokenizer.dart';
-import 'package:new_words/utils/util.dart';
 
 /// The three ways to work through one story, in the order they are offered.
 enum PracticeMode { read, listen, speak }
@@ -923,6 +923,11 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
     );
   }
 
+  String _formatDateTime(BuildContext context, int unixSeconds) =>
+      DateFormat.yMMMd(Localizations.localeOf(context).toLanguageTag())
+          .add_jm()
+          .format(DateTime.fromMillisecondsSinceEpoch(unixSeconds * 1000));
+
   /// Read mode: the story itself, its vocabulary and its metadata.
   Widget _buildReadMode(ThemeData theme, Story story) {
     final l10n = AppLocalizations.of(context)!;
@@ -1044,10 +1049,7 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                     const SizedBox(width: 4),
                     Text(
                       l10n.createdAt(
-                        Util.formatUnixTimestampToLocalDate(
-                          story.createdAt,
-                          'MMM d, yyyy \'at\' h:mm a',
-                        ),
+                        _formatDateTime(context, story.createdAt),
                       ),
                       style: metadataStyle,
                     ),
@@ -1061,10 +1063,7 @@ class _StoryDetailScreenState extends State<StoryDetailScreen> {
                       const SizedBox(width: 4),
                       Text(
                         l10n.readAt(
-                          Util.formatUnixTimestampToLocalDate(
-                            story.firstReadAt!,
-                            'MMM d, yyyy \'at\' h:mm a',
-                          ),
+                          _formatDateTime(context, story.firstReadAt!),
                         ),
                         style: metadataStyle,
                       ),

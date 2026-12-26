@@ -1,38 +1,48 @@
 # Google Play listing
 
-## Store fields
+## English (en-US)
 
-- App name: New Words
-- Short description: Save words, review with spaced repetition, and learn through AI stories.
-- Support URL: https://newwords.shukebeta.com
-- Privacy Policy URL: https://newwords.shukebeta.com/privacy-policy
+- App name: New Words: Vocabulary Builder
+- Short description: Save the words you meet, then read them again in stories made from them
 
 ### Full description
 
-New Words is a vocabulary companion for language learners.
+Met a word you don't know? Save it. You never pay to see it again.
 
-Save words as you encounter them and keep the useful context nearby. Each saved word can include an AI-generated explanation, examples, pronunciation help, and learning-language context.
+It's explained in your own language, with examples.
+Then it turns up in a short story written from your words.
+Hear it, type it, say it back.
+It returns just as you're about to forget.
 
-Remember more with focused review:
+500 words free, no time limit. Premium (monthly or yearly, renews until you cancel) only removes the limit. Your words stay either way.
+AI writes the explanations and stories and can be wrong; tap Report if so. Other learners can read your stories in Discover, without your name. Needs an account and internet.
+Privacy: https://newwords.shukebeta.com/privacy-policy
+Terms: https://shukelabs.com/newwords/terms/
 
-- See words that are due for review.
-- Revisit your saved vocabulary and learning progress.
-- Practise a little each day instead of cramming.
+## 简体中文 (zh-CN)
 
-Make vocabulary memorable with stories:
+- App name: New Words 生词本：用故事记单词
+- Short description: 碰见生词就存下，再到用它写成的小故事里重逢
 
-- Generate short stories from your recent words.
-- Browse your story library and favourites.
-- Read sentence by sentence, listen aloud, or practise speaking.
+### Full description
 
-If an AI-generated story or explanation is offensive or incorrect, tap Report on the content. New Words opens a pre-filled email to `newwords.via.stories@gmail.com`; review the report and tap Send to submit it.
+碰见生词，存下来。存过的词，看它永远不收钱。
 
-Speaking practice uses your device's speech recognizer and needs microphone permission. Read-aloud uses the device text-to-speech service. The app supports English, Chinese, Spanish, French, German, Japanese, and Korean interface languages.
+用你的母语讲明白，配上例句。
+再拿你的生词，写成一篇小故事给你读。
+听一听，写一写，说一说。
+快忘的时候，它会回来。
 
-New Words requires an account and an internet connection for account-backed features. Your vocabulary and generated learning content are associated with your account so you can continue learning across sessions.
+前 500 个词免费，不限时间。高级版（按月或按年，自动续费，可随时取消）只是去掉这个上限。订不订，你的词都在。
+释义和故事由 AI 写成，难免有错，见错请点“举报”。你的故事会出现在“发现”里给别的学习者看，不带你的名字。需要账号和网络。
+隐私政策：https://newwords.shukebeta.com/privacy-policy
+使用条款：https://shukelabs.com/newwords/terms/
 
-New Words is free for up to 500 saved words. Premium removes the limit and is available as a monthly or yearly subscription. Payment is charged to your Google Play account and the subscription renews automatically until you cancel it in Google Play, under Payments & subscriptions > Subscriptions.
+## Both languages
 
-### Operator notes (not store copy)
+- Support URL: https://newwords.shukebeta.com
+- Privacy Policy URL: https://newwords.shukebeta.com/privacy-policy
+
+## Operator notes (not store copy)
 
 This draft is for the future Play listing. The Android app sells the subscriptions `premium_monthly` and `premium_yearly` through Google Play Billing. Create both in Play Console, each with one auto-renewing base plan. The app sends the Play purchase token to the backend (`/Entitlement/VerifyGoogle`) and acknowledges the purchase only after the backend accepts it; Google Play refunds a purchase that stays unacknowledged for three days. The backend needs its Google Play settings before the first sale, otherwise it refuses every purchase.

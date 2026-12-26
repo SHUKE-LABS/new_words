@@ -52,3 +52,6 @@ install_rooflow_conport.sh
 system_prompt.md
 
 lib/generated
+
+# Working files of tool/listings/run.sh
+/tool/listings/out/
