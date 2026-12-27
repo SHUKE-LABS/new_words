@@ -22,7 +22,7 @@ import 'package:new_words/features/auth/presentation/register_page.dart';
 import 'package:new_words/features/main_menu/presentation/main_menu_screen.dart';
 import 'package:new_words/features/new_words_list/presentation/new_words_list_screen.dart';
 import 'package:new_words/features/settings/presentation/delete_account_screen.dart';
-import 'package:new_words/features/legal/presentation/privacy_policy_screen.dart';
+import 'package:new_words/features/legal/presentation/privacy_policy_redirect_screen.dart';
 import 'package:new_words/features/subscription/presentation/subscription_paywall_screen.dart';
 import 'package:new_words/common/constants/routes.dart'; // Updated import
 import 'package:new_words/common/navigation/app_navigator.dart';
@@ -198,7 +198,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
             Routes.register: (context) => const RegisterPage(),
             Routes.newWordsList: (context) => const NewWordsListScreen(),
             Routes.deleteAccount: (context) => const DeleteAccountScreen(),
-            Routes.privacyPolicy: (context) => const PrivacyPolicyScreen(),
+            Routes.privacyPolicy: (context) =>
+                const PrivacyPolicyRedirectScreen(),
             Routes.subscriptionPaywall: (context) =>
                 const SubscriptionPaywallScreen(),
             // AuthWrapper handles MainMenuScreen navigation based on auth state
@@ -210,11 +211,6 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
               case Routes.deleteAccount:
                 return MaterialPageRoute(
                   builder: (context) => const DeleteAccountScreen(),
-                  settings: settings,
-                );
-              case Routes.privacyPolicy:
-                return MaterialPageRoute(
-                  builder: (context) => const PrivacyPolicyScreen(),
                   settings: settings,
                 );
               case Routes.subscriptionPaywall:

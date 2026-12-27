@@ -8,11 +8,13 @@ import 'package:new_words/providers/locale_provider.dart';
 import 'package:new_words/providers/theme_mode_provider.dart';
 import 'package:new_words/user_session.dart'; // Import UserSession
 import 'package:new_words/services/account_service_v2.dart';
+import 'package:new_words/services/legal_link_launcher.dart';
 import 'package:new_words/services/session_expiry_notifier.dart';
 import 'package:new_words/services/settings_service_v2.dart';
 import 'package:new_words/entities/language.dart';
 import 'package:new_words/common/constants/language_constants.dart';
 import 'package:new_words/dependency_injection.dart';
+import 'package:new_words/features/legal/presentation/open_legal_link.dart';
 import 'package:new_words/features/settings/presentation/delete_account_confirmation.dart';
 import 'package:new_words/features/settings/presentation/language_selection_dialog.dart';
 import 'package:new_words/features/settings/presentation/set_password_screen.dart';
@@ -26,7 +28,12 @@ import 'package:new_words/utils/error_text.dart';
 import 'package:provider/provider.dart';
 
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({
+    super.key,
+    this.legalLinkLauncher = const UrlLauncherLegalLinkLauncher(),
+  });
+
+  final LegalLinkLauncher legalLinkLauncher;
 
   static const routeName = '/settings'; // Example route name
 
@@ -873,8 +880,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     title: localizations.privacyPolicy,
                     subtitle: localizations.privacyPolicySubtitle,
                     trailingIcon: Icons.open_in_new,
-                    onTap: () =>
-                        Navigator.of(context).pushNamed('/privacy-policy'),
+                    onTap: () => openLegalLink(
+                      context,
+                      widget.legalLinkLauncher,
+                      newWordsPrivacyPolicy,
+                    ),
                   ),
                 ],
               ),
