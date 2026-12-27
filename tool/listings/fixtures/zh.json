@@ -45,6 +45,41 @@
       ],
       "culture": "a reluctant hero 指本来不想出头、却被推上去的人，电影和小说里很常见。"
     },
+    "nostalgic": {
+      "ipa": "nəˈstæl.dʒɪk",
+      "meanings": [["怀旧的", "想起过去的时光，心里又暖又有点难过。"]],
+      "examples": [["Old songs make me nostalgic.", "老歌让我怀念从前。"]]
+    },
+    "cozy": {
+      "ipa": "ˈkoʊ.zi",
+      "meanings": [["温暖舒适的", "地方不大，但待着很暖和、很放松。"]],
+      "examples": [["The café is small and cozy.", "这家咖啡馆又小又舒服。"]]
+    },
+    "procrastinate": {
+      "ipa": "prəˈkræs.tə.neɪt",
+      "meanings": [["拖延", "明知道该做，却一拖再拖，先去做别的。"]],
+      "examples": [["I always procrastinate on Mondays.", "我一到星期一就拖延。"]]
+    },
+    "habit": {
+      "ipa": "ˈhæb.ɪt",
+      "meanings": [["习惯", "经常做、不用想就会去做的事。"]],
+      "examples": [["Reading is a good habit.", "阅读是个好习惯。"]]
+    },
+    "excuse": {
+      "ipa": "ɪkˈskjuːs",
+      "meanings": [["借口，理由", "为没做到或做错的事找的说法。"]],
+      "examples": [["That's just an excuse.", "那只是个借口。"]]
+    },
+    "wander": {
+      "ipa": "ˈwɑːn.dɚ",
+      "meanings": [["闲逛，漫步", "没有目的地，随意走走看看。"]],
+      "examples": [["We wandered around the old town.", "我们在老城里闲逛。"]]
+    },
+    "detour": {
+      "ipa": "ˈdiː.tʊr",
+      "meanings": [["绕路", "不走直路，多走一段再到目的地。"]],
+      "examples": [["We took a detour to the beach.", "我们绕路去了海滩。"]]
+    },
     "hurry": {
       "ipa": "ˈhɝː.i",
       "meanings": [["匆忙，赶时间", "想快点做完或快点到，常说 in a hurry。"]],
@@ -52,17 +87,17 @@
     }
   },
   "wordList": [
-    ["linger", "2026-12-27T21:40", "**linger**：逗留，迟迟不走；（气味、感觉）久久不散。\n\n例句：The smell of coffee lingered in the kitchen."],
-    ["frugal", "2026-12-27T13:05", "**frugal**：节俭的，省吃俭用的。\n\n例句：My grandma is very frugal."],
-    ["reluctant", "2026-12-26T18:30", "**reluctant**：不情愿的，勉强的。\n\n例句：He was reluctant to leave."],
-    ["commute", "2026-12-26T07:12", "**commute**：通勤；每天上下班往返。\n\n例句：My commute takes an hour."],
-    ["nostalgic", "2026-12-24T22:15", "**nostalgic**：怀旧的，想念过去的。\n\n例句：Old songs make me nostalgic."],
-    ["cozy", "2026-12-24T10:48", "**cozy**：温暖舒适的。\n\n例句：The café is small and cozy."],
-    ["procrastinate", "2026-12-19T16:02", "**procrastinate**：拖延，一拖再拖。\n\n例句：I always procrastinate on Mondays."],
-    ["habit", "2026-12-19T12:26", "**habit**：习惯。\n\n例句：Reading is a good habit."],
-    ["excuse", "2026-12-18T17:10", "**excuse**：借口，理由。\n\n例句：That's just an excuse."],
-    ["wander", "2026-12-11T09:33", "**wander**：闲逛，漫步。\n\n例句：We wandered around the old town."],
-    ["detour", "2026-12-10T19:51", "**detour**：绕路。\n\n例句：We took a detour to the beach."]
+    ["linger", "2026-12-27T21:40"],
+    ["frugal", "2026-12-27T13:05"],
+    ["reluctant", "2026-12-26T18:30"],
+    ["commute", "2026-12-26T07:12"],
+    ["nostalgic", "2026-12-24T22:15"],
+    ["cozy", "2026-12-24T10:48"],
+    ["procrastinate", "2026-12-19T16:02"],
+    ["habit", "2026-12-19T12:26"],
+    ["excuse", "2026-12-18T17:10"],
+    ["wander", "2026-12-11T09:33"],
+    ["detour", "2026-12-10T19:51"]
   ],
   "newWord": "serendipity",
   "stories": [

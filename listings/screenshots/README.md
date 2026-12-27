@@ -42,5 +42,5 @@ Working files and a contact sheet per set go to `tool/listings/out/`, which git 
 ## Changing something
 
 - **Caption**: edit `captions.json`, then run `tool/listings/run.sh --compose-only`, which reuses the last captures. Only the band of that caption changes.
-- **Data**: edit `fixtures/en.json` (an English speaker learning Spanish) or `fixtures/zh.json` (a Chinese speaker learning English). All of it is made up. Words in the list have a one-line explanation, so that a card shows the meaning; opened words have the full explanation in the format the server writes.
+- **Data**: edit `fixtures/en.json` (an English speaker learning Spanish) or `fixtures/zh.json` (a Chinese speaker learning English). All of it is made up. Every word in `wordList` needs an entry in `explanations`, which the list card and the word page share. A card shows the title and text of the first meaning and cuts them at 80 characters together, so keep them within that.
 - **Size or band**: edit `profiles.json`. The band must stay under 20% of the height.

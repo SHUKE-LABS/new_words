@@ -177,12 +177,10 @@ class _Fixture {
 
   String get openedWord => (_data['wordList'] as List).first[0] as String;
 
-  /// The list words have short explanations, so that a card shows the meaning
-  /// and an example instead of headings.
   List<WordExplanation> get wordList => [
-    for (final (index, [word as String, at as String, markdown as String])
+    for (final (index, [word as String, at as String])
         in (_data['wordList'] as List).cast<List>().indexed)
-      _word(index, word, at, markdown, const []),
+      explanation(word, at, id: index),
   ];
 
   List<Story> get stories => [
@@ -271,26 +269,18 @@ class _Fixture {
       markdown.write(culture);
     }
 
-    return _word(id, word, at, markdown.toString().trimRight(), ranges);
+    return WordExplanation(
+      id: id,
+      wordCollectionId: 0,
+      wordText: word,
+      learningLanguage: learningLanguage,
+      explanationLanguage: nativeLanguage,
+      markdownExplanation: markdown.toString().trimRight(),
+      speechRanges: ranges,
+      createdAt: _seconds(at),
+      updatedAt: _seconds(at),
+    );
   }
-
-  WordExplanation _word(
-    int id,
-    String word,
-    String at,
-    String markdown,
-    List<SpeechRange> ranges,
-  ) => WordExplanation(
-    id: id,
-    wordCollectionId: 0,
-    wordText: word,
-    learningLanguage: learningLanguage,
-    explanationLanguage: nativeLanguage,
-    markdownExplanation: markdown,
-    speechRanges: ranges,
-    createdAt: _seconds(at),
-    updatedAt: _seconds(at),
-  );
 }
 
 /// The app on one device in one language, and the taps that lead to a scene.
@@ -378,19 +368,7 @@ class _Stage {
       MultiProvider(
         providers: [
           ChangeNotifierProvider(
-            create: (_) => VocabularyProvider(
-              _FakeVocabulary(
-                fixture,
-                scene == 'explanation'
-                    ? [
-                        fixture.explanation(
-                          fixture.openedWord,
-                          '2026-12-27T21:40',
-                        ),
-                      ]
-                    : fixture.wordList,
-              ),
-            ),
+            create: (_) => VocabularyProvider(_FakeVocabulary(fixture)),
           ),
           ChangeNotifierProvider(
             create: (_) => StoriesProvider(_FakeStories(fixture)),
@@ -544,16 +522,15 @@ class _Stage {
 }
 
 class _FakeVocabulary extends VocabularyServiceV2 {
-  _FakeVocabulary(this._fixture, this._words) : super(VocabularyApiV2(Dio()));
+  _FakeVocabulary(this._fixture) : super(VocabularyApiV2(Dio()));
 
   final _Fixture _fixture;
-  final List<WordExplanation> _words;
 
   @override
   Future<PageData<WordExplanation>> listWords(
     int pageNumber,
     int pageSize,
-  ) async => _page(_words);
+  ) async => _page(_fixture.wordList);
 
   @override
   Future<LookupWordResponse> lookupWord(AddWordRequest request) async =>
