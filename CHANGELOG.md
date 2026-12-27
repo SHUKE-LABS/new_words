@@ -2,6 +2,12 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
+## v1.45.2 (2026-12-27)
+
+### Other Changes
+- chore(listings): show the current word list cards in the store screenshots (#307) (#309)
+- release: v1.45.2
+
 ## v1.45.1 … v1.43.0 (2026-12-26)
 
 ### Features
