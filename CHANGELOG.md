@@ -2,11 +2,15 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v1.45.2 (2026-12-27)
+## v1.46.0 … v1.45.2 (2026-12-27)
+
+### Features
+- feat(settings): set a password on an account that has none (#308) (#310)
 
 ### Other Changes
 - chore(listings): show the current word list cards in the store screenshots (#307) (#309)
 - release: v1.45.2
+- release: v1.46.0
 
 ## v1.45.1 … v1.43.0 (2026-12-26)
 
