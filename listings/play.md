@@ -16,7 +16,7 @@ It returns just as you're about to forget.
 
 500 words free, no time limit. Premium (monthly or yearly, renews until you cancel) only removes the limit. Your words stay either way.
 AI writes the explanations and stories and can be wrong; tap Report if so. Other learners can read your stories in Discover, without your name. Needs an account and internet.
-Privacy: https://newwords.shukebeta.com/privacy-policy
+Privacy: https://shukelabs.com/newwords/privacy/
 Terms: https://shukelabs.com/newwords/terms/
 
 ## 简体中文 (zh-CN)
@@ -35,13 +35,13 @@ Terms: https://shukelabs.com/newwords/terms/
 
 前 500 个词免费，不限时间。高级版（按月或按年，自动续费，可随时取消）只是去掉这个上限。订不订，你的词都在。
 释义和故事由 AI 写成，难免有错，见错请点“举报”。你的故事会出现在“发现”里给别的学习者看，不带你的名字。需要账号和网络。
-隐私政策：https://newwords.shukebeta.com/privacy-policy
+隐私政策：https://shukelabs.com/newwords/privacy/
 使用条款：https://shukelabs.com/newwords/terms/
 
 ## Both languages
 
 - Support URL: https://newwords.shukebeta.com
-- Privacy Policy URL: https://newwords.shukebeta.com/privacy-policy
+- Privacy Policy URL: https://shukelabs.com/newwords/privacy/
 
 ## Operator notes (not store copy)
 

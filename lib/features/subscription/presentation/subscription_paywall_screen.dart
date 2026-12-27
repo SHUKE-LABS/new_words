@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
-import '../../../common/constants/routes.dart';
 import '../../../common/widgets/hedgehog.dart';
 import '../../../entities/subscription_tier.dart';
 import '../../../generated/app_localizations.dart';
@@ -10,6 +9,7 @@ import '../../../providers/subscription_provider.dart';
 import '../../../services/legal_link_launcher.dart';
 import '../../../theme/new_words_theme.dart';
 import '../../../utils/platform_info.dart';
+import '../../legal/presentation/open_legal_link.dart';
 
 class SubscriptionPaywallScreen extends StatefulWidget {
   const SubscriptionPaywallScreen({
@@ -286,23 +286,21 @@ class _SubscriptionPaywallScreenState extends State<SubscriptionPaywallScreen> {
             child: Text(localizations.restorePurchases),
           ),
         TextButton(
-          onPressed: () async {
-            final opened = await widget.legalLinkLauncher.open(
-              _isGooglePlay
-                  ? UrlLauncherLegalLinkLauncher.googlePlayTerms
-                  : UrlLauncherLegalLinkLauncher.appleStandardEula,
-            );
-            if (!opened && context.mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(localizations.subscriptionLinkFailed)),
-              );
-            }
-          },
+          onPressed: () => openLegalLink(
+            context,
+            widget.legalLinkLauncher,
+            _isGooglePlay
+                ? UrlLauncherLegalLinkLauncher.googlePlayTerms
+                : UrlLauncherLegalLinkLauncher.appleStandardEula,
+          ),
           child: Text(localizations.termsOfUse),
         ),
         TextButton(
-          onPressed: () =>
-              Navigator.of(context).pushNamed(Routes.privacyPolicy),
+          onPressed: () => openLegalLink(
+            context,
+            widget.legalLinkLauncher,
+            newWordsPrivacyPolicy,
+          ),
           child: Text(localizations.privacyPolicy),
         ),
       ],

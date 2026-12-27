@@ -10,10 +10,12 @@ import 'package:new_words/features/auth/presentation/login_screen.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/providers/auth_provider.dart';
 import 'package:new_words/services/account_service_v2.dart';
+import 'package:new_words/services/legal_link_launcher.dart';
 import 'package:new_words/theme/new_words_theme.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../legal/recording_legal_link_launcher.dart';
 import 'session_expiry_navigation_test.mocks.dart';
 
 void main() {
@@ -46,6 +48,7 @@ void main() {
   Future<void> pumpLogin(
     WidgetTester tester, {
     Locale locale = const Locale('en'),
+    LegalLinkLauncher? legalLinkLauncher,
   }) async {
     final authProvider = AuthProvider();
     addTearDown(authProvider.dispose);
@@ -59,12 +62,13 @@ void main() {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           routes: {
-            Routes.register:
-                (_) => const Scaffold(body: Text('register destination')),
-            Routes.privacyPolicy:
-                (_) => const Scaffold(body: Text('privacy destination')),
+            Routes.register: (_) =>
+                const Scaffold(body: Text('register destination')),
           },
-          home: const LoginScreen(),
+          home: LoginScreen(
+            legalLinkLauncher:
+                legalLinkLauncher ?? RecordingLegalLinkLauncher(),
+          ),
         ),
       ),
     );
@@ -204,7 +208,8 @@ void main() {
 
   testWidgets('keeps register and privacy destinations', (tester) async {
     useTallView(tester);
-    await pumpLogin(tester);
+    final launcher = RecordingLegalLinkLauncher();
+    await pumpLogin(tester, legalLinkLauncher: launcher);
 
     await tester.tap(find.text('Don\'t have an account? Register'));
     await tester.pumpAndSettle();
@@ -214,7 +219,9 @@ void main() {
 
     await tester.tap(find.text('Privacy Policy'));
     await tester.pumpAndSettle();
-    expect(find.text('privacy destination'), findsOneWidget);
+    expect(launcher.opened, [
+      Uri.parse('https://shukelabs.com/newwords/privacy/'),
+    ]);
   });
 
   testWidgets('surfaces a failed login in a snackbar', (tester) async {
@@ -228,7 +235,10 @@ void main() {
     await tester.tap(find.widgetWithText(ElevatedButton, 'Login'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Something went wrong. Please try again.'), findsOneWidget);
+    expect(
+      find.text('Something went wrong. Please try again.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('renders the login surface in Chinese', (tester) async {

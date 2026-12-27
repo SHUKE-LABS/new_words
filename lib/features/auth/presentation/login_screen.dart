@@ -4,13 +4,20 @@ import 'package:new_words/common/widgets/hedgehog.dart';
 import 'package:new_words/features/auth/controllers/login_controller.dart';
 import 'package:new_words/features/auth/presentation/external_sign_in_buttons.dart';
 import 'package:new_words/features/auth/presentation/request_password_reset_screen.dart';
+import 'package:new_words/features/legal/presentation/open_legal_link.dart';
 import 'package:new_words/generated/app_localizations.dart';
+import 'package:new_words/services/legal_link_launcher.dart';
 import 'package:new_words/theme/new_words_theme.dart';
 
 class LoginScreen extends StatefulWidget {
   static const routeName = '/login';
 
-  const LoginScreen({super.key});
+  const LoginScreen({
+    super.key,
+    this.legalLinkLauncher = const UrlLauncherLegalLinkLauncher(),
+  });
+
+  final LegalLinkLauncher legalLinkLauncher;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -161,8 +168,11 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 16),
                 TextButton(
                   style: TextButton.styleFrom(foregroundColor: colors.accent),
-                  onPressed: () =>
-                      Navigator.of(context).pushNamed(Routes.privacyPolicy),
+                  onPressed: () => openLegalLink(
+                    context,
+                    widget.legalLinkLauncher,
+                    newWordsPrivacyPolicy,
+                  ),
                   child: Text(localizations.privacyPolicy),
                 ),
               ],

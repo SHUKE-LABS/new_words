@@ -21,6 +21,7 @@ import 'package:new_words/providers/auth_provider.dart';
 import 'package:new_words/providers/locale_provider.dart';
 import 'package:new_words/providers/theme_mode_provider.dart';
 import 'package:new_words/services/account_service_v2.dart';
+import 'package:new_words/services/legal_link_launcher.dart';
 import 'package:new_words/services/settings_service_v2.dart';
 import 'package:new_words/services/tts_service.dart';
 import 'package:new_words/services/user_settings_service_v2.dart';
@@ -32,6 +33,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../mocks/mock_app_logger.dart';
+import '../legal/recording_legal_link_launcher.dart';
 
 class _ImmediateSettingsService extends SettingsServiceV2 {
   _ImmediateSettingsService()
@@ -152,6 +154,7 @@ void main() {
     WidgetTester tester,
     _FakeAccountService accountService, {
     bool authenticated = false,
+    LegalLinkLauncher? legalLinkLauncher,
   }) async {
     GetIt.I.registerSingleton<AccountServiceV2>(accountService);
     SharedPreferences.setMockInitialValues(
@@ -182,10 +185,11 @@ void main() {
             routes: {
               Routes.subscriptionPaywall: (_) =>
                   const Scaffold(body: Text('subscription destination')),
-              '/privacy-policy': (_) =>
-                  const Scaffold(body: Text('privacy destination')),
             },
-            home: const SettingsScreen(),
+            home: SettingsScreen(
+              legalLinkLauncher:
+                  legalLinkLauncher ?? RecordingLegalLinkLauncher(),
+            ),
           ),
         ),
       ),
@@ -233,7 +237,12 @@ void main() {
   testWidgets('Settings keeps the required row order and destinations', (
     tester,
   ) async {
-    await pumpSettings(tester, _FakeAccountService());
+    final launcher = RecordingLegalLinkLauncher();
+    await pumpSettings(
+      tester,
+      _FakeAccountService(),
+      legalLinkLauncher: launcher,
+    );
 
     final titles = tester
         .widgetList<ListTile>(find.byType(ListTile))
@@ -285,7 +294,9 @@ void main() {
 
     await tester.tap(find.text('Privacy Policy'));
     await tester.pumpAndSettle();
-    expect(find.text('privacy destination'), findsOneWidget);
+    expect(launcher.opened, [
+      Uri.parse('https://shukelabs.com/newwords/privacy/'),
+    ]);
   });
 
   testWidgets('shows the signed-in email in the first card without overflow', (

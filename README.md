@@ -203,7 +203,7 @@ lib/
 │   ├── settings/      # app settings
 │   ├── main_menu/     # root scaffold and navigation
 │   ├── home/          # home screen
-│   └── legal/         # terms / privacy
+│   └── legal/         # opens the terms and privacy pages
 ├── providers/         # Provider state classes
 ├── services/          # business logic
 └── utils/             # helpers and constants
