@@ -11,7 +11,7 @@
     "sobremesa": {
       "ipa": "so.βɾeˈme.sa",
       "meanings": [
-        ["Talking after a meal", "The time you stay at the table after eating, chatting with family or friends. It can last longer than the meal itself."],
+        ["Talking after a meal", "The time you stay chatting at the table once you've eaten."],
         ["Early afternoon", "On Spanish TV and radio, the slot right after lunch."]
       ],
       "examples": [
@@ -53,6 +53,41 @@
       "meanings": [["Feels the cold easily", "Someone who is cold when everyone else is fine."]],
       "examples": [["Mi padre es muy friolero.", "My dad really feels the cold."]]
     },
+    "despistado": {
+      "ipa": "des.pisˈta.ðo",
+      "meanings": [["Absent-minded", "Always losing keys or forgetting what comes next."]],
+      "examples": [["Soy muy despistado con las llaves.", "I'm hopeless at keeping track of my keys."]]
+    },
+    "estrenar": {
+      "ipa": "es.tɾeˈnaɾ",
+      "meanings": [["Use for the first time", "To wear or use something new, like shoes or a bike."]],
+      "examples": [["Hoy estreno zapatos.", "I'm wearing my new shoes for the first time today."]]
+    },
+    "aprovechar": {
+      "ipa": "a.pɾo.βeˈtʃaɾ",
+      "meanings": [["Make the most of", "To use a chance or your time well, before it is gone."]],
+      "examples": [["Aprovecha el sol.", "Make the most of the sun."]]
+    },
+    "tertulia": {
+      "ipa": "teɾˈtu.lja",
+      "meanings": [["A regular get-together", "Friends who meet often to talk, usually in a café."]],
+      "examples": [["Los jueves hay tertulia en el bar.", "On Thursdays people get together to talk at the bar."]]
+    },
+    "merendar": {
+      "ipa": "me.ɾenˈdaɾ",
+      "meanings": [["Have an afternoon snack", "To eat something small between lunch and dinner."]],
+      "examples": [["Merendamos a las cinco.", "We have a snack at five."]]
+    },
+    "agobiado": {
+      "ipa": "a.ɣoˈβja.ðo",
+      "meanings": [["Overwhelmed", "Stressed because there is too much to do."]],
+      "examples": [["Estoy agobiado con los exámenes.", "I'm overwhelmed with my exams."]]
+    },
+    "pillar": {
+      "ipa": "piˈʝaɾ",
+      "meanings": [["Catch or get", "To catch a cold, a thief or a bus, or to get a joke."]],
+      "examples": [["No he pillado el chiste.", "I didn't get the joke."]]
+    },
     "cuaderno": {
       "ipa": "kwaˈðeɾ.no",
       "meanings": [["Notebook", "A book of blank or lined pages for writing in."]],
@@ -60,17 +95,17 @@
     }
   },
   "wordList": [
-    ["sobremesa", "2026-12-27T21:40", "**Sobremesa**: time spent talking at the table after a meal.\n\nExample: La sobremesa duró hasta las seis."],
-    ["antojo", "2026-12-27T13:05", "**Antojo**: a sudden craving.\n\nExample: Tengo antojo de churros."],
-    ["despistado", "2026-12-26T18:30", "**Despistado**: absent-minded, a bit lost.\n\nExample: Soy muy despistado con las llaves."],
-    ["madrugar", "2026-12-26T07:12", "**Madrugar**: to get up very early.\n\nExample: Mañana tengo que madrugar."],
-    ["friolero", "2026-12-24T22:15", "**Friolero**: someone who feels the cold easily.\n\nExample: Mi padre es muy friolero."],
-    ["estrenar", "2026-12-24T10:48", "**Estrenar**: to use or wear something for the first time.\n\nExample: Hoy estreno zapatos."],
-    ["aprovechar", "2026-12-21T16:02", "**Aprovechar**: to make the most of.\n\nExample: Aprovecha el sol."],
-    ["tertulia", "2026-12-19T20:26", "**Tertulia**: a regular get-together.\n\nExample: Los jueves hay tertulia en el bar."],
-    ["merendar", "2026-12-19T17:10", "**Merendar**: to have an afternoon snack.\n\nExample: Merendamos a las cinco."],
-    ["agobiado", "2026-12-11T09:33", "**Agobiado**: overwhelmed.\n\nExample: Estoy agobiado con los exámenes."],
-    ["pillar", "2026-12-10T19:51", "**Pillar**: to catch, to get.\n\nExample: No he pillado el chiste."]
+    ["sobremesa", "2026-12-27T21:40"],
+    ["antojo", "2026-12-27T13:05"],
+    ["despistado", "2026-12-26T18:30"],
+    ["madrugar", "2026-12-26T07:12"],
+    ["friolero", "2026-12-24T22:15"],
+    ["estrenar", "2026-12-24T10:48"],
+    ["aprovechar", "2026-12-21T16:02"],
+    ["tertulia", "2026-12-19T20:26"],
+    ["merendar", "2026-12-19T17:10"],
+    ["agobiado", "2026-12-11T09:33"],
+    ["pillar", "2026-12-10T19:51"]
   ],
   "newWord": "ojalá",
   "stories": [
