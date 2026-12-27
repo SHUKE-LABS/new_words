@@ -501,5 +501,18 @@
   "requestErrorFreeWordLimit": "已达到免费方案的单词保存上限。",
   "requestErrorTooManyRequests": "请求过于频繁，请稍后再试。",
   "requestErrorTooManySignIns": "登录失败次数过多，请稍后再试。",
-  "requestErrorGeneral": "出了点问题，请重试。"
+  "requestErrorGeneral": "出了点问题，请重试。",
+  "setPassword": "设置密码",
+  "setPasswordDescription": "你的账户还没有密码。设置后，也可以用 {email} 和该密码登录；Google 或 Apple 登录仍然可用。",
+  "@setPasswordDescription": {
+    "placeholders": {
+      "email": { "type": "String" }
+    }
+  },
+  "setPasswordContinue": "继续",
+  "setPasswordConfirmWithSignIn": "请重新登录，确认是你本人。登录后会立即设置密码。",
+  "setPasswordSignInUnavailable": "当前设备无法使用 Google 或 Apple 登录。请在可以登录的设备上设置密码。",
+  "passwordSetSuccessfully": "密码已设置。",
+  "passwordAlreadySet": "此账户已有密码。",
+  "signInMismatch": "此次登录与当前账户不符。请使用你平时登录所用的 Google 或 Apple 账户。"
 }

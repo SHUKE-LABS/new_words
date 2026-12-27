@@ -85,29 +85,6 @@ class RegisterController {
     return null;
   }
 
-  String? validatePassword(String? value, AppLocalizations localizations) {
-    if (value == null || value.isEmpty) {
-      return localizations.pleaseEnterPassword;
-    }
-    if (value.length < 6) {
-      return localizations.passwordMinLength;
-    }
-    return null;
-  }
-
-  String? validateConfirmPassword(
-    String? value,
-    AppLocalizations localizations,
-  ) {
-    if (value == null || value.isEmpty) {
-      return localizations.pleaseConfirmPassword;
-    }
-    if (value != passwordController.text) {
-      return localizations.passwordsDoNotMatch;
-    }
-    return null;
-  }
-
   Future<void> submitForm(BuildContext context) async {
     if (_isSubmitting) return;
     final localizations = AppLocalizations.of(context)!;

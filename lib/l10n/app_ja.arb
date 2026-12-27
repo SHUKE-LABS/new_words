@@ -496,5 +496,18 @@
   "requestErrorFreeWordLimit": "無料プランで保存できる単語数の上限に達しました。",
   "requestErrorTooManyRequests": "リクエストが多すぎます。しばらくしてからお試しください。",
   "requestErrorTooManySignIns": "ログインの失敗回数が多すぎます。しばらくしてからお試しください。",
-  "requestErrorGeneral": "問題が発生しました。もう一度お試しください。"
+  "requestErrorGeneral": "問題が発生しました。もう一度お試しください。",
+  "setPassword": "パスワードを設定",
+  "setPasswordDescription": "このアカウントにはまだパスワードがありません。設定すると、{email} とそのパスワードでもログインできます。Google または Apple でのログインも引き続き使えます。",
+  "@setPasswordDescription": {
+    "placeholders": {
+      "email": { "type": "String" }
+    }
+  },
+  "setPasswordContinue": "続行",
+  "setPasswordConfirmWithSignIn": "本人確認のため、もう一度ログインしてください。その後すぐにパスワードが設定されます。",
+  "setPasswordSignInUnavailable": "ここでは Google または Apple でログインできません。ログインできるデバイスでパスワードを設定してください。",
+  "passwordSetSuccessfully": "パスワードを設定しました。",
+  "passwordAlreadySet": "このアカウントにはすでにパスワードがあります。",
+  "signInMismatch": "このログインは現在のアカウントと一致しません。いつもログインに使っている Google または Apple アカウントを使用してください。"
 }

@@ -213,18 +213,20 @@ class MockAccountApiV2 extends _i1.Mock implements _i5.AccountApiV2 {
           as _i4.Future<_i2.ApiResponseV2<void>>);
 
   @override
-  _i4.Future<_i2.ApiResponseV2<void>> changePassword(
-    String? currentPassword,
+  _i4.Future<_i2.ApiResponseV2<void>> setPassword(
     String? newPassword,
+    _i5.ExternalSignInProvider? provider,
+    String? idToken,
   ) =>
       (super.noSuchMethod(
-            Invocation.method(#changePassword, [currentPassword, newPassword]),
+            Invocation.method(#setPassword, [newPassword, provider, idToken]),
             returnValue: _i4.Future<_i2.ApiResponseV2<void>>.value(
               _FakeApiResponseV2_0<void>(
                 this,
-                Invocation.method(#changePassword, [
-                  currentPassword,
+                Invocation.method(#setPassword, [
                   newPassword,
+                  provider,
+                  idToken,
                 ]),
               ),
             ),

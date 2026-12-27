@@ -496,5 +496,18 @@
   "requestErrorFreeWordLimit": "Sie haben das Limit für gespeicherte Wörter im kostenlosen Tarif erreicht.",
   "requestErrorTooManyRequests": "Zu viele Anfragen. Bitte versuchen Sie es später erneut.",
   "requestErrorTooManySignIns": "Zu viele fehlgeschlagene Anmeldeversuche. Bitte versuchen Sie es später erneut.",
-  "requestErrorGeneral": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut."
+  "requestErrorGeneral": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
+  "setPassword": "Passwort festlegen",
+  "setPasswordDescription": "Ihr Konto hat noch kein Passwort. Sobald es eines hat, können Sie sich auch mit {email} und diesem Passwort anmelden. Die Anmeldung mit Google oder Apple funktioniert weiterhin.",
+  "@setPasswordDescription": {
+    "placeholders": {
+      "email": { "type": "String" }
+    }
+  },
+  "setPasswordContinue": "Weiter",
+  "setPasswordConfirmWithSignIn": "Melden Sie sich erneut an, um Ihre Identität zu bestätigen. Ihr Passwort wird direkt danach festgelegt.",
+  "setPasswordSignInUnavailable": "Die Anmeldung mit Google oder Apple ist hier nicht verfügbar. Legen Sie das Passwort auf einem Gerät fest, auf dem Sie sich anmelden können.",
+  "passwordSetSuccessfully": "Passwort festgelegt.",
+  "passwordAlreadySet": "Dieses Konto hat bereits ein Passwort.",
+  "signInMismatch": "Diese Anmeldung passt nicht zu diesem Konto. Verwenden Sie das Google- oder Apple-Konto, mit dem Sie sich sonst anmelden."
 }

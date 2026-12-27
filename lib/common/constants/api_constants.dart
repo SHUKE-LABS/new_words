@@ -21,7 +21,7 @@ class ApiConstants {
       '/Account/SendVerificationEmail';
   static const String accountRequestPasswordReset =
       '/Account/RequestPasswordReset';
-  static const String accountChangePassword = '/account/changePassword';
+  static const String accountSetPassword = '/Account/SetPassword';
   static const String accountUpdateLanguages = '/account/updateLanguages';
   static const String accountDelete = '/account/delete';
   static const String accountSignOutEverywhere = '/account/signOutEverywhere';
@@ -60,7 +60,9 @@ class ApiConstants {
   static const String entitlementVerifyGoogle = '/Entitlement/VerifyGoogle';
 
   // Backend business error codes
+  static const int identityNotConfirmedErrorCode = 40301;
   static const int explanationModelsExhaustedErrorCode = 40901;
+  static const int passwordAlreadySetErrorCode = 40902;
   static const int freeWordCapReachedErrorCode = 42901;
   static const int appleVerificationFailedErrorCode = 42902;
   static const int lookupRateLimitErrorCode = 42903;
@@ -120,6 +122,8 @@ class ApiConstants {
   static const String paramNativeLanguage = 'nativeLanguage';
   static const String paramLearningLanguage = 'learningLanguage';
   static const String paramIdToken = 'idToken';
+  static const String paramNewPassword = 'newPassword';
+  static const String paramProvider = 'provider';
   static const String paramAuthorizationCode = 'authorizationCode';
   static const String paramPageNumber = 'pageNumber';
   static const String paramPageSize = 'pageSize';
@@ -151,7 +155,7 @@ class ApiConstants {
     userMyProfile,
     accountSendVerificationEmail,
     accountRequestPasswordReset,
-    accountChangePassword,
+    accountSetPassword,
     accountUpdateLanguages,
     accountDelete,
     accountSignOutEverywhere,
@@ -219,7 +223,7 @@ class ApiConstants {
       userMyProfile,
       accountSendVerificationEmail,
       accountRequestPasswordReset,
-      accountChangePassword,
+      accountSetPassword,
       accountUpdateLanguages,
       accountDelete,
       accountSignOutEverywhere,

@@ -185,22 +185,25 @@ class AccountServiceV2 extends BaseService {
     }
   }
 
-  /// Change user password
-  Future<void> changePassword(
-    String currentPassword,
+  /// Set the first password of the signed-in account, confirmed by the
+  /// [idToken] of a new sign-in with [provider].
+  Future<void> setPassword(
     String newPassword,
+    ExternalSignInProvider provider,
+    String idToken,
   ) async {
-    logOperation('changePassword');
+    logOperation('setPassword');
 
     try {
-      final response = await _accountApi.changePassword(
-        currentPassword,
+      final response = await _accountApi.setPassword(
         newPassword,
+        provider,
+        idToken,
       );
       processVoidResponse(response);
     } catch (e) {
       final error = ServiceExceptionFactory.fromException(e);
-      logError('changePassword', error);
+      logError('setPassword', error);
       throw error;
     }
   }

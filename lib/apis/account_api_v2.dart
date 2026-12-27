@@ -2,6 +2,9 @@ import 'package:new_words/common/foundation/foundation.dart';
 import 'package:new_words/common/constants/constants.dart';
 import 'package:new_words/entities/user.dart';
 
+/// The external sign-in services, by the names that the API uses.
+enum ExternalSignInProvider { google, apple }
+
 /// Modern account API implementation using BaseApi foundation
 ///
 /// This class replaces the old AccountApi with standardized error handling,
@@ -223,33 +226,30 @@ class AccountApiV2 extends BaseApi {
     );
   }
 
-  /// Change user password
-  Future<ApiResponseV2<void>> changePassword(
-    String currentPassword,
+  /// Set the first password of the signed-in account.
+  ///
+  /// [idToken] comes from a new sign-in with [provider], which must be linked
+  /// to this account. The session stays valid.
+  Future<ApiResponseV2<void>> setPassword(
     String newPassword,
+    ExternalSignInProvider provider,
+    String idToken,
   ) async {
-    validateInput({
-      'currentPassword': currentPassword,
-      'newPassword': newPassword,
-    });
-
-    validateStringField(
-      currentPassword,
-      'currentPassword',
-      minLength: AppConstants.minPasswordLength,
-      maxLength: AppConstants.maxPasswordLength,
-    );
-
     validateStringField(
       newPassword,
-      'newPassword',
+      ApiConstants.paramNewPassword,
       minLength: AppConstants.minPasswordLength,
       maxLength: AppConstants.maxPasswordLength,
     );
 
-    return await post<void>(
-      ApiConstants.accountChangePassword,
-      data: {'CurrentPassword': currentPassword, 'NewPassword': newPassword},
+    return requestVoid(
+      'POST',
+      ApiConstants.accountSetPassword,
+      data: {
+        ApiConstants.paramNewPassword: newPassword,
+        ApiConstants.paramProvider: provider.name,
+        ApiConstants.paramIdToken: idToken,
+      },
     );
   }
 

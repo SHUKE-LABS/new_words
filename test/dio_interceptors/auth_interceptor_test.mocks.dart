@@ -6,8 +6,9 @@
 import 'dart:async' as _i3;
 
 import 'package:mockito/mockito.dart' as _i1;
-import 'package:mockito/src/dummies.dart' as _i6;
-import 'package:new_words/common/foundation/foundation.dart' as _i5;
+import 'package:mockito/src/dummies.dart' as _i7;
+import 'package:new_words/apis/account_api_v2.dart' as _i5;
+import 'package:new_words/common/foundation/foundation.dart' as _i6;
 import 'package:new_words/entities/user.dart' as _i2;
 import 'package:new_words/services/account_service_v2.dart' as _i4;
 
@@ -139,12 +140,13 @@ class MockAccountServiceV2 extends _i1.Mock implements _i4.AccountServiceV2 {
           as _i3.Future<void>);
 
   @override
-  _i3.Future<void> changePassword(
-    String? currentPassword,
+  _i3.Future<void> setPassword(
     String? newPassword,
+    _i5.ExternalSignInProvider? provider,
+    String? idToken,
   ) =>
       (super.noSuchMethod(
-            Invocation.method(#changePassword, [currentPassword, newPassword]),
+            Invocation.method(#setPassword, [newPassword, provider, idToken]),
             returnValue: _i3.Future<void>.value(),
             returnValueForMissingStub: _i3.Future<void>.value(),
           )
@@ -219,10 +221,10 @@ class MockAccountServiceV2 extends _i1.Mock implements _i4.AccountServiceV2 {
           as _i3.Future<void>);
 
   @override
-  T processResponse<T>(_i5.ApiResponseV2<T>? response) =>
+  T processResponse<T>(_i6.ApiResponseV2<T>? response) =>
       (super.noSuchMethod(
             Invocation.method(#processResponse, [response]),
-            returnValue: _i6.dummyValue<T>(
+            returnValue: _i7.dummyValue<T>(
               this,
               Invocation.method(#processResponse, [response]),
             ),
@@ -230,7 +232,7 @@ class MockAccountServiceV2 extends _i1.Mock implements _i4.AccountServiceV2 {
           as T);
 
   @override
-  void processVoidResponse(_i5.ApiResponseV2<void>? response) =>
+  void processVoidResponse(_i6.ApiResponseV2<void>? response) =>
       super.noSuchMethod(
         Invocation.method(#processVoidResponse, [response]),
         returnValueForMissingStub: null,
@@ -238,15 +240,15 @@ class MockAccountServiceV2 extends _i1.Mock implements _i4.AccountServiceV2 {
 
   @override
   T processResponseWithCustomError<T>(
-    _i5.ApiResponseV2<T>? response,
-    _i5.ServiceException Function(String?, int?, int?)? errorFactory,
+    _i6.ApiResponseV2<T>? response,
+    _i6.ServiceException Function(String?, int?, int?)? errorFactory,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#processResponseWithCustomError, [
               response,
               errorFactory,
             ]),
-            returnValue: _i6.dummyValue<T>(
+            returnValue: _i7.dummyValue<T>(
               this,
               Invocation.method(#processResponseWithCustomError, [
                 response,
@@ -257,12 +259,12 @@ class MockAccountServiceV2 extends _i1.Mock implements _i4.AccountServiceV2 {
           as T);
 
   @override
-  _i3.Future<T> safeApiCall<T>(_i3.Future<_i5.ApiResponseV2<T>>? apiCall) =>
+  _i3.Future<T> safeApiCall<T>(_i3.Future<_i6.ApiResponseV2<T>>? apiCall) =>
       (super.noSuchMethod(
             Invocation.method(#safeApiCall, [apiCall]),
             returnValue:
-                _i6.ifNotNull(
-                  _i6.dummyValueOrNull<T>(
+                _i7.ifNotNull(
+                  _i7.dummyValueOrNull<T>(
                     this,
                     Invocation.method(#safeApiCall, [apiCall]),
                   ),
@@ -277,7 +279,7 @@ class MockAccountServiceV2 extends _i1.Mock implements _i4.AccountServiceV2 {
 
   @override
   _i3.Future<void> safeVoidApiCall(
-    _i3.Future<_i5.ApiResponseV2<void>>? apiCall,
+    _i3.Future<_i6.ApiResponseV2<void>>? apiCall,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#safeVoidApiCall, [apiCall]),
@@ -298,7 +300,7 @@ class MockAccountServiceV2 extends _i1.Mock implements _i4.AccountServiceV2 {
               [data, transformer],
               {#operationName: operationName},
             ),
-            returnValue: _i6.dummyValue<R>(
+            returnValue: _i7.dummyValue<R>(
               this,
               Invocation.method(
                 #transformData,
@@ -313,7 +315,7 @@ class MockAccountServiceV2 extends _i1.Mock implements _i4.AccountServiceV2 {
   String createErrorMessage(String? operation, String? details) =>
       (super.noSuchMethod(
             Invocation.method(#createErrorMessage, [operation, details]),
-            returnValue: _i6.dummyValue<String>(
+            returnValue: _i7.dummyValue<String>(
               this,
               Invocation.method(#createErrorMessage, [operation, details]),
             ),
@@ -332,7 +334,7 @@ class MockAccountServiceV2 extends _i1.Mock implements _i4.AccountServiceV2 {
       );
 
   @override
-  void logError(String? operation, _i5.ServiceException? error) =>
+  void logError(String? operation, _i6.ServiceException? error) =>
       super.noSuchMethod(
         Invocation.method(#logError, [operation, error]),
         returnValueForMissingStub: null,
