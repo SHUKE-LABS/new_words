@@ -90,6 +90,9 @@ void main() {
   late _FakeAppleAuthService apple;
   late List<Object?> sentBodies;
 
+  /// Holds back the profile until it completes, when set.
+  Completer<void>? profileGate;
+
   /// Answers the endpoint under test.
   late FutureOr<ResponseBody> Function() answer;
 
@@ -111,6 +114,7 @@ void main() {
     SharedPreferences.setMockInitialValues({StorageKeys.accessToken: token});
 
     hasPassword = false;
+    profileGate = null;
     sentBodies = [];
     answer = () => apiSuccess(null);
     logger = MockAppLogger();
@@ -118,12 +122,13 @@ void main() {
     apple = _FakeAppleAuthService();
     GetIt.I.registerSingleton<AppLoggerInterface>(logger);
 
-    network = stubNetwork((options) {
+    network = stubNetwork((options) async {
       switch (options.path) {
         case ApiConstants.accountSetPassword:
           sentBodies.add(options.data);
           return answer();
         case ApiConstants.userMyProfile:
+          await profileGate?.future;
           return apiSuccess({
             'email': email,
             'createdAt': 0,
@@ -234,6 +239,18 @@ void main() {
     expect(find.text(email), findsOneWidget);
     expect(find.widgetWithText(ListTile, 'Delete Account'), findsOneWidget);
     expect(row, findsNothing);
+  });
+
+  testWidgets('the entry waits for the loaded profile', (tester) async {
+    profileGate = Completer<void>();
+    await pumpApp(tester);
+    expect(network.requestedPaths, contains(ApiConstants.userMyProfile));
+    expect(find.widgetWithText(ListTile, 'Delete Account'), findsOneWidget);
+    expect(row, findsNothing);
+
+    profileGate!.complete();
+    await tester.pumpAndSettle();
+    expect(row, findsOneWidget);
   });
 
   testWidgets('entries that break the sign-up rules never reach the sign-in', (
