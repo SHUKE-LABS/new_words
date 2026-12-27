@@ -15,6 +15,7 @@ import 'package:new_words/common/constants/language_constants.dart';
 import 'package:new_words/dependency_injection.dart';
 import 'package:new_words/features/settings/presentation/delete_account_confirmation.dart';
 import 'package:new_words/features/settings/presentation/language_selection_dialog.dart';
+import 'package:new_words/features/settings/presentation/set_password_screen.dart';
 import 'package:new_words/features/settings/presentation/tts_voice_selection_dialog.dart';
 import 'package:new_words/services/tts_service.dart';
 import 'package:new_words/generated/app_localizations.dart';
@@ -627,6 +628,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  void _openSetPassword(BuildContext context, User user) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SetPasswordScreen(
+          email: user.email,
+          onHasPassword: () {
+            user.hasPassword = true;
+            if (mounted) setState(() {});
+          },
+        ),
+      ),
+    );
+  }
+
   Future<void> _showDeleteAccountConfirmation(BuildContext context) async {
     final localizations = AppLocalizations.of(context)!;
     final colors = context.newWordsPalette;
@@ -876,6 +891,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               _SettingsCard(
                 children: [
+                  if (_currentUser != null && !_currentUser!.hasPassword)
+                    _SettingsTile(
+                      icon: Icons.password,
+                      title: localizations.setPassword,
+                      onTap: () => _openSetPassword(context, _currentUser!),
+                    ),
                   _SettingsTile(
                     icon: Icons.delete_forever,
                     title: localizations.deleteAccount,

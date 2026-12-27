@@ -25,6 +25,8 @@ String errorText(AppLocalizations l10n, Object? error) {
           l10n.requestErrorTooManyRequests,
         ApiConstants.failedLoginLimitErrorCode =>
           l10n.requestErrorTooManySignIns,
+        ApiConstants.identityNotConfirmedErrorCode => l10n.signInMismatch,
+        ApiConstants.passwordAlreadySetErrorCode => l10n.passwordAlreadySet,
         _ => message,
       },
     _ => l10n.requestErrorGeneral,

@@ -496,5 +496,18 @@
   "requestErrorFreeWordLimit": "무료 요금제에서 저장할 수 있는 단어 수에 도달했습니다.",
   "requestErrorTooManyRequests": "요청이 너무 많습니다. 나중에 다시 시도해 주세요.",
   "requestErrorTooManySignIns": "로그인 실패 횟수가 너무 많습니다. 나중에 다시 시도해 주세요.",
-  "requestErrorGeneral": "문제가 발생했습니다. 다시 시도해 주세요."
+  "requestErrorGeneral": "문제가 발생했습니다. 다시 시도해 주세요.",
+  "setPassword": "비밀번호 설정",
+  "setPasswordDescription": "이 계정에는 아직 비밀번호가 없습니다. 설정하면 {email} 주소와 비밀번호로도 로그인할 수 있습니다. Google 또는 Apple 로그인도 계속 사용할 수 있습니다.",
+  "@setPasswordDescription": {
+    "placeholders": {
+      "email": { "type": "String" }
+    }
+  },
+  "setPasswordContinue": "계속",
+  "setPasswordConfirmWithSignIn": "본인 확인을 위해 다시 로그인하세요. 로그인하면 바로 비밀번호가 설정됩니다.",
+  "setPasswordSignInUnavailable": "여기서는 Google 또는 Apple 로그인을 사용할 수 없습니다. 로그인할 수 있는 기기에서 비밀번호를 설정하세요.",
+  "passwordSetSuccessfully": "비밀번호가 설정되었습니다.",
+  "passwordAlreadySet": "이 계정에는 이미 비밀번호가 있습니다.",
+  "signInMismatch": "로그인한 계정이 현재 계정과 일치하지 않습니다. 평소 로그인할 때 쓰는 Google 또는 Apple 계정을 사용하세요."
 }

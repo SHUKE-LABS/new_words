@@ -108,6 +108,10 @@ API returns an explicit `languageSetupCompleted` flag, which the app uses to
 show `LanguageSetupScreen` only when setup is pending. Choosing the same
 language for both roles, such as en/en, is valid.
 
+Such an account has no password. Settings then shows "Set password", which asks
+for a new Google or Apple sign-in and sends its ID token with the password to
+`/Account/SetPassword`. The current session stays valid.
+
 Keep generated Mockito mocks compatible with the Flutter 3.44.x toolchain. Run
 mock generation with that SDK; if a newer SDK emits `package:listen` for
 `VoidCallback`, retain the committed `dart:ui` alias so CI does not lose the

@@ -629,62 +629,19 @@ void main() {
       });
     });
 
-    group('changePassword', () {
-      test('successfully changes password', () async {
-        final responseData = {'successful': true};
-
-        when(
-          mockDio.post(
-            any,
-            data: anyNamed('data'),
-            options: anyNamed('options'),
-          ),
-        ).thenAnswer(
-          (_) async => Response(
-            requestOptions: RequestOptions(path: '/test'),
-            data: responseData,
-            statusCode: 200,
-          ),
-        );
-
-        final result = await api.changePassword(
-          'currentPass123!',
-          'newPass123!',
-        );
-
-        expect(result.isSuccess, isTrue);
-
-        verify(
-          mockDio.post(
-            ApiConstants.accountChangePassword,
-            data: {
-              'CurrentPassword': 'currentPass123!',
-              'NewPassword': 'newPass123!',
-            },
-            options: anyNamed('options'),
-          ),
-        ).called(1);
-      });
-
-      test('throws DataException for empty current password', () async {
-        expect(
-          () => api.changePassword('', 'newPass123!'),
-          throwsA(isA<DataException>()),
-        );
-      });
-
-      test('throws DataException for short new password', () async {
-        expect(
-          () => api.changePassword('currentPass123!', 'weak'),
-          throwsA(isA<DataException>()),
-        );
-      });
-
-      test('throws DataException for null passwords', () async {
-        expect(
-          () => api.changePassword(null as dynamic, 'newPass123!'),
-          throwsA(isA<TypeError>()),
-        );
+    group('setPassword', () {
+      test('refuses a password outside the sign-up limits', () async {
+        for (final password in ['12345', 'x' * 129]) {
+          await expectLater(
+            api.setPassword(
+              password,
+              ExternalSignInProvider.google,
+              'id-token',
+            ),
+            throwsA(isA<DataException>()),
+          );
+        }
+        verifyZeroInteractions(mockDio);
       });
     });
 

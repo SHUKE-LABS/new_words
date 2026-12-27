@@ -564,5 +564,18 @@
   "requestErrorFreeWordLimit": "You have reached the free plan limit for saved words.",
   "requestErrorTooManyRequests": "Too many requests. Please try again later.",
   "requestErrorTooManySignIns": "Too many failed sign-in attempts. Please try again later.",
-  "requestErrorGeneral": "Something went wrong. Please try again."
+  "requestErrorGeneral": "Something went wrong. Please try again.",
+  "setPassword": "Set password",
+  "setPasswordDescription": "Your account has no password yet. Once it has one, you can also sign in with {email} and that password. Google or Apple sign-in keeps working.",
+  "@setPasswordDescription": {
+    "placeholders": {
+      "email": { "type": "String" }
+    }
+  },
+  "setPasswordContinue": "Continue",
+  "setPasswordConfirmWithSignIn": "Sign in again to confirm it is you. Your password is set right after.",
+  "setPasswordSignInUnavailable": "Google or Apple sign-in is not available here. Set a password on a device where you can sign in.",
+  "passwordSetSuccessfully": "Password set.",
+  "passwordAlreadySet": "This account already has a password.",
+  "signInMismatch": "That sign-in does not match this account. Use the Google or Apple account you normally sign in with."
 }

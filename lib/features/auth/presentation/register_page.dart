@@ -1,12 +1,12 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:new_words/common/constants/routes.dart';
 import 'package:new_words/common/widgets/hedgehog.dart';
 import 'package:new_words/entities/language.dart';
 import 'package:new_words/features/auth/controllers/register_controller.dart';
+import 'package:new_words/features/auth/new_password_rules.dart';
+import 'package:new_words/features/auth/presentation/external_sign_in_buttons.dart';
 import 'package:new_words/generated/app_localizations.dart';
 import 'package:new_words/theme/new_words_theme.dart';
-import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 class RegisterPage extends StatefulWidget {
   static const routeName = '/register';
@@ -137,7 +137,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   ),
                   obscureText: true,
                   validator: (value) =>
-                      _controller.validatePassword(value, localizations),
+                      validateNewPassword(value, localizations),
                   textInputAction: TextInputAction.next,
                 ),
                 const SizedBox(height: 12),
@@ -147,8 +147,11 @@ class _RegisterPageState extends State<RegisterPage> {
                     labelText: localizations.confirmPasswordLabel,
                   ),
                   obscureText: true,
-                  validator: (value) =>
-                      _controller.validateConfirmPassword(value, localizations),
+                  validator: (value) => validatePasswordConfirmation(
+                    value,
+                    _controller.passwordController.text,
+                    localizations,
+                  ),
                   textInputAction: TextInputAction.done,
                   onFieldSubmitted: (_) {
                     if (!_isLoadingLanguagesUI && !_isSubmittingUI) {
@@ -199,37 +202,17 @@ class _RegisterPageState extends State<RegisterPage> {
                   const SizedBox(height: 16),
                   const Divider(),
                   const SizedBox(height: 8),
-                  if (_controller.googleSignInAvailable) ...[
-                    if (kIsWeb)
-                      _controller.googleAuthService.buildWebSignInButton(
-                        onIdToken: (idToken) =>
-                            _controller.handleGoogleIdToken(context, idToken),
-                      )
-                    else
-                      SizedBox(
-                        width: double.infinity,
-                        child: OutlinedButton(
-                          onPressed: _isSubmittingUI
-                              ? null
-                              : () => _controller.submitGoogleSignIn(context),
-                          child: Text(localizations.continueWithGoogle),
-                        ),
-                      ),
-                  ],
-                  if (_controller.appleSignInAvailable) ...[
-                    if (_controller.googleSignInAvailable)
-                      const SizedBox(height: 12),
-                    SizedBox(
-                      width: double.infinity,
-                      child: SignInWithAppleButton(
-                        onPressed: _isSubmittingUI
-                            ? null
-                            : () => _controller.submitAppleSignIn(context),
-                        text: localizations.signInWithApple,
-                        iconAlignment: SignInWithAppleIconAlignment.left,
-                      ),
-                    ),
-                  ],
+                  ExternalSignInButtons(
+                    googleAuthService: _controller.googleAuthService,
+                    appleAuthService: _controller.appleAuthService,
+                    enabled: !_isSubmittingUI,
+                    onGooglePressed: () =>
+                        _controller.submitGoogleSignIn(context),
+                    onWebGoogleIdToken: (idToken) =>
+                        _controller.handleGoogleIdToken(context, idToken),
+                    onApplePressed: () =>
+                        _controller.submitAppleSignIn(context),
+                  ),
                 ],
                 const SizedBox(height: 20),
                 TextButton(

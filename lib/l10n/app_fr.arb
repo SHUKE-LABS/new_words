@@ -496,5 +496,18 @@
   "requestErrorFreeWordLimit": "Vous avez atteint la limite de mots enregistrés de la formule gratuite.",
   "requestErrorTooManyRequests": "Trop de demandes. Veuillez réessayer plus tard.",
   "requestErrorTooManySignIns": "Trop de tentatives de connexion échouées. Veuillez réessayer plus tard.",
-  "requestErrorGeneral": "Une erreur s’est produite. Veuillez réessayer."
+  "requestErrorGeneral": "Une erreur s’est produite. Veuillez réessayer.",
+  "setPassword": "Définir un mot de passe",
+  "setPasswordDescription": "Votre compte n’a pas encore de mot de passe. Une fois défini, vous pourrez aussi vous connecter avec {email} et ce mot de passe. La connexion avec Google ou Apple continue de fonctionner.",
+  "@setPasswordDescription": {
+    "placeholders": {
+      "email": { "type": "String" }
+    }
+  },
+  "setPasswordContinue": "Continuer",
+  "setPasswordConfirmWithSignIn": "Reconnectez-vous pour confirmer votre identité. Votre mot de passe sera défini juste après.",
+  "setPasswordSignInUnavailable": "La connexion avec Google ou Apple n’est pas disponible ici. Définissez un mot de passe sur un appareil où vous pouvez vous connecter.",
+  "passwordSetSuccessfully": "Mot de passe défini.",
+  "passwordAlreadySet": "Ce compte a déjà un mot de passe.",
+  "signInMismatch": "Cette connexion ne correspond pas à ce compte. Utilisez le compte Google ou Apple avec lequel vous vous connectez habituellement."
 }

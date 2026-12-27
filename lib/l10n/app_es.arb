@@ -496,5 +496,18 @@
   "requestErrorFreeWordLimit": "Has alcanzado el límite de palabras guardadas del plan gratuito.",
   "requestErrorTooManyRequests": "Demasiadas solicitudes. Inténtalo más tarde.",
   "requestErrorTooManySignIns": "Demasiados intentos fallidos de inicio de sesión. Inténtalo más tarde.",
-  "requestErrorGeneral": "Algo salió mal. Inténtalo de nuevo."
+  "requestErrorGeneral": "Algo salió mal. Inténtalo de nuevo.",
+  "setPassword": "Establecer contraseña",
+  "setPasswordDescription": "Tu cuenta aún no tiene contraseña. Cuando la tenga, también podrás iniciar sesión con {email} y esa contraseña. El inicio de sesión con Google o Apple seguirá funcionando.",
+  "@setPasswordDescription": {
+    "placeholders": {
+      "email": { "type": "String" }
+    }
+  },
+  "setPasswordContinue": "Continuar",
+  "setPasswordConfirmWithSignIn": "Vuelve a iniciar sesión para confirmar que eres tú. Tu contraseña se establecerá justo después.",
+  "setPasswordSignInUnavailable": "El inicio de sesión con Google o Apple no está disponible aquí. Establece la contraseña en un dispositivo donde puedas iniciar sesión.",
+  "passwordSetSuccessfully": "Contraseña establecida.",
+  "passwordAlreadySet": "Esta cuenta ya tiene contraseña.",
+  "signInMismatch": "Ese inicio de sesión no corresponde a esta cuenta. Usa la cuenta de Google o Apple con la que sueles iniciar sesión."
 }

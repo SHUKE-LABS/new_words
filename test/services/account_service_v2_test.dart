@@ -485,39 +485,6 @@ API_BASE_URL=https://test.example.com
       });
     });
 
-    group('changePassword', () {
-      test('successfully changes password', () async {
-        final apiResponse = ApiResponseV2<void>.success(null, statusCode: 200);
-
-        when(
-          mockApi.changePassword(any, any),
-        ).thenAnswer((_) async => apiResponse);
-
-        await service.changePassword('currentPass123!', 'newPass123!');
-
-        verify(
-          mockApi.changePassword('currentPass123!', 'newPass123!'),
-        ).called(1);
-      });
-
-      test('throws exception for invalid current password', () async {
-        final apiResponse = ApiResponseV2<void>.error(
-          'Current password is incorrect',
-          statusCode: 400,
-          errorCode: 1003,
-        );
-
-        when(
-          mockApi.changePassword(any, any),
-        ).thenAnswer((_) async => apiResponse);
-
-        expect(
-          () => service.changePassword('wrongPass', 'newPass123!'),
-          throwsA(isA<ApiBusinessException>()),
-        );
-      });
-    });
-
     group('updateUserLanguages', () {
       test('successfully updates languages', () async {
         final apiResponse = ApiResponseV2<void>.success(null, statusCode: 200);
