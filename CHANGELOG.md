@@ -2,6 +2,14 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
+## v1.48.0 (2026-12-29)
+
+### Features
+- feat: lead web visitors to the phone app (#313) (#314)
+
+### Other Changes
+- release: v1.48.0
+
 ## v1.47.0 … v1.45.2 (2026-12-27)
 
 ### Features
