@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../../common/widgets/download_qr.dart';
 import '../../../common/widgets/hedgehog.dart';
+import '../../../common/widgets/store_badges.dart';
 import '../../../entities/subscription_tier.dart';
 import '../../../generated/app_localizations.dart';
 import '../../../providers/subscription_provider.dart';
@@ -55,11 +57,16 @@ class _SubscriptionPaywallScreenState extends State<SubscriptionPaywallScreen> {
               const SizedBox(height: 24),
               if (_canPurchase)
                 _buildProducts(context, provider, localizations)
+              else if (widget.platform.isWeb)
+                _buildPhoneAppCard(context, localizations)
               else
                 _buildUnsupportedPlatform(context, localizations),
               const SizedBox(height: 20),
-              _buildDisclosure(context, localizations),
-              const SizedBox(height: 12),
+              // The web app sells nothing, so no store's terms apply to it.
+              if (!widget.platform.isWeb) ...[
+                _buildDisclosure(context, localizations),
+                const SizedBox(height: 12),
+              ],
               _buildLegalLinks(context, localizations, provider),
             ],
           );
@@ -240,6 +247,27 @@ class _SubscriptionPaywallScreenState extends State<SubscriptionPaywallScreen> {
     );
   }
 
+  Widget _buildPhoneAppCard(
+    BuildContext context,
+    AppLocalizations localizations,
+  ) {
+    return _buildNoteCard(
+      context,
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(localizations.subscriptionBuyInPhoneApp),
+          const SizedBox(height: 16),
+          StoreBadges(
+            platform: widget.platform,
+            linkLauncher: widget.legalLinkLauncher,
+          ),
+          DownloadQr(platform: widget.platform),
+        ],
+      ),
+    );
+  }
+
   Widget _buildUnsupportedPlatform(
     BuildContext context,
     AppLocalizations localizations,
@@ -285,16 +313,17 @@ class _SubscriptionPaywallScreenState extends State<SubscriptionPaywallScreen> {
                 : () => provider.restorePurchases(),
             child: Text(localizations.restorePurchases),
           ),
-        TextButton(
-          onPressed: () => openLegalLink(
-            context,
-            widget.legalLinkLauncher,
-            _isGooglePlay
-                ? UrlLauncherLegalLinkLauncher.googlePlayTerms
-                : UrlLauncherLegalLinkLauncher.appleStandardEula,
+        if (!widget.platform.isWeb)
+          TextButton(
+            onPressed: () => openLegalLink(
+              context,
+              widget.legalLinkLauncher,
+              _isGooglePlay
+                  ? UrlLauncherLegalLinkLauncher.googlePlayTerms
+                  : UrlLauncherLegalLinkLauncher.appleStandardEula,
+            ),
+            child: Text(localizations.termsOfUse),
           ),
-          child: Text(localizations.termsOfUse),
-        ),
         TextButton(
           onPressed: () => openLegalLink(
             context,

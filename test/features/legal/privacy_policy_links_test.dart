@@ -51,7 +51,7 @@ void main() {
   ) async {
     await pumpRedirect(tester, RecordingLegalLinkLauncher(succeeds: false));
     await tester.pump();
-    expect(find.text('Could not open the legal link.'), findsOneWidget);
+    expect(find.text('Could not open the link.'), findsOneWidget);
     expect(find.text('Privacy Policy'), findsOneWidget);
   });
 

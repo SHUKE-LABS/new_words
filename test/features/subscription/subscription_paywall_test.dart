@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:mockito/mockito.dart';
@@ -566,6 +568,78 @@ void main() {
     expect(find.text('Subscribe'), findsNothing);
   });
 
+  group('phone app card', () {
+    late final sentence = find.text(
+      'Premium is bought in the phone app. It then works on the web too, '
+      'with the same account.',
+    );
+    late final playBadge = find.bySemanticsLabel('Google Play');
+    late final code = find.bySemanticsLabel(
+      'QR code for the New Words download page',
+    );
+
+    Future<void> openPaywall(WidgetTester tester, PlatformInfo platform) async {
+      dotenv.testLoad(
+        fileInput: 'GOOGLE_PLAY_URL=https://play.example/newwords\n',
+      );
+      addTearDown(dotenv.clean);
+      // Tall enough that the list builds its last row.
+      tester.view.physicalSize = const Size(900, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        wrap(
+          ChangeNotifierProvider.value(
+            value: provider(platform: platform),
+            child: SubscriptionPaywallScreen(platform: platform),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets(
+      'on the web leads to the app and shows no store terms',
+      (tester) async {
+        await openPaywall(tester, PlatformInfo.web);
+
+        expect(sentence, findsOneWidget);
+        expect(playBadge, findsOneWidget);
+        expect(find.bySemanticsLabel('App Store'), findsNothing);
+        final onDesktop = defaultTargetPlatform == TargetPlatform.windows;
+        expect(code, onDesktop ? findsOneWidget : findsNothing);
+
+        expect(find.textContaining('not available'), findsNothing);
+        expect(find.textContaining('Apple ID'), findsNothing);
+        expect(find.text('Terms of Use'), findsNothing);
+        expect(find.text('Privacy Policy'), findsOneWidget);
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.windows,
+        TargetPlatform.android,
+        TargetPlatform.iOS,
+      }),
+    );
+
+    for (final (name, platform, store) in [
+      ('Android', PlatformInfo.android, 'Google Play account'),
+      ('iOS', PlatformInfo.ios, 'Apple ID'),
+    ]) {
+      testWidgets('is absent in the $name app, which keeps its store terms', (
+        tester,
+      ) async {
+        await openPaywall(tester, platform);
+
+        expect(sentence, findsNothing);
+        expect(playBadge, findsNothing);
+        expect(code, findsNothing);
+        expect(find.textContaining(store), findsWidgets);
+        expect(find.text('Terms of Use'), findsOneWidget);
+        expect(find.text('Privacy Policy'), findsOneWidget);
+      });
+    }
+  });
+
   group('Google Play', () {
     final plans = [
       _product(SubscriptionTier.monthly.productId, r'$4.99'),
@@ -688,6 +762,6 @@ void main() {
 
     await tester.tap(find.text('Terms of Use'));
     await tester.pump();
-    expect(find.text('Could not open the legal link.'), findsOneWidget);
+    expect(find.text('Could not open the link.'), findsOneWidget);
   });
 }
