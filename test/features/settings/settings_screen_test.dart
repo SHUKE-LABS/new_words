@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -28,6 +29,7 @@ import 'package:new_words/services/user_settings_service_v2.dart';
 import 'package:new_words/theme/new_words_theme.dart';
 import 'package:new_words/user_session.dart';
 import 'package:new_words/utils/app_logger_interface.dart';
+import 'package:new_words/utils/platform_info.dart';
 import 'package:new_words/utils/token_utils.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -155,6 +157,7 @@ void main() {
     _FakeAccountService accountService, {
     bool authenticated = false,
     LegalLinkLauncher? legalLinkLauncher,
+    PlatformInfo platform = PlatformInfo.android,
   }) async {
     GetIt.I.registerSingleton<AccountServiceV2>(accountService);
     SharedPreferences.setMockInitialValues(
@@ -187,6 +190,7 @@ void main() {
                   const Scaffold(body: Text('subscription destination')),
             },
             home: SettingsScreen(
+              platform: platform,
               legalLinkLauncher:
                   legalLinkLauncher ?? RecordingLegalLinkLauncher(),
             ),
@@ -233,6 +237,82 @@ void main() {
     AppNavigator.key.currentState!.pushNamed(Routes.deleteAccount);
     await tester.pumpAndSettle();
   }
+
+  group('Get the app', () {
+    late final row = find.widgetWithText(ListTile, 'Get the app');
+    late final playBadge = find.bySemanticsLabel('Google Play');
+    late final code = find.bySemanticsLabel(
+      'QR code for the New Words download page',
+    );
+
+    void configurePlayStore() {
+      dotenv.testLoad(
+        fileInput:
+            'API_BASE_URL=https://test.example.com\n'
+            'GOOGLE_PLAY_URL=https://play.example/newwords\n',
+      );
+      addTearDown(
+        () => dotenv.testLoad(
+          fileInput: 'API_BASE_URL=https://test.example.com\n',
+        ),
+      );
+    }
+
+    testWidgets(
+      'on the web opens a sheet with the badge, and the code on desktop',
+      (tester) async {
+        configurePlayStore();
+        final launcher = RecordingLegalLinkLauncher();
+        await pumpSettings(
+          tester,
+          _FakeAccountService(),
+          legalLinkLauncher: launcher,
+          platform: PlatformInfo.web,
+        );
+        expect(playBadge, findsNothing);
+
+        await tester.tap(row);
+        await tester.pumpAndSettle();
+
+        expect(playBadge, findsOneWidget);
+        expect(find.bySemanticsLabel('App Store'), findsNothing);
+        final onDesktop = defaultTargetPlatform == TargetPlatform.windows;
+        expect(code, onDesktop ? findsOneWidget : findsNothing);
+
+        await tester.tap(playBadge);
+        await tester.pump();
+        expect(launcher.opened, [Uri.parse('https://play.example/newwords')]);
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.windows,
+        TargetPlatform.android,
+        TargetPlatform.iOS,
+      }),
+    );
+
+    testWidgets('is absent on the web without a store address', (tester) async {
+      await pumpSettings(
+        tester,
+        _FakeAccountService(),
+        platform: PlatformInfo.web,
+      );
+
+      expect(row, findsNothing);
+    });
+
+    for (final (name, platform) in [
+      ('Android', PlatformInfo.android),
+      ('iOS', PlatformInfo.ios),
+    ]) {
+      testWidgets('is absent in the $name app', (tester) async {
+        configurePlayStore();
+        await pumpSettings(tester, _FakeAccountService(), platform: platform);
+
+        expect(find.text('Premium subscription'), findsOneWidget);
+        expect(row, findsNothing);
+      });
+    }
+  });
 
   testWidgets('Settings keeps the required row order and destinations', (
     tester,

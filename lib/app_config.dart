@@ -76,6 +76,10 @@ class AppConfig {
   static String get googleIosClientId =>
       _envValue('GOOGLE_SIGN_IN_IOS_CLIENT_ID');
 
+  /// The app's store pages, linked from the web app. Empty when not set.
+  static String get googlePlayUrl => _envValue('GOOGLE_PLAY_URL');
+  static String get appStoreUrl => _envValue('APP_STORE_URL');
+
   static bool get isProduction {
     return !apiBaseUrl.contains('.dev.shukebeta.com');
   }

@@ -81,6 +81,10 @@ The app loads `.env` at startup via `flutter_dotenv`. The file must be present a
 
 Copy the relevant file to `.env` before running or building. CI copies `.env.production` automatically.
 
+`GOOGLE_PLAY_URL` and `APP_STORE_URL` are the store addresses that the web app
+shows in Settings and on the paywall. An empty or missing address hides its
+badge; without any address the Settings row is hidden too.
+
 ## Google sign-in and email verification
 
 Google sign-in uses two public OAuth client IDs. Put them in the tracked `.env`,

@@ -118,6 +118,7 @@ flutter:
     - .env # Main .env file
     - assets/fonts/OFL.txt
     - assets/mascot/
+    - assets/store/
     - packages/timezone/data/latest_all.tzf
 
   fonts:

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:new_words/app_config.dart';
 import 'package:new_words/common/navigation/app_navigator.dart';
+import 'package:new_words/common/widgets/download_qr.dart';
+import 'package:new_words/common/widgets/store_badges.dart';
 import 'package:new_words/entities/user.dart';
 import 'package:new_words/entities/subscription_tier.dart';
 import 'package:new_words/providers/auth_provider.dart';
@@ -25,14 +27,17 @@ import 'package:new_words/providers/subscription_provider.dart';
 import 'package:new_words/common/constants/routes.dart';
 import 'package:new_words/theme/new_words_theme.dart';
 import 'package:new_words/utils/error_text.dart';
+import 'package:new_words/utils/platform_info.dart';
 import 'package:provider/provider.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
     super.key,
+    this.platform = PlatformInfo.current,
     this.legalLinkLauncher = const UrlLauncherLegalLinkLauncher(),
   });
 
+  final PlatformInfo platform;
   final LegalLinkLauncher legalLinkLauncher;
 
   static const routeName = '/settings'; // Example route name
@@ -726,6 +731,35 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Future<void> _showGetTheAppSheet(BuildContext context) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (sheetContext) => SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: SizedBox(
+          width: double.infinity,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                AppLocalizations.of(sheetContext)!.getTheApp,
+                style: Theme.of(sheetContext).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 16),
+              StoreBadges(
+                platform: widget.platform,
+                linkLauncher: widget.legalLinkLauncher,
+              ),
+              DownloadQr(platform: widget.platform),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context)!;
@@ -856,6 +890,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ],
               ),
+              if (StoreBadges.isAvailable(widget.platform))
+                _SettingsCard(
+                  children: [
+                    _SettingsTile(
+                      icon: Icons.smartphone,
+                      title: localizations.getTheApp,
+                      onTap: () => _showGetTheAppSheet(context),
+                    ),
+                  ],
+                ),
               _SettingsCard(
                 children: [
                   _SettingsTile(
