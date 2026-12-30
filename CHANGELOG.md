@@ -2,13 +2,15 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v1.49.0 (2026-12-30)
+## v1.50.0 … v1.49.0 (2026-12-30)
 
 ### Features
 - feat(subscription): say Switch plan on the other plan's button (#315) (#316)
+- feat: point an arrow at + on the empty word list (#317) (#318)
 
 ### Other Changes
 - release: v1.49.0
+- release: v1.50.0
 
 ## v1.48.0 (2026-12-29)
 
