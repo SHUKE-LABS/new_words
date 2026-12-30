@@ -3,6 +3,7 @@ import 'package:new_words/providers/vocabulary_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:new_words/entities/word_explanation.dart';
 import 'package:new_words/features/word_detail/presentation/word_detail_screen.dart';
+import 'package:new_words/features/new_words_list/presentation/widgets/empty_word_list.dart';
 import 'package:new_words/features/new_words_list/presentation/widgets/word_list.dart';
 import 'package:new_words/features/review/presentation/due_review_card.dart';
 import 'package:new_words/common/widgets/state_message.dart';
@@ -165,13 +166,7 @@ class _NewWordsListScreenState extends State<NewWordsListScreen> {
             );
           }
           if (vocabularyProvider.words.isEmpty) {
-            return StateMessage(
-              title: AppLocalizations.of(context)!.noWordsYet,
-              action: ElevatedButton(
-                onPressed: () => _refreshWords(context),
-                child: Text(AppLocalizations.of(context)!.refreshListButton),
-              ),
-            );
+            return EmptyWordList(onRefresh: () => _refreshWords(context));
           }
 
           return WordList(

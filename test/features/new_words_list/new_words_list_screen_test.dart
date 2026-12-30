@@ -39,22 +39,24 @@ void main() {
     );
   }
 
-  testWidgets('empty state keeps its refresh action', (tester) async {
+  testWidgets('pulling down on the empty page reloads the list', (
+    tester,
+  ) async {
     when(service.listWords(any, any)).thenAnswer((_) async => emptyPage());
 
     await tester.pumpWidget(wrap(VocabularyProvider(service)));
     await tester.pumpAndSettle();
+    verify(service.listWords(any, any)).called(1);
 
-    expect(
-      find.text('No words added yet. Tap + to add your first word!'),
-      findsOneWidget,
+    await tester.fling(
+      find.text('No words added yet'),
+      const Offset(0, 300),
+      1000,
     );
-    expect(find.text('Refresh'), findsOneWidget);
-
-    await tester.tap(find.text('Refresh'));
     await tester.pumpAndSettle();
 
-    verify(service.listWords(any, any)).called(2);
+    verify(service.listWords(any, any)).called(1);
+    expect(find.text('No words added yet'), findsOneWidget);
   });
 
   testWidgets('error state keeps its retry action', (tester) async {

@@ -73,7 +73,8 @@
   "failedToDeleteWord": "単語の削除に失敗しました",
   "deleteWordTitle": "単語を削除",
   "deleteWordConfirmation": "この単語を削除してもよろしいですか？",
-  "noWordsYet": "まだ単語が追加されていません。+をタップして最初の単語を追加してください！",
+  "noWordsYet": "まだ単語が追加されていません",
+  "noWordsYetHint": "+をタップして最初の単語を追加してください",
   "wordsDueToday": "{count, plural, =1 {今日復習する単語は1語} other {今日復習する単語は{count}語}}",
   "@wordsDueToday": {
     "description": "今日復習する単語の数",
