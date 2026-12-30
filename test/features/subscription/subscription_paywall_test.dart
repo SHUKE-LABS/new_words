@@ -190,40 +190,105 @@ void main() {
     expect(find.text('Already subscribed? Restore purchases'), findsOneWidget);
   });
 
-  testWidgets('marks the matching premium product as the current plan', (
-    tester,
-  ) async {
-    final subscription = provider();
-    when(mockEntitlement.getStatus()).thenAnswer(
-      (_) async => const EntitlementStatus.premium(
-        savedWordCount: 0,
-        wordCap: 0,
-        premiumPeriod: SubscriptionTier.monthly,
-      ),
-    );
-    when(mockStore.getAvailableProducts()).thenAnswer(
-      (_) async => [
-        _product(SubscriptionTier.monthly.productId, '\$4.99'),
-        _product(SubscriptionTier.yearly.productId, '\$39.99'),
-      ],
-    );
-    await subscription.loadSubscriptionStatus();
-    await subscription.initialize();
-
-    await tester.pumpWidget(
-      wrap(
-        ChangeNotifierProvider.value(
-          value: subscription,
-          child: const SubscriptionPaywallScreen(platform: PlatformInfo.ios),
+  group('plan buttons', () {
+    Future<void> openPaywall(
+      WidgetTester tester,
+      EntitlementStatus status, {
+      Locale? locale,
+    }) async {
+      when(mockEntitlement.getStatus()).thenAnswer((_) async => status);
+      when(mockStore.getAvailableProducts()).thenAnswer(
+        (_) async => [
+          _product(SubscriptionTier.monthly.productId, '\$4.99'),
+          _product(SubscriptionTier.yearly.productId, '\$39.99'),
+        ],
+      );
+      final subscription = provider();
+      await subscription.loadSubscriptionStatus();
+      await subscription.initialize();
+      await tester.pumpWidget(
+        wrap(
+          ChangeNotifierProvider.value(
+            value: subscription,
+            child: const SubscriptionPaywallScreen(platform: PlatformInfo.ios),
+          ),
+          locale: locale,
         ),
-      ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    EntitlementStatus premium(SubscriptionTier? period) =>
+        EntitlementStatus.premium(
+          savedWordCount: 0,
+          wordCap: 0,
+          premiumPeriod: period,
+        );
+
+    Finder inCard(SubscriptionTier tier, String text) => find.descendant(
+      of: find.widgetWithText(Card, tier.productId),
+      matching: find.text(text),
     );
 
-    expect(find.text('Premium · Monthly'), findsOneWidget);
-    expect(find.text('Current plan'), findsOneWidget);
-    expect(find.text('Subscribe'), findsOneWidget);
-    expect(find.widgetWithText(FilledButton, 'Subscribe'), findsOneWidget);
-    expect(find.widgetWithText(FilledButton, 'Current plan'), findsNothing);
+    for (final (active, other) in [
+      (SubscriptionTier.monthly, SubscriptionTier.yearly),
+      (SubscriptionTier.yearly, SubscriptionTier.monthly),
+    ]) {
+      testWidgets('offers a switch to ${other.name} from ${active.name}', (
+        tester,
+      ) async {
+        when(mockStore.purchaseSubscription(any)).thenAnswer((_) async {});
+        await openPaywall(tester, premium(active));
+
+        expect(inCard(active, 'Current plan'), findsOneWidget);
+        expect(inCard(other, 'Switch plan'), findsOneWidget);
+        expect(find.text('Current plan'), findsOneWidget);
+        expect(find.byType(FilledButton), findsOneWidget);
+        expect(find.text('Subscribe'), findsNothing);
+
+        await tester.tap(find.widgetWithText(FilledButton, 'Switch plan'));
+        await tester.pump();
+        verify(mockStore.purchaseSubscription(other)).called(1);
+      });
+
+      for (final language in ['de', 'fr']) {
+        testWidgets('fits 320 px in $language with ${active.name} active', (
+          tester,
+        ) async {
+          await tester.binding.setSurfaceSize(const Size(320, 1000));
+          addTearDown(() => tester.binding.setSurfaceSize(null));
+          final locale = Locale(language);
+          final localizations = await AppLocalizations.delegate.load(locale);
+          await openPaywall(tester, premium(active), locale: locale);
+
+          expect(tester.takeException(), isNull);
+          expect(
+            inCard(active, localizations.subscriptionCurrentPlan),
+            findsOneWidget,
+          );
+          expect(inCard(other, localizations.switchPlanButton), findsOneWidget);
+        });
+      }
+    }
+
+    for (final (name, status) in [
+      (
+        'a free account',
+        const EntitlementStatus.free(savedWordCount: 0, wordCap: 500),
+      ),
+      ('Premium of unknown period', premium(null)),
+    ]) {
+      testWidgets('says Subscribe on both plans for $name', (tester) async {
+        await openPaywall(tester, status);
+
+        expect(
+          find.widgetWithText(FilledButton, 'Subscribe'),
+          findsNWidgets(2),
+        );
+        expect(find.text('Switch plan'), findsNothing);
+        expect(find.text('Current plan'), findsNothing);
+      });
+    }
   });
 
   testWidgets('disables Subscribe while a purchase is in flight', (

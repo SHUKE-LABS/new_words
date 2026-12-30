@@ -329,6 +329,7 @@
   "subscriptionMonthly": "mensual",
   "subscriptionYearly": "anual",
   "subscribeButton": "Suscribirse",
+  "switchPlanButton": "Cambiar de plan",
   "restorePurchases": "¿Ya estás suscrito? Restaurar compras",
   "subscriptionProductsUnavailable": "Los precios de suscripción no están disponibles temporalmente.",
   "subscriptionAutoRenewDisclosure": "El pago se carga a tu Apple ID al confirmar. La suscripción se renueva automáticamente salvo que desactives la renovación al menos 24 horas antes del final del periodo actual.",

@@ -160,13 +160,13 @@ class _SubscriptionPaywallScreenState extends State<SubscriptionPaywallScreen> {
   ) {
     final tiers = [SubscriptionTier.monthly, SubscriptionTier.yearly];
     final colors = context.newWordsPalette;
+    final status = provider.subscriptionStatus;
+    final hasActivePlan = status.isPremium && status.premiumPeriod != null;
     final cards = <Widget>[];
     for (final tier in tiers) {
       final product = provider.getProductDetails(tier);
       if (product == null) continue;
-      final isCurrentPlan =
-          provider.subscriptionStatus.isPremium &&
-          provider.subscriptionStatus.premiumPeriod == tier;
+      final isCurrentPlan = hasActivePlan && status.premiumPeriod == tier;
       final action = isCurrentPlan
           ? Text(
               localizations.subscriptionCurrentPlan,
@@ -185,7 +185,12 @@ class _SubscriptionPaywallScreenState extends State<SubscriptionPaywallScreen> {
                       height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : Text(localizations.subscribeButton),
+                  : Text(
+                      hasActivePlan
+                          ? localizations.switchPlanButton
+                          : localizations.subscribeButton,
+                      textAlign: TextAlign.center,
+                    ),
             );
       cards.add(
         _buildNoteCard(
@@ -209,7 +214,11 @@ class _SubscriptionPaywallScreenState extends State<SubscriptionPaywallScreen> {
                 ),
               ),
               const SizedBox(width: 12),
-              action,
+              // Long labels wrap, so the title keeps its room on narrow phones.
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 140),
+                child: action,
+              ),
             ],
           ),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
