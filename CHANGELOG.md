@@ -2,6 +2,14 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
+## v1.49.0 (2026-12-30)
+
+### Features
+- feat(subscription): say Switch plan on the other plan's button (#315) (#316)
+
+### Other Changes
+- release: v1.49.0
+
 ## v1.48.0 (2026-12-29)
 
 ### Features
