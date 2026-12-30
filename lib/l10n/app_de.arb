@@ -329,6 +329,7 @@
   "subscriptionMonthly": "monatlich",
   "subscriptionYearly": "jährlich",
   "subscribeButton": "Abonnieren",
+  "switchPlanButton": "Tarif wechseln",
   "restorePurchases": "Bereits abonniert? Käufe wiederherstellen",
   "subscriptionProductsUnavailable": "Abonnementpreise sind vorübergehend nicht verfügbar.",
   "subscriptionAutoRenewDisclosure": "Die Zahlung wird bei der Bestätigung über Ihre Apple-ID abgerechnet. Das Abonnement verlängert sich automatisch, sofern die automatische Verlängerung nicht mindestens 24 Stunden vor Ende des aktuellen Zeitraums deaktiviert wird.",
