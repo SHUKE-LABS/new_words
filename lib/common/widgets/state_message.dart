@@ -16,6 +16,9 @@ class StateMessage extends StatelessWidget {
     this.mascotSize = 96,
   });
 
+  /// Space kept below the content.
+  static const double bottomPadding = 40;
+
   final String title;
   final String? subtitle;
   final Widget? action;
@@ -34,7 +37,11 @@ class StateMessage extends StatelessWidget {
 
     return Center(
       child: Padding(
-        padding: const EdgeInsets.only(left: 24, right: 24, bottom: 40),
+        padding: const EdgeInsets.only(
+          left: 24,
+          right: 24,
+          bottom: bottomPadding,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

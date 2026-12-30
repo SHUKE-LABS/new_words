@@ -73,7 +73,8 @@
   "failedToDeleteWord": "删除单词失败",
   "deleteWordTitle": "删除单词",
   "deleteWordConfirmation": "确定要删除这个单词吗？",
-  "noWordsYet": "还没有添加单词。点击 + 添加第一个单词！",
+  "noWordsYet": "还没有添加单词",
+  "noWordsYetHint": "点击 + 添加第一个单词",
   "wordsDueToday": "{count, plural, =1 {今天有 1 个单词待复习} other {今天有 {count} 个单词待复习}}",
   "@wordsDueToday": {
     "description": "今天待复习的单词数量",
