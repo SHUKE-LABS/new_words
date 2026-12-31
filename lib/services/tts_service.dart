@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
@@ -359,8 +358,9 @@ class TtsService {
   /// Set the speech rate from a UI multiplier (e.g. 0.75, 1.0, 1.25).
   ///
   /// `flutter_tts` rate ranges differ per platform, so the multiplier is mapped
-  /// rather than passed through: normal speed is 1.0 on Android and Web, 0.5 on
-  /// Apple platforms.
+  /// rather than passed through: normal speed is 1.0 on Web and 0.5 everywhere
+  /// else. That includes Android, whose own normal is 1.0: the plugin doubles
+  /// the value it is given before it reaches the Android engine.
   Future<void> setSpeechRateMultiplier(double multiplier) async {
     final rate = speechRateForMultiplier(multiplier);
     try {
@@ -371,27 +371,15 @@ class TtsService {
   }
 
   /// Platform mapping for [setSpeechRateMultiplier].
-  static double speechRateForMultiplier(double multiplier) {
-    // Web must be checked before Platform, which throws there.
-    final isWeb = kIsWeb;
-    return rateFor(
-      multiplier,
-      isWeb: isWeb,
-      isAndroid: !isWeb && Platform.isAndroid,
-    );
-  }
+  static double speechRateForMultiplier(double multiplier) =>
+      rateFor(multiplier, isWeb: kIsWeb);
 
   /// Pure platform mapping, so each branch is testable off-device.
   @visibleForTesting
-  static double rateFor(
-    double multiplier, {
-    required bool isWeb,
-    required bool isAndroid,
-  }) {
+  static double rateFor(double multiplier, {required bool isWeb}) {
     if (isWeb) return _clamp(multiplier, 0.0, 10.0);
-    if (isAndroid) return _clamp(multiplier, 0.0, 2.0);
-    // iOS/macOS take 0.0-1.0 with ~0.5 as normal. Windows and the remaining
-    // desktop platforms are treated the same; best-effort.
+    // Android, iOS and macOS take 0.0-1.0 with 0.5 as normal. Windows and the
+    // remaining desktop platforms are treated the same; best-effort.
     return _clamp(0.5 * multiplier, 0.0, 1.0);
   }
 
