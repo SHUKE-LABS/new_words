@@ -2,13 +2,15 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v1.50.1 (2026-12-31)
+## v1.50.2 … v1.50.1 (2026-12-31)
 
 ### Fixes
 - fix: speak at the shown speed on Android (#319)
+- fix: speak at the shown speed on Apple devices (#320)
 
 ### Other Changes
 - release: v1.50.1
+- release: v1.50.2
 
 ## v1.50.0 … v1.49.0 (2026-12-30)
 
