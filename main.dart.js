@@ -35350,7 +35350,7 @@ return new A.u7(r,q,s,p==="1",A.bCG(a.i(0,"features")))},
 bCG(a){if(typeof a=="string")return B.b.n(A.b(a.split("\t"),t.s),"notInstalled")
 if(t.JY.b(a))return J.bga(a,new A.aOY())
 return!1},
-bCD(a,b,c){var s
+bCD(a,b){var s
 if(a<0)s=0
 else s=a>10?10:a
 return s},
@@ -124468,7 +124468,7 @@ s=p}for(;;)switch(s){case 0:p=4
 s=7
 return A.i(A.fe(),$async$PA)
 case 7:n=b
-m=A.Ge(n.a.i(0,"story_playback_rate"))
+m=A.Ge(n.a.i(0,"story_playback_rate_v2"))
 q=m
 s=1
 break
@@ -124495,7 +124495,7 @@ s=6
 return A.i(A.fe(),$async$DE)
 case 6:o=c
 s=7
-return A.i(o.ip("Double","story_playback_rate",a),$async$DE)
+return A.i(o.ip("Double","story_playback_rate_v2",a),$async$DE)
 case 7:q=1
 s=5
 break
@@ -132126,7 +132126,7 @@ return A.l($async$RV,r)},
 DP(a){return this.amF(a)},
 amF(a){var s=0,r=A.m(t.H),q=1,p=[],o=this,n,m,l,k
 var $async$DP=A.n(function(b,c){if(b===1){p.push(c)
-s=q}for(;;)switch(s){case 0:l=A.bCD(a,!1,!0)
+s=q}for(;;)switch(s){case 0:l=A.bCD(a,!0)
 q=3
 s=6
 return A.i(o.a.Jk(l),$async$DP)
