@@ -22,7 +22,9 @@ class StorageKeys {
 
   // UI/UX preferences
   static const String selectedLocale = 'selected_locale';
-  static const String storyPlaybackRate = 'story_playback_rate';
+  // Not 'story_playback_rate': the values stored under that key were chosen while
+  // Android spoke at twice the speed shown, so they are left unread.
+  static const String storyPlaybackRate = 'story_playback_rate_v2';
   static const String ttsVoiceName = 'tts_voice_name';
   static const String ttsVoiceLocale = 'tts_voice_locale';
   static const String themeMode = 'theme_mode';

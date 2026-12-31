@@ -651,7 +651,7 @@ void main() {
 
   group('remembered rate', () {
     test('restores the rate chosen in an earlier story', () async {
-      SharedPreferences.setMockInitialValues({'story_playback_rate': 0.5});
+      SharedPreferences.setMockInitialValues({'story_playback_rate_v2': 0.5});
       final controller = build();
       await controller.prepare();
 
@@ -660,7 +660,7 @@ void main() {
     });
 
     test('ignores a stored rate no longer on offer', () async {
-      SharedPreferences.setMockInitialValues({'story_playback_rate': 0.9});
+      SharedPreferences.setMockInitialValues({'story_playback_rate_v2': 0.9});
       final controller = build();
       await controller.prepare();
 
@@ -671,13 +671,27 @@ void main() {
     test('ignores a stored value of the wrong type', () async {
       // `getDouble` is a typed cast, so this throws inside the adapter rather
       // than reading as null.
-      SharedPreferences.setMockInitialValues({'story_playback_rate': 'fast'});
+      SharedPreferences.setMockInitialValues({
+        'story_playback_rate_v2': 'fast',
+      });
       final controller = build();
       await controller.prepare();
 
       expect(controller.rate, 1.0);
       controller.dispose();
     });
+
+    test(
+      'ignores a rate chosen while Android spoke at twice the speed',
+      () async {
+        SharedPreferences.setMockInitialValues({'story_playback_rate': 0.6});
+        final controller = build();
+        await controller.prepare();
+
+        expect(controller.rate, 1.0);
+        controller.dispose();
+      },
+    );
 
     test('persists the chosen rate', () async {
       final controller = build();
@@ -687,12 +701,12 @@ void main() {
       await pumpEventQueue();
 
       final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getDouble('story_playback_rate'), 0.6);
+      expect(prefs.getDouble('story_playback_rate_v2'), 0.6);
       controller.dispose();
     });
 
     test('a rate chosen while the restore is in flight wins', () async {
-      SharedPreferences.setMockInitialValues({'story_playback_rate': 0.5});
+      SharedPreferences.setMockInitialValues({'story_playback_rate_v2': 0.5});
       final controller = build();
 
       final prepared = controller.prepare();
@@ -708,7 +722,7 @@ void main() {
       () async {
         // The setter short-circuits on an unchanged value, so the suppression
         // has to be recorded before that early return.
-        SharedPreferences.setMockInitialValues({'story_playback_rate': 0.5});
+        SharedPreferences.setMockInitialValues({'story_playback_rate_v2': 0.5});
         final controller = build();
 
         final prepared = controller.prepare();
@@ -720,7 +734,7 @@ void main() {
         // ...and it is what gets remembered: the setter's early return must
         // not leave the replaced 0.5x in storage.
         final prefs = await SharedPreferences.getInstance();
-        expect(prefs.getDouble('story_playback_rate'), 1.0);
+        expect(prefs.getDouble('story_playback_rate_v2'), 1.0);
         controller.dispose();
 
         final next = build();
