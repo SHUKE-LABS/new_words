@@ -861,26 +861,42 @@ void main() {
   });
 
   group('speech rate mapping', () {
+    double web(double m) => TtsService.rateFor(m, isWeb: true, isApple: false);
+    double android(double m) =>
+        TtsService.rateFor(m, isWeb: false, isApple: false);
+    double apple(double m) =>
+        TtsService.rateFor(m, isWeb: false, isApple: true);
+
     test('web takes the multiplier directly, clamped to 0-10', () {
-      expect(TtsService.rateFor(1.0, isWeb: true), 1.0);
-      expect(TtsService.rateFor(1.25, isWeb: true), 1.25);
-      expect(TtsService.rateFor(20.0, isWeb: true), 10.0);
-      expect(TtsService.rateFor(-1.0, isWeb: true), 0.0);
+      expect(web(1.0), 1.0);
+      expect(web(1.25), 1.25);
+      expect(web(20.0), 10.0);
+      expect(web(-1.0), 0.0);
+      expect(
+        TtsService.rateFor(1.25, isWeb: true, isApple: true),
+        1.25,
+        reason: 'a browser on an Apple device uses the web scale',
+      );
     });
 
-    test('mobile and desktop normal is 0.5, clamped to 0-1', () {
-      expect(TtsService.rateFor(1.0, isWeb: false), 0.5);
-      expect(TtsService.rateFor(0.5, isWeb: false), 0.25);
-      expect(TtsService.rateFor(0.6, isWeb: false), closeTo(0.30, 1e-9));
-      expect(TtsService.rateFor(0.75, isWeb: false), 0.375);
-      expect(TtsService.rateFor(1.25, isWeb: false), 0.625);
-      expect(TtsService.rateFor(4.0, isWeb: false), 1.0);
+    test('android and other desktop normal is 0.5, clamped to 0-1', () {
+      expect(android(1.0), 0.5);
+      expect(android(0.5), 0.25);
+      expect(android(0.6), closeTo(0.30, 1e-9));
+      expect(android(0.75), 0.375);
+      expect(android(1.25), 0.625);
+      expect(android(4.0), 1.0);
     });
 
-    test('never passes the raw multiplier through off the web', () {
-      for (final multiplier in [0.5, 0.6, 0.75, 1.0, 1.25]) {
-        expect(TtsService.rateFor(multiplier, isWeb: false), isNot(multiplier));
-      }
+    test('apple follows the measured scale, not a straight line', () {
+      expect(apple(1.0), 0.5);
+      expect(apple(0.77), 0.25);
+      expect(apple(1.23), 0.54);
+      expect(apple(0.6), closeTo(0.043, 1e-3));
+      expect(apple(0.75), closeTo(0.225, 1e-3));
+      expect(apple(1.25), closeTo(0.543, 1e-3));
+      expect(apple(0.5), 0.0, reason: 'slower than the system can speak');
+      expect(apple(4.0), 0.6, reason: 'past the measured range');
     });
 
     test('setSpeechRateMultiplier forwards the mapped value', () async {

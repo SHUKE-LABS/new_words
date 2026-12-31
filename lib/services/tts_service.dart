@@ -357,10 +357,8 @@ class TtsService {
 
   /// Set the speech rate from a UI multiplier (e.g. 0.75, 1.0, 1.25).
   ///
-  /// `flutter_tts` rate ranges differ per platform, so the multiplier is mapped
-  /// rather than passed through: normal speed is 1.0 on Web and 0.5 everywhere
-  /// else. That includes Android, whose own normal is 1.0: the plugin doubles
-  /// the value it is given before it reaches the Android engine.
+  /// `flutter_tts` rate scales differ per platform, so the multiplier is mapped
+  /// rather than passed through; see [rateFor].
   Future<void> setSpeechRateMultiplier(double multiplier) async {
     final rate = speechRateForMultiplier(multiplier);
     try {
@@ -371,16 +369,59 @@ class TtsService {
   }
 
   /// Platform mapping for [setSpeechRateMultiplier].
-  static double speechRateForMultiplier(double multiplier) =>
-      rateFor(multiplier, isWeb: kIsWeb);
+  static double speechRateForMultiplier(double multiplier) => rateFor(
+    multiplier,
+    isWeb: kIsWeb,
+    isApple:
+        defaultTargetPlatform == TargetPlatform.iOS ||
+        defaultTargetPlatform == TargetPlatform.macOS,
+  );
+
+  /// Speech speed, as a multiple of normal, and the Apple rate that gives it.
+  ///
+  /// Apple documents only the ends and the middle of its scale, and the scale is
+  /// not linear: 0.25 speaks at 0.77x, 0.625 at 1.7x. Measured on iOS 27.3 and
+  /// macOS from the length of the synthesized audio; English, Spanish and
+  /// Chinese voices agree. The system has no speed below 0.56x.
+  static const List<(double speed, double rate)> _appleRates = [
+    (0.56, 0.0),
+    (0.63, 0.075),
+    (0.71, 0.175),
+    (0.77, 0.25),
+    (0.83, 0.325),
+    (0.91, 0.41),
+    (1.0, 0.5),
+    (1.23, 0.54),
+    (1.59, 0.6),
+  ];
 
   /// Pure platform mapping, so each branch is testable off-device.
+  ///
+  /// Web takes the multiplier itself. Everywhere else normal is 0.5. That
+  /// includes Android, whose own normal is 1.0: the plugin doubles the value it
+  /// is given before it reaches the Android engine. Windows and the remaining
+  /// desktop platforms are treated as Android; best-effort.
   @visibleForTesting
-  static double rateFor(double multiplier, {required bool isWeb}) {
+  static double rateFor(
+    double multiplier, {
+    required bool isWeb,
+    required bool isApple,
+  }) {
     if (isWeb) return _clamp(multiplier, 0.0, 10.0);
-    // Android, iOS and macOS take 0.0-1.0 with 0.5 as normal. Windows and the
-    // remaining desktop platforms are treated the same; best-effort.
+    if (isApple) return _appleRateFor(multiplier);
     return _clamp(0.5 * multiplier, 0.0, 1.0);
+  }
+
+  static double _appleRateFor(double speed) {
+    if (speed <= _appleRates.first.$1) return _appleRates.first.$2;
+    for (var i = 1; i < _appleRates.length; i++) {
+      final (highSpeed, highRate) = _appleRates[i];
+      if (speed > highSpeed) continue;
+      final (lowSpeed, lowRate) = _appleRates[i - 1];
+      return lowRate +
+          (highRate - lowRate) * (speed - lowSpeed) / (highSpeed - lowSpeed);
+    }
+    return _appleRates.last.$2;
   }
 
   static double _clamp(double value, double min, double max) =>
